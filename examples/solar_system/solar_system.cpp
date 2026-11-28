@@ -229,6 +229,15 @@ void solar::SolarSystem::assignCreateSunFunc(CreateSunFunc &createSunFunc)
     m_createSunFunc = createSunFunc;
 }
 
+void solar::SolarSystem::removeCallbacks()
+{
+    m_createPlanetFunc = nullptr;
+    m_createSunFunc = nullptr;
+    m_updatePlanetPosFunc = nullptr;
+    m_clearPlanetsFunc = nullptr;
+    m_clearSunsFunc = nullptr;
+}
+
 void solar::SolarSystem::assignUpdatePlanetPosFunc(UpdatePlanetPosFunc &updatePlanetPosFunc)
 {
     m_updatePlanetPosFunc = updatePlanetPosFunc;

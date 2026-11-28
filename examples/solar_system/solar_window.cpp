@@ -76,6 +76,13 @@ SolarWindow::SolarWindow(int width, int height, const std::string &title)
     : ivfui::GLFWSceneWindow(width, height, title)
 {}
 
+SolarWindow::~SolarWindow()
+{
+    // The simulation can outlive the window (the panel holds it too) and calls back on clear()
+    if (m_solarSystem)
+        m_solarSystem->removeCallbacks();
+}
+
 std::shared_ptr<SolarWindow> SolarWindow::create(int width, int height, const std::string &title)
 {
     return std::make_shared<SolarWindow>(width, height, title);

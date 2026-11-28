@@ -82,6 +82,9 @@ public:
     void assignCreatePlanetFunc(CreatePlanetFunc &createPlanetFunc);
     void assignCreateSunFunc(CreateSunFunc &createSunFunc);
     void assignUpdatePlanetPosFunc(UpdatePlanetPosFunc &updatePlanetPosFunc);
+
+    /** Forget all callbacks (call it before their owner goes away). */
+    void removeCallbacks();
 };
 
 typedef std::shared_ptr<SolarSystem> SolarSystemPtr;

@@ -60,6 +60,8 @@ private:
 public:
     SolarWindow(int width, int height, const std::string &title);
 
+    ~SolarWindow() override;
+
     static std::shared_ptr<SolarWindow> create(int width, int height, const std::string &title);
 
     int onSetup() override;

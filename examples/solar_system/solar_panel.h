@@ -1,62 +1,55 @@
 #pragma once
 
 #include <memory>
+#include <string>
 
 #include <ivfui/ui_window.h>
-#include <ivf/material.h>
 
 #include "solar_system.h"
 
 namespace solar_ui {
 
-class SolarPanel : public ivfui::UiWindow {
-private:
-	solar::SolarSystemPtr m_solarSystem;
-
-    ivf::MaterialPtr m_planetMaterial;
-    ivf::MaterialPtr m_sunMaterial;
-    ivf::MaterialPtr m_tracerMaterial;
-
-    int m_nPlanets;
-    int m_nSuns;
-
-    float m_planetRadiusMin;
-    float m_planetRadiusMax;
-    float m_planetSpeedMin;
-    float m_planetSpeedMax;
-    float m_planetMassMin;
-    float m_planetMassMax;
-
-    float m_planetColor[3];
-    float m_sunColor[3];
-    float m_tracerColor[3];
-
-    bool m_showTracers{true};
-    int m_nTracersPerPlanet{100};
-
-public:
-	SolarPanel(std::string caption);
-	virtual ~SolarPanel();
-
-	static std::shared_ptr<SolarPanel> create(std::string caption);
-
-	void setSolarSystem(solar::SolarSystemPtr solarSystem);
-    void setPlanetMaterial(ivf::MaterialPtr material);
-    void setSunMaterial(ivf::MaterialPtr material);
-    void setTracerMaterial(ivf::MaterialPtr material);
-
-    bool showTracers() const;
-    int tracersPerPlanet() const;
-
-    void setShowTracers(bool flag);
-    void setTracersPerPlanet(int n);
-
-    void update();
-
-    void doDraw() override;
-
+/** What the panel changes in the window (applied by SolarWindow::onUpdate()). */
+struct ViewSettings {
+    float speed{1.0f};          ///< Simulation speed.
+    bool trails{true};          ///< Show the orbit trails.
+    int trailLength{80};        ///< Positions per trail.
+    float bloom{0.8f};          ///< Bloom intensity.
+    float exposure{1.0f};       ///< Exposure of the tone mapping.
+    float stars{1.0f};          ///< Brightness of the stars.
+    float sunLight{1.0f};       ///< Brightness of the suns' light.
+    bool resetRequested{false}; ///< Rebuild the system with the initial settings.
 };
 
-typedef std::shared_ptr<SolarPanel> SolarPanelPtr;
+class SolarPanel : public ivfui::UiWindow {
+private:
+    solar::SolarSystemPtr m_solarSystem;
+    ViewSettings *m_settings{nullptr};
+
+    int m_nPlanets{0};
+    int m_nSuns{0};
+    float m_planetRadiusMin{0.0f};
+    float m_planetRadiusMax{0.0f};
+    float m_planetSpeedMin{0.0f};
+    float m_planetSpeedMax{0.0f};
+    float m_planetMassMin{0.0f};
+    float m_planetMassMax{0.0f};
+
+public:
+    explicit SolarPanel(const std::string &caption);
+
+    static std::shared_ptr<SolarPanel> create(const std::string &caption);
+
+    void setSolarSystem(solar::SolarSystemPtr solarSystem);
+    void setSettings(ViewSettings *settings);
+
+    /** Read the initial settings from the solar system. */
+    void update();
+
+    void doPreDraw() override;
+    void doDraw() override;
+};
+
+using SolarPanelPtr = std::shared_ptr<SolarPanel>;
 
 } // namespace solar_ui

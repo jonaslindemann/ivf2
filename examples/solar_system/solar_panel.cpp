@@ -1,177 +1,108 @@
 #include "solar_panel.h"
 
+#include <imgui.h>
+#include <ivf/uniform_blocks.h>
+
 #include <format>
 
 using namespace solar_ui;
 
-solar_ui::SolarPanel::SolarPanel(std::string caption)
-    : ivfui::UiWindow(caption), m_solarSystem(nullptr), m_planetMaterial(nullptr), m_sunMaterial(nullptr),
-      m_tracerMaterial(nullptr), m_nPlanets(0), m_nSuns(0), m_planetRadiusMin(0.0), m_planetRadiusMax(0.0),
-      m_planetSpeedMin(0.0), m_planetSpeedMax(0.0), m_planetMassMin(0.0), m_planetMassMax(0.0),
-      m_planetColor{1.0f, 1.0f, 1.0f}, m_sunColor{1.0f, 1.0f, 1.0f}, m_tracerColor{0.0f, 1.0f, 1.0f},
-      m_showTracers(true), m_nTracersPerPlanet(100)
-{
-    this->update();
-}
-
-solar_ui::SolarPanel::~SolarPanel()
+SolarPanel::SolarPanel(const std::string &caption) : ivfui::UiWindow(caption)
 {}
 
-std::shared_ptr<SolarPanel> solar_ui::SolarPanel::create(std::string caption)
+std::shared_ptr<SolarPanel> SolarPanel::create(const std::string &caption)
 {
     return std::make_shared<SolarPanel>(caption);
 }
 
-void solar_ui::SolarPanel::setSolarSystem(solar::SolarSystemPtr solarSystem)
+void SolarPanel::setSolarSystem(solar::SolarSystemPtr solarSystem)
 {
-    m_solarSystem = solarSystem;
+    m_solarSystem = std::move(solarSystem);
 }
 
-void solar_ui::SolarPanel::setPlanetMaterial(ivf::MaterialPtr material)
+void SolarPanel::setSettings(ViewSettings *settings)
 {
-    m_planetMaterial = material;
+    m_settings = settings;
 }
 
-void solar_ui::SolarPanel::setSunMaterial(ivf::MaterialPtr material)
+void SolarPanel::update()
 {
-    m_sunMaterial = material;
-}
-
-void solar_ui::SolarPanel::setTracerMaterial(ivf::MaterialPtr material)
-{
-    m_tracerMaterial = material;
-}
-
-bool solar_ui::SolarPanel::showTracers() const
-{
-    return m_showTracers;
-}
-
-int solar_ui::SolarPanel::tracersPerPlanet() const
-{
-    return m_nTracersPerPlanet;
-}
-
-void solar_ui::SolarPanel::setShowTracers(bool flag)
-{
-    m_showTracers = flag;
-}
-
-void solar_ui::SolarPanel::setTracersPerPlanet(int n)
-{
-    m_nTracersPerPlanet = n;
-}
-
-void solar_ui::SolarPanel::update()
-{
-    if (m_solarSystem == nullptr)
+    if (!m_solarSystem)
         return;
 
     m_nPlanets = m_solarSystem->planetCount();
     m_nSuns = m_solarSystem->sunCount();
-    m_showTracers = true;
-    m_nTracersPerPlanet = 100;
-
     m_planetMassMax = static_cast<float>(m_solarSystem->planetMassMax());
     m_planetMassMin = static_cast<float>(m_solarSystem->planetMassMin());
     m_planetRadiusMax = static_cast<float>(m_solarSystem->planetRadiusMax());
     m_planetRadiusMin = static_cast<float>(m_solarSystem->planetRadiusMin());
     m_planetSpeedMin = static_cast<float>(m_solarSystem->planetSpeedMin());
     m_planetSpeedMax = static_cast<float>(m_solarSystem->planetSpeedMax());
-
-    m_planetColor[0] = m_planetMaterial->diffuseColor().r;
-    m_planetColor[1] = m_planetMaterial->diffuseColor().g;
-    m_planetColor[2] = m_planetMaterial->diffuseColor().b;
-
-    m_sunColor[0] = m_sunMaterial->diffuseColor().r;
-    m_sunColor[1] = m_sunMaterial->diffuseColor().g;
-    m_sunColor[2] = m_sunMaterial->diffuseColor().b;
-
-    m_tracerColor[0] = m_tracerMaterial->diffuseColor().r;
-    m_tracerColor[1] = m_tracerMaterial->diffuseColor().g;
-    m_tracerColor[2] = m_tracerMaterial->diffuseColor().b;
-
-
 }
 
-void solar_ui::SolarPanel::doDraw()
+void SolarPanel::doPreDraw()
 {
-    ImGui::SeparatorText("Simulation controls");
+    // Top right of the window at first (the FPS window takes the top left)
+    const ImGuiViewport *viewport = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + viewport->WorkSize.x - 10.0f, viewport->WorkPos.y + 10.0f),
+                            ImGuiCond_FirstUseEver, ImVec2(1.0f, 0.0f));
+}
 
-    if (ImGui::Button(m_solarSystem->isRunning() ? "Pause" : "Run"))
+void SolarPanel::doDraw()
+{
+    if (!m_solarSystem || !m_settings)
+        return;
+
+    ImGui::SeparatorText("Simulation");
+    if (ImGui::Button(m_solarSystem->isRunning() ? "Pause (P)" : "Run (P)"))
     {
         if (m_solarSystem->isRunning())
             m_solarSystem->pause();
         else
             m_solarSystem->run();
     }
-
     ImGui::SameLine();
+    if (ImGui::Button("Reset (R)"))
+        m_settings->resetRequested = true;
+    ImGui::SliderFloat("Speed", &m_settings->speed, 0.0f, 4.0f, "%.2f");
 
-    if (ImGui::Button("Reset"))
+    ImGui::SeparatorText("Initial settings (applied on reset)");
+    if (ImGui::SliderInt("Planets", &m_nPlanets, 2, 5000))
+        m_solarSystem->setPlanetCount(m_nPlanets);
+    if (ImGui::SliderInt("Suns", &m_nSuns, 1, ivf::MaxPointLights))
+        m_solarSystem->setSunCount(m_nSuns);
+    if (ImGui::DragFloatRange2("Orbit radius", &m_planetRadiusMin, &m_planetRadiusMax, 0.5f, 5.0f, 200.0f))
     {
-        m_solarSystem->pause();
-        m_solarSystem->init();
-        m_solarSystem->run();
+        m_solarSystem->setPlanetRadiusMin(m_planetRadiusMin);
+        m_solarSystem->setPlanetRadiusMax(m_planetRadiusMax);
+    }
+    if (ImGui::DragFloatRange2("Speed range", &m_planetSpeedMin, &m_planetSpeedMax, 0.1f, 0.0f, 100.0f))
+    {
+        m_solarSystem->setPlanetSpeedMin(m_planetSpeedMin);
+        m_solarSystem->setPlanetSpeedMax(m_planetSpeedMax);
+    }
+    if (ImGui::DragFloatRange2("Planet mass", &m_planetMassMin, &m_planetMassMax, 0.05f, 0.05f, 20.0f))
+    {
+        m_solarSystem->setPlanetMassMin(m_planetMassMin);
+        m_solarSystem->setPlanetMassMax(m_planetMassMax);
     }
 
-    ImGui::SeparatorText("Initial settings");
-
-    if (ImGui::SliderInt("Planets", &m_nPlanets, 2, 1000))
-        m_solarSystem->setPlanetCount(m_nPlanets);
-
-    if (ImGui::SliderInt("Suns", &m_nSuns, 1, 10))
-        m_solarSystem->setSunCount(m_nSuns);
-
-    if (ImGui::SliderFloat("Planet Mass Min", &m_planetMassMin, 0.0f, 100.0f))
-        m_solarSystem->setPlanetMassMin(m_planetMassMin);
-
-    if (ImGui::SliderFloat("Planet Mass Max", &m_planetMassMax, 0.0f, 100.0f))
-        m_solarSystem->setPlanetMassMax(m_planetMassMax);
-
-    if (ImGui::SliderFloat("Planet Radius Min", &m_planetRadiusMin, 0.0f, 100.0f))
-		m_solarSystem->setPlanetRadiusMin(m_planetRadiusMin);
-
-    if (ImGui::SliderFloat("Planet Radius Max", &m_planetRadiusMax, 0.0f, 100.0f))
-        m_solarSystem->setPlanetRadiusMax(m_planetRadiusMax);
-
-    if (ImGui::SliderFloat("Planet Speed Min", &m_planetSpeedMin, 0.0f, 100.0f))
-		m_solarSystem->setPlanetSpeedMin(m_planetSpeedMin);
-
-    if (ImGui::SliderFloat("Planet Speed Max", &m_planetSpeedMax, 0.0f, 100.0f))
-		m_solarSystem->setPlanetSpeedMax(m_planetSpeedMax);
-
-    // Read by SolarWindow when tracers are (re)created.
-    ImGui::SliderInt("Tracers per Planet", &m_nTracersPerPlanet, 0, 500);
-
-    ImGui::SeparatorText("Dynamic properties");
-
-    for (auto i = 0; i < m_solarSystem->sunCount(); ++i)
+    ImGui::SeparatorText("Sun masses");
+    for (int i = 0; i < m_solarSystem->sunCount(); ++i)
     {
         auto sun = m_solarSystem->sunAt(i);
-        std::string label = std::format("Sun {}", i + 1);
+        const std::string label = std::format("Sun {}", i + 1);
         ImGui::DragScalar(label.c_str(), ImGuiDataType_Double, sun->massPtr(), 0.1f, nullptr, nullptr, "%.2f");
     }
 
-    ImGui::SeparatorText("Colors");
-
-    if (ImGui::ColorEdit3("Planet Color", m_planetColor, ImGuiColorEditFlags_None))
-    {
-        if (m_planetMaterial)
-            m_planetMaterial->setDiffuseColor(glm::vec4(m_planetColor[0], m_planetColor[1], m_planetColor[2], 1.0f));
-    }
-
-    if (ImGui::ColorEdit3("Sun Color", m_sunColor, ImGuiColorEditFlags_None))
-    {
-        if (m_sunMaterial)
-            m_sunMaterial->setDiffuseColor(glm::vec4(m_sunColor[0], m_sunColor[1], m_sunColor[2], 1.0f));
-    }
-
-    if (ImGui::ColorEdit3("Tracer Color", m_tracerColor, ImGuiColorEditFlags_None))
-    {
-        if (m_tracerMaterial)
-            m_tracerMaterial->setDiffuseColor(glm::vec4(m_tracerColor[0], m_tracerColor[1], m_tracerColor[2], 1.0f));
-    }
-
-    ImGui::Checkbox("Show Tracers", &m_showTracers);
+    ImGui::SeparatorText("Look");
+    ImGui::Checkbox("Trails (L)", &m_settings->trails);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.5f);
+    ImGui::SliderInt("Length", &m_settings->trailLength, 0, 300);
+    ImGui::SliderFloat("Sunlight", &m_settings->sunLight, 0.0f, 3.0f, "%.2f");
+    ImGui::SliderFloat("Bloom", &m_settings->bloom, 0.0f, 2.0f, "%.2f");
+    ImGui::SliderFloat("Exposure", &m_settings->exposure, 0.2f, 3.0f, "%.2f");
+    ImGui::SliderFloat("Stars", &m_settings->stars, 0.0f, 2.0f, "%.2f");
+    ImGui::Text("%d planets in one instanced draw call", m_solarSystem->planetCount());
 }

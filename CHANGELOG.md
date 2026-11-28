@@ -71,6 +71,11 @@ renamed functions keep a `[[deprecated]]` alias for at least one release.
 
 - `rigid_body1` is rewritten on `ivfphysics` (a pile of boxes, spheres, capsules and cylinders;
   drop, pause, step, reset). The vcpkg feature `examples` is replaced by `physics`.
+- `solar_system` is reworked: all planets are one `InstancedMeshNode` (800 by default, up to
+  5000), their orbit trails one fading line mesh instead of a `TraceNode` per planet, the stars a
+  second instanced node; suns are `GlowMaterial` spheres with a coloured point light each, the
+  planets PBR, with bloom and ACES tone mapping. Frame-rate independent substeps, seeded
+  randomness (`IVF2_RANDOM_SEED`), a reorganised panel.
 - `OverlayNode` lays out in window units instead of framebuffer pixels (`onLayout()`,
   `viewportWidth()`, `project()`), so overlays keep their size on high-DPI displays (macOS Retina,
   browsers); `ColorBar` and `Axes3D` render their labels at `pixelRatio()` times the resolution.

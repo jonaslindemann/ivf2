@@ -12,7 +12,7 @@ int main( )
     app->hint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     app->hint(GLFW_SAMPLES, 4);
 
-    auto window = SolarWindow::create(800, 800, "Example 6");
+    auto window = SolarWindow::create(1280, 800, "Solar system");
     window->maximize();
 
     app->addWindow(window);

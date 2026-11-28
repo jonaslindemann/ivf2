@@ -121,7 +121,7 @@ The `ivfphysics` examples; see [Physics](../physics/index.md) and the [Physics E
 | `audio_reactive1` | Visuals reacting to music or the microphone | |
 | `music_scene1` | A scene driven by a song, with automation and a camera path | [Music-Driven Scenes](../creative/music_scenes.md) |
 | `frame_export1` | Exporting a PNG sequence at an exact frame rate for video | |
-| `solar_system` | A small solar system simulation with its own control panel | |
+| `solar_system` | Planets orbiting several suns: all planets in one instanced draw call, fading orbit trails in one mesh, glowing suns with point lights, bloom | |
 
 ## Interaction and UI
 

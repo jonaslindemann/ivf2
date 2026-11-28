@@ -85,10 +85,10 @@ void SolarSystem::update(double dt)
             Vec3d force = sun->attract(planet.get());
             planet->applyForce(force);
         }
+        planet->update(dt);
+
         if (m_updatePlanetPosFunc)
             m_updatePlanetPosFunc(i++, planet->location().x(), planet->location().y(), planet->location().z());
-
-        planet->update(dt);
     }
 }
 

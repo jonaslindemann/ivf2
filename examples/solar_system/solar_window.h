@@ -1,38 +1,51 @@
 #pragma once
 
-#include <cmath>
-#include <iostream>
 #include <memory>
+#include <string>
 #include <vector>
 
 #include <ivf/gl.h>
 #include <ivf/nodes.h>
+#include <ivf/glow_material.h>
+#include <ivf/instanced_mesh_node.h>
+#include <ivf/mip_bloom_effect.h>
+#include <ivf/pbr_material.h>
 #include <ivfui/ui.h>
 
-#include "solar_system.h"
+#include "orbit_trails.h"
 #include "solar_panel.h"
+#include "solar_system.h"
 
 namespace solar_ui {
 
+/**
+ * The solar system window: planets drawn as one InstancedMeshNode, suns as glowing spheres
+ * with a point light each, orbit trails in one line mesh, an instanced starfield, bloom and
+ * ACES tone mapping.
+ */
 class SolarWindow : public ivfui::GLFWSceneWindow {
 private:
-    ivf::CompositeNodePtr m_scene;
-    ivfui::CameraManipulatorPtr m_camManip;
-
-    ivf::MaterialPtr m_planetMaterial;
-    ivf::MaterialPtr m_sunMaterial;
-    ivf::MaterialPtr m_tracerMaterial;
-
-    ivf::CompositeNodePtr m_planets;
-    ivf::CompositeNodePtr m_tracers;
-    ivf::CompositeNodePtr m_suns;
-    ivf::LightManagerPtr m_lightMgr;
-
     solar::SolarSystemPtr m_solarSystem;
+    ViewSettings m_settings;
 
-    ivfui::PointLightWindowPtr m_pointLightWindow;
+    ivf::InstancedMeshNodePtr m_planets;
+    ivf::PBRMaterialPtr m_planetMaterial;
+    std::vector<glm::vec4> m_planetColors;
+    std::vector<float> m_planetRadii;
+
+    ivf::CompositeNodePtr m_suns;
+    std::vector<ivf::TransformNodePtr> m_sunNodes;
+    std::vector<ivf::GlowMaterialPtr> m_sunGlows;
+    std::vector<ivf::PointLightPtr> m_sunLights;
+    bool m_lightsDirty{true};
+    float m_appliedSunLight{-1.0f};
+
+    OrbitTrailsPtr m_trails;
+    ivf::InstancedMeshNodePtr m_stars;
+    ivf::MaterialPtr m_starMaterial;
+    ivf::MipBloomEffectPtr m_bloom;
+
     SolarPanelPtr m_solarPanel;
-
     ivfui::FpsWindowPtr m_fpsWindow;
 
     solar::ClearSunsFunc m_clearSunsFunc;
@@ -41,13 +54,17 @@ private:
     solar::CreateSunFunc m_createSunFunc;
     solar::UpdatePlanetPosFunc m_updatePlanetPosFunc;
 
-public:
-    SolarWindow(int width, int height, std::string title);
+    void resetTrails();
+    void updateSuns();
 
-    static std::shared_ptr<SolarWindow> create(int width, int height, std::string title);
- 
-    virtual int onSetup() override;
-    virtual void onUpdate() override;
+public:
+    SolarWindow(int width, int height, const std::string &title);
+
+    static std::shared_ptr<SolarWindow> create(int width, int height, const std::string &title);
+
+    int onSetup() override;
+    void onUpdate() override;
+    void onKey(int key, int scancode, int action, int mods) override;
 
     void onClearPlanets();
     void onClearSuns();
@@ -56,6 +73,6 @@ public:
     void onUpdatePlanetPos(size_t idx, double x, double y, double z);
 };
 
-typedef std::shared_ptr<SolarWindow> SolarWindowPtr;
+using SolarWindowPtr = std::shared_ptr<SolarWindow>;
 
-} // namespace solar	
+} // namespace solar_ui

@@ -52,18 +52,20 @@
 
 #include "utils.h"
 
+#include <ivf/utils.h>
+
 #include <cmath>
 #include <cstdlib>
 
+// ivf::random() is seeded by ivf::randomSeed() (repeatable with IVF2_RANDOM_SEED)
 double random_number()
 {
-	return double(rand())/double(RAND_MAX);
+    return ivf::random(0.0, 1.0);
 }
 
 double random(double fMin, double fMax)
 {
-    double f = (double)rand() / RAND_MAX;
-    return fMin + f * (fMax - fMin);
+    return ivf::random(fMin, fMax);
 }
 
 void collision3D(double R, double m1, double m2, double r1, double r2,

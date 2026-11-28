@@ -119,7 +119,7 @@ Every example with a picture of what it draws, grouped like the [Example Index](
 - [![audio_reactive1](../images/gallery/audio_reactive1.jpg) audio_reactive1](https://github.com/jonaslindemann/ivf2/tree/main/examples/audio_reactive1 "Visuals reacting to music or the microphone")
 - [![music_scene1](../images/gallery/music_scene1.jpg) music_scene1](../creative/music_scenes.md "A scene driven by a song, with automation and a camera path")
 - [![frame_export1](../images/gallery/frame_export1.jpg) frame_export1](https://github.com/jonaslindemann/ivf2/tree/main/examples/frame_export1 "Exporting a PNG sequence at an exact frame rate for video") [▶ Run](https://jonaslindemann.github.io/ivf2/web/frame_export1.html){ .ivf-run title="Run frame_export1 in the browser" }
-- [![solar_system](../images/gallery/solar_system.jpg) solar_system](https://github.com/jonaslindemann/ivf2/tree/main/examples/solar_system "A small solar system simulation with its own control panel") [▶ Run](https://jonaslindemann.github.io/ivf2/web/solar_system.html){ .ivf-run title="Run solar_system in the browser" }
+- [![solar_system](../images/gallery/solar_system.jpg) solar_system](https://github.com/jonaslindemann/ivf2/tree/main/examples/solar_system "Planets orbiting several suns: all planets in one instanced draw call, fading orbit trails in one mesh, glowing suns with point lights, bloom") [▶ Run](https://jonaslindemann.github.io/ivf2/web/solar_system.html){ .ivf-run title="Run solar_system in the browser" }
 
 </div>
 

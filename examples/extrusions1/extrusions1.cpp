@@ -37,7 +37,7 @@ public:
         return std::make_shared<ExampleWindow>(width, height, title);
     }
 
-    int onSetup()
+    int onSetup() override
     {
         // Enable depth testing for correct 3D rendering
 

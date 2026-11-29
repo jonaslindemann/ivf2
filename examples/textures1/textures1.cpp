@@ -46,7 +46,7 @@ public:
         return std::make_shared<ExampleWindow>(width, height, title);
     }
 
-    int onSetup()
+    int onSetup() override
     {
         // Create the LightManager and add a point light to the scene.
 
@@ -125,7 +125,7 @@ public:
         return 0;
     }
 
-    void onKey(int key, int /*scancode*/, int action, int /*mods*/)
+    void onKey(int key, int /*scancode*/, int action, int /*mods*/) override
     {
         // Handle key events for closing the window, toggling the demo window, and changing texture blend modes.
 

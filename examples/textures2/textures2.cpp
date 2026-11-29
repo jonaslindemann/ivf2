@@ -75,7 +75,7 @@ public:
         return std::make_shared<ExampleWindow>(width, height, title);
     }
 
-    int onSetup()
+    int onSetup() override
     {
         // Create the LightManager and add a point light to the scene.
 
@@ -210,7 +210,7 @@ public:
         }
     }
 
-    void onDrawUi()
+    void onDrawUi() override
     {
         // Draw control panel
         if (m_showControlPanel)
@@ -344,7 +344,7 @@ public:
 
     }
 
-    void onKey(int key, int /*scancode*/, int action, int /*mods*/)
+    void onKey(int key, int /*scancode*/, int action, int /*mods*/) override
     {
         // Handle key events for closing the window and toggling UI
 

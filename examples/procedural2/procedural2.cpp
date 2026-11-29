@@ -87,7 +87,7 @@ public:
         return std::make_shared<ExampleWindow>(width, height, title);
     }
 
-    int onSetup()
+    int onSetup() override
     {
 
         // Create the LightManager and add a point light
@@ -301,7 +301,7 @@ public:
         updateProceduralTextures(static_cast<float>(this->frameTime()));
     }
 
-    void onDrawUi()
+    void onDrawUi() override
     {
         if (m_showControlPanel)
         {
@@ -442,7 +442,7 @@ public:
 
     }
 
-    void onKey(int key, int /*scancode*/, int action, int /*mods*/)
+    void onKey(int key, int /*scancode*/, int action, int /*mods*/) override
     {
         if (key == GLFW_KEY_F1 && action == GLFW_PRESS)
             m_showControlPanel = !m_showControlPanel;

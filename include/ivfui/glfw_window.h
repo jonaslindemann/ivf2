@@ -12,12 +12,14 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <thread>
 
 #include <vector>
 
 #include <ivf/render_context.h>
 
 #include <ivfui/frame_writer.h>
+#include <ivfui/startup_screen.h>
 #include <ivfui/ui_manager.h>
 
 namespace ivfui {
@@ -29,6 +31,12 @@ namespace ivfui {
  * The GLFWWindow class encapsulates a GLFW window, providing methods for window management,
  * event handling, OpenGL context control, and UI rendering. It supports mouse and keyboard
  * input, window resizing, frame timing, and integration with the ivfui UI system.
+ *
+ * Startup screen (setStartupScreen(), on in GLFWSceneWindow): while doSetup() runs, the window
+ * shows a spinner and the latest log messages, redrawn as messages arrive, and stays
+ * responsive; input reaches the application only after setup. If setup fails, the window
+ * keeps showing the messages with the error and a Quit button instead of closing. Not shown
+ * for hidden windows, with IVF2_EXIT_AFTER_FRAMES, or in web builds.
  *
  * Environment variables (read when a window is created):
  * - `IVF2_GL_DEBUG=1|0` - request an OpenGL debug context and route driver messages
@@ -43,6 +51,9 @@ namespace ivfui {
  * - `IVF2_TRACE_INPUT=1` - log mouse button events and, while a button is down, per frame
  *   whether the UI captures input (blocking the camera) and how long the frame's parts take.
  * - `IVF2_IMGUI_VIEWPORTS=0` - keep ImGui windows inside the main window (no platform windows).
+ * - `IVF2_STARTUP_SCREEN=0|1` - never show the startup screen, or show it also for hidden
+ *   windows and with IVF2_EXIT_AFTER_FRAMES (to test it; a failed setup's screen then counts
+ *   as frames and IVF2_SCREENSHOT captures it).
  */
 class GLFWWindow {
 private:
@@ -82,6 +93,15 @@ private:
     UiRendererPtr m_uiRenderer; ///< UI renderer for this window.
     ivf::RenderContextPtr m_renderContext; ///< ivf resources of this window's GL context.
     [[maybe_unused]] int m_swapInterval{-1}; ///< Swap interval last set (-1 = not set; unused in web builds).
+
+    // Startup screen (see setStartupScreen())
+    bool m_startupScreenEnabled{false};   ///< Show the startup screen during setup.
+    StartupScreenPtr m_startupScreen;     ///< While setup runs or after it failed.
+    bool m_startupRunning{false};         ///< doSetup() runs with the startup screen.
+    bool m_startupDrawing{false};         ///< Drawing a startup frame (log messages are only queued).
+    int m_startupSink{0};                 ///< Logger sink id while setup runs.
+    double m_startupLastDraw{0.0};        ///< glfwGetTime() of the last startup frame.
+    std::thread::id m_startupThread;      ///< Thread running setup (only it draws).
 
     // Scroll
     double m_scrollX;           ///< Last scroll X offset.
@@ -135,6 +155,10 @@ private:
 
     void beginGpuTimer();
     void endGpuTimer();
+
+    void beginStartupScreen();
+    void endStartupScreen(int result);
+    void drawStartupFrame();
 
 public:
     /**
@@ -248,6 +272,24 @@ public:
      * @brief Draw the 3D scene (calls doDraw).
      */
     void drawScene();
+
+    /**
+     * @brief Show a loading screen with the latest log messages while setup runs.
+     *
+     * Off by default, on in GLFWSceneWindow. Can still be turned off in onSetup(), for
+     * example for unattended runs: a failing setup then closes the window, as without it.
+     */
+    void setStartupScreen(bool enabled);
+
+    /** @brief True if the startup screen is enabled. */
+    [[nodiscard]] bool startupScreen() const;
+
+    /**
+     * @brief True while setup runs with the startup screen, or while it shows a failed setup.
+     *
+     * Input events are not passed to the window then (the application is not set up).
+     */
+    [[nodiscard]] bool inStartup() const;
 
     void scaleAllSizes(double scale);
 

@@ -36,6 +36,8 @@ static void error_callback(int code, const char *description)
 static void key_callback(GLFWwindow *window, int key, int scancode, int action, int mods)
 {
     auto win = GLFWWindowTracker::instance()->get(window);
+    if (!win || win->inStartup()) // not set up yet (or setup failed): the startup screen shows
+        return;
     win->makeCurrent(); // managers and GL calls in user callbacks refer to this window
 
     if (win->useEscQuit()) {
@@ -49,6 +51,8 @@ static void key_callback(GLFWwindow *window, int key, int scancode, int action, 
 static void mouse_callback(GLFWwindow *window, int button, int action, int mods)
 {
     auto win = GLFWWindowTracker::instance()->get(window);
+    if (!win || win->inStartup()) // not set up yet (or setup failed): the startup screen shows
+        return;
     win->makeCurrent(); // managers and GL calls in user callbacks refer to this window
     win->doMouseButton(button, action, mods);
 }
@@ -56,6 +60,8 @@ static void mouse_callback(GLFWwindow *window, int button, int action, int mods)
 static void mouse_pos_callback(GLFWwindow *window, double x, double y)
 {
     auto win = GLFWWindowTracker::instance()->get(window);
+    if (!win || win->inStartup()) // not set up yet (or setup failed): the startup screen shows
+        return;
     win->makeCurrent(); // managers and GL calls in user callbacks refer to this window
     win->doMousePosition(x, y);
 }
@@ -63,6 +69,8 @@ static void mouse_pos_callback(GLFWwindow *window, double x, double y)
 static void window_resize_callback(GLFWwindow *window, int width, int height)
 {
     auto win = GLFWWindowTracker::instance()->get(window);
+    if (!win || win->inStartup()) // not set up yet (or setup failed): the startup screen shows
+        return;
     win->makeCurrent(); // managers and GL calls in user callbacks refer to this window
     win->doResize(width, height);
 }
@@ -70,6 +78,8 @@ static void window_resize_callback(GLFWwindow *window, int width, int height)
 static void scroll_callback(GLFWwindow *window, double xoffset, double yoffset)
 {
     auto win = GLFWWindowTracker::instance()->get(window);
+    if (!win || win->inStartup()) // not set up yet (or setup failed): the startup screen shows
+        return;
     win->makeCurrent(); // managers and GL calls in user callbacks refer to this window
     win->doScroll(xoffset, yoffset);
 }
@@ -77,6 +87,8 @@ static void scroll_callback(GLFWwindow *window, double xoffset, double yoffset)
 static void char_callback(GLFWwindow *window, unsigned int codepoint)
 {
     auto win = GLFWWindowTracker::instance()->get(window);
+    if (!win || win->inStartup()) // not set up yet (or setup failed): the startup screen shows
+        return;
     win->makeCurrent(); // managers and GL calls in user callbacks refer to this window
     win->doChar(codepoint);
 }

@@ -289,7 +289,7 @@ void ivf::Program::printAttribs()
     int nrAttributes;
     glGetIntegerv(GL_MAX_VERTEX_ATTRIBS, &nrAttributes);
 
-    logInfofc("Program", "Maximum nr of vertex attributes supported: {}", nrAttributes);
+    logDebugfc("Program", "Maximum nr of vertex attributes supported: {}", nrAttributes);
 
     GLint maxLength, nAttribs;
     glGetProgramiv(m_id, GL_ACTIVE_ATTRIBUTES, &nAttribs);
@@ -300,14 +300,14 @@ void ivf::Program::printAttribs()
     GLint written, size, location;
     GLenum type;
 
-    logInfo("Index | Name", "Program");
-    logInfo("------------------------------------------------", "Program");
+    logDebug("Index | Name", "Program");
+    logDebug("------------------------------------------------", "Program");
     for (int i = 0; i < nAttribs; i++)
     {
         glGetActiveAttrib(m_id, i, maxLength, &written, &size, &type, name);
         location = glGetAttribLocation(m_id, name);
 
-        logInfofc("Program", " {}    | {}", location, name);
+        logDebugfc("Program", " {}    | {}", location, name);
     }
 
     free(name);

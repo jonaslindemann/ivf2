@@ -52,6 +52,8 @@ UiRenderer::UiRenderer(GLFWwindow *window)
     // fs::path filename = m_fontPath / fs::path("RopaSans-Regular.ttf");
 
     io.Fonts->AddFontFromMemoryCompressedTTF(Ivf2Font_compressed_data, Ivf2Font_compressed_size, 22);
+    // Monospace (ImGui's scalable built-in font), for log text such as the startup screen's
+    m_monoFont = io.Fonts->AddFontDefaultVector();
     // io.Fonts->AddFontFromFileTTF("fonts/Gidole-Regular.ttf", 22);
 
     ImGuiStyle &style = ImGui::GetStyle();
@@ -95,6 +97,11 @@ void UiRenderer::makeCurrent()
     if (m_plotContext != nullptr)
         ImPlot::SetCurrentContext(static_cast<ImPlotContext *>(m_plotContext));
 #endif
+}
+
+ImFont *UiRenderer::monoFont() const
+{
+    return m_monoFont;
 }
 
 void UiRenderer::beginFrame()

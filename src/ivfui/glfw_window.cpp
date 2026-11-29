@@ -14,9 +14,12 @@
 #include <iostream>
 #include <vector>
 
+#include <ivf/config.h>
 #include <ivf/logger.h>
 #include <ivfui/glfw_window.h>
 #include <ivf/shader_manager.h>
+
+#include <imgui.h>
 
 
 namespace {
@@ -158,7 +161,8 @@ void GLFWWindow::makeCurrent()
 
 #ifndef __EMSCRIPTEN__ // in a browser the page's repaints pace the frames
         // Exports render as fast as possible instead of at the display refresh rate
-        const int interval = m_exporting ? 0 : 1;
+        // and so does the startup screen, which draws between the setup's log messages
+        const int interval = (m_exporting || m_startupRunning) ? 0 : 1;
         if (interval != m_swapInterval)
         {
             glfwSwapInterval(interval);
@@ -186,7 +190,8 @@ void GLFWWindow::close()
 {
     glfwSetWindowShouldClose(m_window, GLFW_TRUE);
 
-    if (!m_closeNotified)
+    // Closed while setup runs: onClose() follows when setup has finished (draw())
+    if (!m_closeNotified && !m_startupRunning)
     {
         m_closeNotified = true;
         doClose();
@@ -411,21 +416,42 @@ void GLFWWindow::draw()
 
     auto result = 0;
 
+    // A failed setup: the startup screen shows why until the user quits
+    if (m_startupScreen && m_startupScreen->failed())
+    {
+        if (!m_autoScreenshot.empty() && m_autoExitFrames > 0 && m_drawnFrames == m_autoExitFrames - 1)
+            this->saveScreenshot(m_autoScreenshot, true);
+        this->drawStartupFrame();
+        if (m_autoExitFrames > 0 && ++m_drawnFrames >= m_autoExitFrames)
+            this->close();
+        return;
+    }
+
     if (m_runSetup)
     {
-        // Run window setup routine
+        // Run window setup routine, with the startup screen showing its log messages
 
+        this->beginStartupScreen();
         result = this->doSetup();
+        this->endStartupScreen(result);
 
         setError(result);
         if (result != 0)
         {
-            // Setup failed (the reason is logged): close without updating or drawing,
-            // since onUpdate()/onDraw() may use objects onSetup() did not create.
+            // Setup failed (the reason is logged): don't update or draw, since
+            // onUpdate()/onDraw() may use objects onSetup() did not create. The startup
+            // screen stays with the error; without it the window closes.
             m_runSetup = false;
-            this->close();
+            if (m_startupScreen && !this->isClosing())
+                this->drawStartupFrame();
+            else
+                this->close(); // also notifies a close requested during setup
             return;
         }
+
+        // Closed during setup: notify now that the application is set up
+        if (this->isClosing() && !m_closeNotified)
+            this->close();
 
         // If maximized called we need to do a resize
 
@@ -539,6 +565,148 @@ void GLFWWindow::draw()
         if (closeWhenDone)
             this->close();
     }
+}
+
+void GLFWWindow::setStartupScreen(bool enabled)
+{
+    m_startupScreenEnabled = enabled;
+}
+
+bool GLFWWindow::startupScreen() const
+{
+    return m_startupScreenEnabled;
+}
+
+bool GLFWWindow::inStartup() const
+{
+    return m_startupRunning || (m_startupScreen && m_startupScreen->failed());
+}
+
+void GLFWWindow::beginStartupScreen()
+{
+#ifdef __EMSCRIPTEN__
+    // The browser shows nothing until control returns to it, so a screen drawn during setup
+    // would never appear; the page has its own loading text.
+    return;
+#else
+    // IVF2_STARTUP_SCREEN=0 turns it off, =1 shows it also in unattended runs (testing)
+    const char *env = envValue("IVF2_STARTUP_SCREEN");
+    const bool forced = env != nullptr && std::string_view(env) == "1";
+    if (env != nullptr && std::string_view(env) == "0")
+        return;
+    if (!m_uiRenderer || (!forced && (!m_startupScreenEnabled || m_hidden || m_autoExitFrames > 0)))
+        return;
+
+    m_startupScreen = StartupScreen::create();
+    GLint major = 0, minor = 0;
+    glGetIntegerv(GL_MAJOR_VERSION, &major);
+    glGetIntegerv(GL_MINOR_VERSION, &minor);
+    m_startupScreen->setFooter(std::string("ivf2 ") + IVF2_VERSION_STRING + "  \xC2\xB7  OpenGL " +
+                               std::to_string(major) + "." + std::to_string(minor));
+
+    m_startupThread = std::this_thread::get_id();
+    m_startupRunning = true;
+    this->makeCurrent(); // no vsync while the screen draws between messages
+
+    m_startupSink = ivf::Logger::instance()->addSink(
+        [this](ivf::LogLevel level, const std::string &message, const std::string & /*context*/) {
+            if (level == ivf::LogLevel::Debug || level == ivf::LogLevel::None || !m_startupScreen)
+                return;
+            const auto lineLevel = level == ivf::LogLevel::Error     ? StartupScreen::Level::Error
+                                   : level == ivf::LogLevel::Warning ? StartupScreen::Level::Warning
+                                                                     : StartupScreen::Level::Info;
+            m_startupScreen->add(lineLevel, message);
+
+            // Redraw from the setup's own thread, at most every 10 ms (messages come in bursts)
+            if (m_startupRunning && !m_startupDrawing && std::this_thread::get_id() == m_startupThread &&
+                glfwGetTime() - m_startupLastDraw >= 0.01)
+                this->drawStartupFrame();
+        });
+
+    this->drawStartupFrame(); // the screen at once, before anything is loaded
+#endif
+}
+
+void GLFWWindow::endStartupScreen(int result)
+{
+    if (!m_startupScreen)
+        return;
+
+    ivf::Logger::instance()->removeSink(m_startupSink);
+    m_startupSink = 0;
+    m_startupRunning = false;
+    this->makeCurrent(); // vsync again
+
+    // Turned off during setup (e.g. for an unattended run): a failure closes the window
+    const char *env = envValue("IVF2_STARTUP_SCREEN");
+    const bool forced = env != nullptr && std::string_view(env) == "1";
+    if (result != 0 && (m_startupScreenEnabled || forced))
+        m_startupScreen->setFailed(result);
+    else
+        m_startupScreen.reset();
+}
+
+void GLFWWindow::drawStartupFrame()
+{
+    if (!m_startupScreen || !m_uiRenderer || m_startupDrawing)
+        return;
+    m_startupDrawing = true;
+
+    // During setup nobody else polls: keep the window responsive. Input is not passed to the
+    // application (inStartup()); other windows' callbacks may switch the context, so this
+    // window's is made current again.
+    if (m_startupRunning)
+        glfwPollEvents();
+    this->makeCurrent();
+
+    // Setup may be in the middle of anything: keep the state it relies on (ImGui's renderer
+    // restores programs, textures, vertex arrays, blending and the viewport itself)
+    GLint drawFbo = 0, readFbo = 0;
+    GLfloat clearColor[4]{};
+    GLboolean colorMask[4]{};
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawFbo);
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &readFbo);
+    glGetFloatv(GL_COLOR_CLEAR_VALUE, clearColor);
+    glGetBooleanv(GL_COLOR_WRITEMASK, colorMask);
+    const GLboolean scissor = glIsEnabled(GL_SCISSOR_TEST);
+
+    int width = 0, height = 0;
+    glfwGetFramebufferSize(m_window, &width, &height);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glViewport(0, 0, width, height);
+    glDisable(GL_SCISSOR_TEST);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    const ImVec4 bg = StartupScreen::backgroundColor();
+    glClearColor(bg.x, bg.y, bg.z, bg.w);
+    glClear(GL_COLOR_BUFFER_BIT);
+
+    m_uiRenderer->beginFrame();
+    const bool quit = m_startupScreen->draw(glfwGetTime(), m_uiRenderer->monoFont());
+    m_uiRenderer->endFrame();
+    m_uiRenderer->draw();
+    if (!m_startupRunning)
+        this->captureFrames(true); // IVF2_SCREENSHOT of the error screen
+
+    if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
+    {
+        ImGui::UpdatePlatformWindows();
+        ImGui::RenderPlatformWindowsDefault();
+        this->makeCurrent();
+    }
+    this->swapBuffers();
+
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(drawFbo));
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(readFbo));
+    glClearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
+    glColorMask(colorMask[0], colorMask[1], colorMask[2], colorMask[3]);
+    if (scissor)
+        glEnable(GL_SCISSOR_TEST);
+
+    m_startupLastDraw = glfwGetTime();
+    m_startupDrawing = false;
+
+    if (quit)
+        this->close();
 }
 
 void ivfui::GLFWWindow::drawScene()

@@ -50,6 +50,22 @@ setMenuButtonVisible(false);  // no button either: a clean picture for presentat
 
 Screenshots taken without UI (`IVF2_SCREENSHOT_UI=0`, as the visual tests do) never show the menu, the button or panels.
 
+## The startup screen
+
+While `onSetup()` runs, the window shows a loading screen instead of staying empty: a spinner, "Loading scene" and the last three log messages, the newest brightest, with warnings in amber and errors in red. It is redrawn as messages are logged, and the window can be moved and closed meanwhile; input reaches your application only once setup has finished. Log a line before a step that takes a while, so the user sees what is going on:
+
+```cpp
+int onSetup() override
+{
+    ivf::logInfo("Loading terrain (2 million triangles)", "Terrain");
+    ...
+}
+```
+
+If `onSetup()` returns an error, the window does not close: it shows "Could not load the scene" with the recent messages, the error among them, and a Quit button (or Esc). The program still exits with the setup's error code.
+
+The spinner turns when the screen is redrawn, that is when a message arrives: during a long step that logs nothing it stands still. The screen is not shown for hidden windows, with `IVF2_EXIT_AFTER_FRAMES` (scripted runs and visual tests) or in the browser, where the page shows its own loading text. `setStartupScreen(false)` in the constructor turns it off, `IVF2_STARTUP_SCREEN=0` for every window; a plain `GLFWWindow` can turn it on with `setStartupScreen(true)`.
+
 ## Listing your shortcuts
 
 **?** (or Help > Keyboard shortcuts) opens a window that lists every shortcut: your application's first, then the mouse controls, the view keys and the window keys above. Add your own in `onSetup()`:

@@ -10,6 +10,13 @@ renamed functions keep a `[[deprecated]]` alias for at least one release.
 
 ### Added
 
+- A startup screen in every `GLFWSceneWindow`: while `onSetup()` runs, the window shows a spinner
+  in ivf yellow and the latest log messages (from a log sink) instead of an empty window, and stays
+  responsive; input reaches the application after setup. If setup fails, the window keeps showing
+  the messages with the error and a Quit button instead of closing. `StartupScreen` draws it;
+  `GLFWWindow::setStartupScreen()` (on in `GLFWSceneWindow`), `inStartup()`,
+  `IVF2_STARTUP_SCREEN=0|1`. Not shown for hidden or scripted runs, music frame exports or in the
+  browser. `UiRenderer::monoFont()`: a monospace ImGui font (ImGui's built-in vector font).
 - A keyboard shortcuts window in every `GLFWSceneWindow`: **?** or Help > Keyboard shortcuts
   lists the application's shortcuts (`addShortcutHelp(keys, description, group)`) followed by
   the built-in mouse, view and window shortcuts. `ShortcutsWindow` is the reusable window behind
@@ -81,6 +88,9 @@ renamed functions keep a `[[deprecated]]` alias for at least one release.
   set by `GLFWWindow` each frame; `OverlayNode::pixelRatio()`.
 
 ### Changed
+
+- `Program::printAttribs()` (called when a shader program is linked) logs its attribute table at
+  debug level instead of info: ten lines per program filled the console and the startup screen.
 
 - The main menu bar of `GLFWSceneWindow` is hidden by default, so the scene is not covered. A
   small button in the top-left corner (faint while the mouse rests, brighter when it moves) and

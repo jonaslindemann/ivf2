@@ -71,6 +71,9 @@ GLFWSceneWindow::GLFWSceneWindow(int width, int height, const std::string &title
     // addShortcutHelp(), the built-in ones are added after them when it opens
     m_shortcutsWindow = ivfui::ShortcutsWindow::create();
     m_shortcutsWindow->hide();
+
+    // A loading screen with the log messages while setup runs, and why it failed if it does
+    setStartupScreen(true);
 }
 
 GLFWSceneWindow::~GLFWSceneWindow()

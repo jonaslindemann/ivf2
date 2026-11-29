@@ -166,6 +166,8 @@ int GLFWMusicSceneWindow::onSetup()
         hideMainMenu();
         setMenuButtonVisible(false); // a clean picture; Ctrl+M still opens the menu
     }
+    if (!m_config.exportDir.empty())
+        setStartupScreen(false); // unattended: a failing setup ends the export
 
     if (int result = onSceneSetup(); result != 0)
         return result;

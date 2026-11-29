@@ -23,6 +23,7 @@ class UiRenderer {
 private:
     ImGuiContext *m_context{nullptr}; ///< This window's ImGui context (one per window).
     void *m_plotContext{nullptr};     ///< This window's ImPlot context (IVF2_HAS_IMPLOT), opaque here.
+    ImFont *m_monoFont{nullptr};      ///< Monospace font (ImGui's built-in vector font).
 
 public:
     /**
@@ -81,6 +82,9 @@ public:
     bool wantCaptureKeyboard();
 
     void scaleAllSizes(float scale);
+
+    /** @brief Monospace font for log text (use with ImGui::PushFont(font, size)). */
+    [[nodiscard]] ImFont *monoFont() const;
 };
 
 /**

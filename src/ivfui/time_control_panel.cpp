@@ -8,6 +8,7 @@ using namespace ivf;
 TimeControlPanel::TimeControlPanel()
     : UiWindow("Time Control")
 {
+    setPlacement(PanelPlacement::BottomLeft, 0);
 }
 
 std::shared_ptr<TimeControlPanel> TimeControlPanel::create()

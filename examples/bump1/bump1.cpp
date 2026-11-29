@@ -140,7 +140,7 @@ public:
 
     void onDrawUi() override
     {
-        ImGui::SetNextWindowPos(ImVec2(10, 10), ImGuiCond_FirstUseEver);
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize(ImVec2(300, 180), ImGuiCond_FirstUseEver);
         ImGui::Begin("Bump Mapping");
 

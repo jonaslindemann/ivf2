@@ -484,6 +484,14 @@ public:
     virtual void doKey(int key, int scancode, int action, int mods);
 
     /**
+     * @brief Handle a typed character (Unicode code point, after the keyboard layout).
+     *
+     * Calls onChar(). Use it for shortcuts that are characters rather than keys, such as
+     * "?", which sits on different keys in different layouts.
+     */
+    virtual void doChar(unsigned int codepoint);
+
+    /**
      * @brief Handle scroll events (override for custom behavior).
      * @param xoffset Horizontal scroll offset.
      * @param yoffset Vertical scroll offset.
@@ -568,6 +576,11 @@ public:
     virtual void onDoubleClick(int button, int mods);
 
     virtual void onKey(int key, int scancode, int action, int mods);
+
+    /**
+     * @brief Called for each typed character (Unicode code point); see doChar().
+     */
+    virtual void onChar(unsigned int codepoint);
 
     /**
      * @brief Mouse position event callback (calls doMousePosition by default).

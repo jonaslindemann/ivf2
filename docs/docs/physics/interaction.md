@@ -113,7 +113,7 @@ The debug view answers most "why does it do that" questions: a collider that doe
 
 ## Keys
 
-`GLFWSceneWindow` handles some keys for its own tools before `onKey()` sees them: V, S, E, A, G, C, T, H, F and Ctrl+R open the camera window, the scene inspector, the effects and the other built-in tools. Ctrl+0–9 saves the camera to a slot, and a plain digit recalls a saved slot. The physics examples therefore use **Space** to throw, **P** to pause, **N** to step, **R** to reset and **L** for the debug view. The sandbox picks its presets with 1–5, which works as long as no camera slot has been saved under those digits.
+`GLFWSceneWindow` handles some keys for its own tools before `onKey()` sees them: V, S, E, A, G, C, H, F, Ctrl+R, Ctrl+G, Ctrl+M and ? open the camera window, the scene inspector, the effects, the menu, the list of shortcuts and the other built-in tools (see [Built-in Scene Tools](../ui/scene_ui_integration.md)). Ctrl+0–9 saves the camera to a slot, and a plain digit recalls a saved slot. The physics examples therefore use **Space** to throw, **P** to pause, **N** to step, **R** to reset and **L** for the debug view. The sandbox picks its presets with 1–5, which works as long as no camera slot has been saved under those digits.
 
 ## Building a sandbox
 

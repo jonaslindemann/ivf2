@@ -134,7 +134,7 @@ public:
 
     void onDrawUi() override
     {
-        ImGui::SetNextWindowPos({12, 12}, ImGuiCond_FirstUseEver);
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({320, 0}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Data files");
         ImGui::SeparatorText("stars.csv");

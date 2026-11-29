@@ -155,7 +155,7 @@ public:
 
     void onDrawUi() override
     {
-        ImGui::SetNextWindowPos({12, 12}, ImGuiCond_FirstUseEver);
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({460, 640}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Dashboard");
 

@@ -131,6 +131,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({360, 330}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Screen-space reflections");
 

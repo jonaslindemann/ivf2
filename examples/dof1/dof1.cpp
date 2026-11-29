@@ -103,6 +103,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({320, 260}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Depth of Field");
         if (ImGui::Checkbox("Enabled", &m_enabled))

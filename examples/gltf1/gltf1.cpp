@@ -131,6 +131,7 @@ public:
     {
         if (!m_model)
             return;
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({360, 260}, ImGuiCond_FirstUseEver);
         ImGui::Begin("glTF model");
         ImGui::Text("%s", m_model->name().c_str());

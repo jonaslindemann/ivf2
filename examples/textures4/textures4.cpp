@@ -108,7 +108,7 @@ public:
 
     void onDrawUi() override
     {
-        ImGui::SetNextWindowPos({10, 10}, ImGuiCond_Once);
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({320, 340}, ImGuiCond_Once);
         ImGui::Begin("PBR Material");
 

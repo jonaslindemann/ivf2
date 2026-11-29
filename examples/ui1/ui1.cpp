@@ -10,6 +10,9 @@
  * It includes a main window with a scene containing randomly positioned and colored shapes,
  * two example windows for additional UI functionality,
  * and a camera manipulator for navigating the scene.
+ *
+ * Deliberately a plain GLFWWindow: ImGui windows on a bare window. GLFWSceneWindow adds a
+ * menu, built-in tools and a common panel layout (ivfui/panel_layout.h).
  */
 
 

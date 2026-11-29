@@ -216,6 +216,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({380, 300}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Picking");
         if (ImGui::RadioButton("Selection buffer", &m_method, 0) || ImGui::RadioButton("Ray casting", &m_method, 1))

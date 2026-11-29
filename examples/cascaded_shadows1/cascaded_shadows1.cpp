@@ -183,6 +183,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({380, 380}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Cascaded shadows");
 

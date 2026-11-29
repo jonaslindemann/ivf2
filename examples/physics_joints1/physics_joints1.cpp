@@ -286,6 +286,13 @@ public:
         cameraManipulator()->setCameraPosition(glm::vec3(1.0f, 7.5f, 16.0f));
         cameraManipulator()->setCameraTarget(glm::vec3(0.0f, 1.8f, 1.0f));
         cameraManipulator()->saveState();
+
+        // Listed under ? (keyboard shortcuts)
+        addShortcutHelp("Left drag on a body", "Drag it");
+        addShortcutHelp("Space", "Throw a ball at the mouse");
+        addShortcutHelp("P", "Pause or run");
+        addShortcutHelp("R", "Reset (mends broken welds)");
+        addShortcutHelp("L", "Debug view");
         return 0;
     }
 
@@ -354,6 +361,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::Begin("Joints");
         if (ImGui::Button(m_world->isPaused() ? "Run (P)" : "Pause (P)"))
             m_world->setPaused(!m_world->isPaused());

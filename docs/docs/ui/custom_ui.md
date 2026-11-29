@@ -11,6 +11,7 @@ ivf2's user interface is built on [Dear ImGui](https://github.com/ocornut/imgui)
 ```cpp
 void onUpdateUi() override
 {
+    ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);   // see "Where panels open" below
     ImGui::Begin("Controls");
     ImGui::SliderFloat("Speed", &m_speed, 0.0f, 5.0f);
     if (ImGui::Button("Reset"))
@@ -20,6 +21,31 @@ void onUpdateUi() override
 ```
 
 **As a `UiWindow` class.** For anything larger or reusable, subclass `UiWindow` and add it with `addUiWindow()`. The window handles `Begin()`/`End()`, visibility, size and position for you, and you can show and hide it from code.
+
+## Where panels open
+
+All ivf2 windows and examples open their panels in the same places, so a user always knows where to look:
+
+| Place | What opens there | `PanelPlacement` |
+|-------|------------------|------------------|
+| Top left, below the menu button | The application's panels | `TopLeft` (the default of `UiWindow`) |
+| Top right | Built-in tools: camera, scene and effect inspectors, render statistics | `TopRight` |
+| Bottom left | Status lines, transport and timeline bars, hints | `BottomLeft` |
+| Bottom right | Performance: the FPS window | `BottomRight` |
+| Centre | Dialogs and the keyboard shortcuts | `Center` |
+
+A `UiWindow` gets its place from `setPlacement()`; added with `addUiWindow()`, panels at the top left stack below each other in the order added and, when there are several, start collapsed as a list of title bars that the user opens one by one. Inline panels call `placeNextWindow()` before `ImGui::Begin()`:
+
+```cpp
+ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);        // the user can move it afterwards
+ImGui::SetNextWindowSize({320, 0}, ImGuiCond_FirstUseEver);    // height 0: fit the contents
+ImGui::Begin("Settings");
+
+ivfui::placeNextWindow(ivfui::PanelPlacement::BottomLeft, 0, ImGuiCond_Always);  // pinned status line
+ImGui::Begin("##status", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize);
+```
+
+Positions are measured from the application window and scale with the font size. Avoid fixed coordinates such as `ImGui::SetNextWindowPos({10, 10})`: with ImGui's multi-viewport support (on unless `IVF2_IMGUI_VIEWPORTS=0`) they are desktop coordinates, so the panel opens next to the screen corner, outside your window unless it happens to sit there. ImGui remembers where the user moved a panel in `imgui.ini` next to the executable; delete it to see the first-use layout again.
 
 ## The UiWindow lifecycle
 
@@ -47,7 +73,7 @@ protected:
 
     void doPreDraw() override
     {
-        UiWindow::doPreDraw();               // keeps setSize() and setPosition() working
+        UiWindow::doPreDraw();               // keeps setSize() and the placement working
         ImGui::SetNextWindowBgAlpha(0.6f);   // semi-transparent background
     }
 
@@ -58,7 +84,7 @@ protected:
 };
 ```
 
-`setSize()` and `setPosition()` set the window's initial size and position; the user can still move and resize it afterwards. `show()`, `hide()` and `toggleVisibility()` control whether it is drawn, for example from a key:
+`setSize()` sets the window's initial size and `setPlacement()` its place (see above; `setPosition()` gives an exact position instead); the user can still move and resize it afterwards. `show()`, `hide()` and `toggleVisibility()` control whether it is drawn, for example from a key:
 
 ```cpp
 void onKey(int key, int scancode, int action, int mods) override

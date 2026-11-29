@@ -26,10 +26,8 @@ using namespace ivf;
 using namespace ivfui;
 using namespace std;
 
-class ExampleWindow : public GLFWWindow {
+class ExampleWindow : public GLFWSceneWindow {
 private:
-    CompositeNodePtr m_scene;
-    CameraManipulatorPtr m_camManip;
     LightManagerPtr m_lightMgr;
 
     // Three boxes with different procedural textures
@@ -81,7 +79,7 @@ private:
 
 public:
     ExampleWindow(int width, int height, std::string title)
-        : GLFWWindow(width, height, title)
+        : GLFWSceneWindow(width, height, title)
     {}
 
     static std::shared_ptr<ExampleWindow> create(int width, int height, std::string title)
@@ -91,14 +89,11 @@ public:
 
     int onSetup()
     {
-        // Create and load the basic shader
-        ShaderManagerPtr shaderMgr = renderContext()->shaders();
-        if (!shaderMgr->loadBasicShader())
-            return -1; // the reason is logged, including the compiler output
 
         // Create the LightManager and add a point light
         m_lightMgr = renderContext()->lights();
 
+        m_lightMgr->clearLights(); // instead of the scene window's default light
         auto pointLight1 = m_lightMgr->addPointLight();
         pointLight1->setEnabled(true);
         pointLight1->setDiffuseColor(glm::vec3(1.0, 1.0, 1.0));
@@ -114,12 +109,9 @@ public:
         texMgr->setBlendFactor(1.0f);
         texMgr->apply();
 
-        // Create the root scene node
-        m_scene = CompositeNode::create();
-
         // Add axis and grid helpers
         auto axis = Axis::create();
-        m_scene->add(axis);
+        this->add(axis);
 
         // Create GPU Procedural Textures
         createProceduralTextures();
@@ -130,10 +122,13 @@ public:
         // Create boxes with procedural textures
         createBoxes();
 
-        // Create and configure the camera manipulator
-        m_camManip = CameraManipulator::create(this->ref());
-        m_camManip->setCameraPosition(glm::vec3(0.0, 5.0, 15.0));
+        cameraManipulator()->setCameraPosition(glm::vec3(0.0, 5.0, 15.0));
 
+        cameraManipulator()->saveState();
+
+        // Listed under ? (keyboard shortcuts)
+        addShortcutHelp("Space", "Play or pause the animation");
+        addShortcutHelp("F1", "Show or hide the control panel");
         return 0;
     }
 
@@ -213,7 +208,7 @@ public:
         m_checkerBox->setUseTexture(true);  // Explicitly enable textures
         m_checkerBox->setPos(glm::vec3(-5.0, 0.0, 0.0));
         m_checkerBox->setScale(glm::vec3(2.5, 2.5, 2.5));
-        m_scene->add(m_checkerBox);
+        this->add(m_checkerBox);
 
         // Noise Box (center)
         m_noiseBox = Box::create();
@@ -222,7 +217,7 @@ public:
         m_noiseBox->setUseTexture(true);  // Explicitly enable textures
         m_noiseBox->setPos(glm::vec3(0.0, 0.0, 0.0));
         m_noiseBox->setScale(glm::vec3(2.5, 2.5, 2.5));
-        m_scene->add(m_noiseBox);
+        this->add(m_noiseBox);
 
         // Gradient Box (right)
         m_gradientBox = Box::create();
@@ -231,7 +226,7 @@ public:
         m_gradientBox->setUseTexture(true);  // Explicitly enable textures
         m_gradientBox->setPos(glm::vec3(5.0, 0.0, 0.0));
         m_gradientBox->setScale(glm::vec3(2.5, 2.5, 2.5));
-        m_scene->add(m_gradientBox);
+        this->add(m_gradientBox);
     }
 
     void updateProceduralTextures(float deltaTime)
@@ -301,29 +296,16 @@ public:
         m_gradientTexture->regenerate();
     }
 
-    void onDraw()
+    void onUpdate() override
     {
-        // Clear the screen and depth buffer
-        glClearColor(0.07f, 0.13f, 0.17f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        // Update procedural textures with animation
         updateProceduralTextures(static_cast<float>(this->frameTime()));
-
-        // Draw the scene graph
-        m_scene->draw();
-    }
-
-    void onUpdateOtherUi()
-    {
-        m_camManip->update();
     }
 
     void onDrawUi()
     {
         if (m_showControlPanel)
         {
-            ImGui::SetNextWindowPos(ImVec2(10, 10), ImGuiCond_FirstUseEver);
+            ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
             ImGui::SetNextWindowSize(ImVec2(450, 700), ImGuiCond_FirstUseEver);
 
             if (ImGui::Begin("Animated GPU Procedural Textures", &m_showControlPanel))
@@ -458,30 +440,10 @@ public:
             ImGui::End();
         }
 
-        // Keyboard shortcuts window
-        ImGui::SetNextWindowPos(ImVec2(10, 720), ImGuiCond_FirstUseEver);
-        ImGui::SetNextWindowSize(ImVec2(450, 100), ImGuiCond_FirstUseEver);
-
-        if (ImGui::Begin("Controls"))
-        {
-            ImGui::Text("ESC - Close window");
-            ImGui::Text("F1  - Toggle control panel");
-            ImGui::Text("SPACE - Play/Pause animation");
-            ImGui::Text("Mouse drag - Rotate camera");
-        }
-        ImGui::End();
-    }
-
-    void onResize(int /*width*/, int /*height*/)
-    {
-        m_camManip->update();
     }
 
     void onKey(int key, int /*scancode*/, int action, int /*mods*/)
     {
-        if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
-            this->close();
-
         if (key == GLFW_KEY_F1 && action == GLFW_PRESS)
             m_showControlPanel = !m_showControlPanel;
 

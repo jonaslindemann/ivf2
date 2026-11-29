@@ -40,14 +40,6 @@ void SolarPanel::update()
     m_planetSpeedMax = static_cast<float>(m_solarSystem->planetSpeedMax());
 }
 
-void SolarPanel::doPreDraw()
-{
-    // Top right of the window at first (the FPS window takes the top left)
-    const ImGuiViewport *viewport = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + viewport->WorkSize.x - 10.0f, viewport->WorkPos.y + 10.0f),
-                            ImGuiCond_FirstUseEver, ImVec2(1.0f, 0.0f));
-}
-
 void SolarPanel::doDraw()
 {
     if (!m_solarSystem || !m_settings)

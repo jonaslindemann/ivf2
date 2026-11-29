@@ -120,7 +120,7 @@ public:
 
     void onDrawUi() override
     {
-        ImGui::SetNextWindowPos({10, 10}, ImGuiCond_Once);
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({380, 600}, ImGuiCond_Once);
         ImGui::Begin("Scene Serialization");
 

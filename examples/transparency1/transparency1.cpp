@@ -138,6 +138,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({300, 140}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Transparency");
         ImGui::SliderFloat("Ring alpha", &m_ringAlpha, 0.0f, 1.0f);

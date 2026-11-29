@@ -7,8 +7,9 @@ using namespace ivfui;
 using namespace ivf;
 
 FpsWindow::FpsWindow()
-	:UiWindow("FPS")
+    : UiWindow("FPS")
 {
+    setPlacement(PanelPlacement::BottomRight, 0);
 }
 
 std::shared_ptr<FpsWindow> FpsWindow::create()

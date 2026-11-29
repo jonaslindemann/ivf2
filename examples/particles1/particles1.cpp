@@ -71,6 +71,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({320, 320}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Particle Settings");
 

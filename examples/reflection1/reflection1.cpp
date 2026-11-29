@@ -128,6 +128,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({320, 250}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Water");
         ImGui::Checkbox("Reflection", &m_reflectionEnabled);

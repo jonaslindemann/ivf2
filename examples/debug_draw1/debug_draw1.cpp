@@ -156,7 +156,7 @@ public:
     void onDrawUi() override
     {
         ImGui::SetNextWindowSize({280, 310}, ImGuiCond_FirstUseEver);
-        ImGui::SetNextWindowPos({16, 16}, ImGuiCond_FirstUseEver);
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::Begin("DebugDraw Controls");
 
         ImGui::SeparatorText("Overlay types");

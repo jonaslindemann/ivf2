@@ -174,7 +174,7 @@ public:
 
     void onDrawUi() override
     {
-        ImGui::SetNextWindowPos({10, 10}, ImGuiCond_Once);
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({360, 420}, ImGuiCond_Once);
         ImGui::Begin("Audio Reactive");
 

@@ -156,6 +156,8 @@ Added to a `DeformableMeshNode` or `DeformablePrimitive<T>`. See [Deformers](../
 | `FpsWindow`, light windows, `UiInputDialog` | Ready-made panels | [Ready-made Widgets](../ui/widgets.md) |
 | `TimeControlPanel` | Play, pause and slow motion | [Time Control Panel](../ui/time_control_panel.md) |
 | `UiMainMenu`, `UiMenu`, `UiMenuItem` | The menu bar | [Built-in Scene Tools](../ui/scene_ui_integration.md#the-main-menu) |
+| `ShortcutsWindow`, `addShortcutHelp()` | The list of keyboard shortcuts (**?**) | [Built-in Scene Tools](../ui/scene_ui_integration.md#listing-your-shortcuts) |
+| `placeNextWindow()`, `PanelPlacement` | Where panels open (top left, top right, bottom, centre) | [Custom UI](../ui/custom_ui.md#where-panels-open) |
 | `CameraManipulator`, `FlyCameraManipulator`, `PathCameraManipulator` | Camera control with the mouse or along a path | |
 | `FrameWriter` | Saves rendered frames as images | `frame_export1` example |
 

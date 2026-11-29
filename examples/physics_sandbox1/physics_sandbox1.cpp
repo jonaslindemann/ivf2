@@ -484,6 +484,15 @@ public:
             if (const int n = std::atoi(value); n >= 1 && n <= static_cast<int>(PresetNames.size()))
                 start = static_cast<Preset>(n - 1);
         loadPreset(start);
+
+        // Listed under ? (keyboard shortcuts)
+        addShortcutHelp("1-5", "Presets: wall, dominoes, tower, pendulums, ramps");
+        addShortcutHelp("Left drag on a body", "Drag it (wheel: nearer or farther)");
+        addShortcutHelp("Ctrl+click, Space", "Throw a ball at the mouse");
+        addShortcutHelp("P", "Pause or run");
+        addShortcutHelp("N", "One step");
+        addShortcutHelp("R", "Rebuild the preset");
+        addShortcutHelp("L", "Debug view");
         return 0;
     }
 
@@ -556,7 +565,7 @@ public:
 
     void onDrawUi() override
     {
-        ImGui::SetNextWindowPos({10.0f, 10.0f}, ImGuiCond_FirstUseEver);
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({330.0f, 0.0f}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Physics sandbox");
 

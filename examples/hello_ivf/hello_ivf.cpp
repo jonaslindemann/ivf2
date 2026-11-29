@@ -7,6 +7,10 @@
  *
  * This example demonstrates the basic usage of the IVF library to create a
  * simple 3D scene with various geometric shapes, lighting, and camera manipulation.
+ *
+ * Deliberately a plain GLFWWindow: it shows what a window does itself (shaders, lights,
+ * camera, clearing and drawing). Applications usually derive from GLFWSceneWindow, which
+ * does all of this and adds the menu, the built-in tools and the shortcuts window (?).
  */
 
 #include <iostream>

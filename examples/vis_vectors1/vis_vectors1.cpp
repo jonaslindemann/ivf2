@@ -154,7 +154,7 @@ public:
 
     void onDrawUi() override
     {
-        ImGui::SetNextWindowPos({12, 12}, ImGuiCond_FirstUseEver);
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({330, 0}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Vector field");
 

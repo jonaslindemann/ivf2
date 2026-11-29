@@ -142,6 +142,15 @@ public:
         cameraManipulator()->setCameraPosition(glm::vec3(10.0f, 8.0f, 12.0f));
         cameraManipulator()->setCameraTarget(glm::vec3(0.0f, 1.0f, 0.0f));
         cameraManipulator()->saveState();
+
+        // Listed under ? (keyboard shortcuts)
+        addShortcutHelp("Left drag on a body", "Drag it");
+        addShortcutHelp("Space", "Throw a ball at the mouse");
+        addShortcutHelp("D", "Drop another body");
+        addShortcutHelp("P", "Pause or run");
+        addShortcutHelp("N", "One step");
+        addShortcutHelp("R", "Reset");
+        addShortcutHelp("L", "Debug view");
         return 0;
     }
 
@@ -210,6 +219,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::Begin("Physics");
         if (ImGui::Button(m_world->isPaused() ? "Run (P)" : "Pause (P)"))
             m_world->setPaused(!m_world->isPaused());

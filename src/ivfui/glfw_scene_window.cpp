@@ -1,4 +1,5 @@
 #include <ivfui/glfw_scene_window.h>
+#include <imgui.h>
 #include <ivf/logger.h>
 
 using namespace std;
@@ -45,7 +46,7 @@ GLFWSceneWindow::GLFWSceneWindow(int width, int height, const std::string &title
       m_bufferSelection(nullptr), m_frameBuffer(nullptr), m_postProcessor(nullptr), m_mainMenu(nullptr),
       m_sceneControlPanel(nullptr), m_cameraWindow(nullptr), m_effectInspector(nullptr), m_sceneInspector(nullptr),
       m_clearColor(0.07f, 0.13f, 0.17f, 1.0f), m_selectionEnabled(false), m_lastNode(nullptr), m_currentNode(nullptr),
-      m_renderToTexture(false), m_selectionRendering(false), m_showAxis(false), m_showGrid(false), m_showMainMenu(true),
+      m_renderToTexture(false), m_selectionRendering(false), m_showAxis(false), m_showGrid(false), m_showMainMenu(false),
       m_axis(nullptr), m_grid(nullptr), m_cursor(nullptr), m_gridSnapValue(0.1f), m_snapToGrid(false),
       m_lockPosXZ(false), m_currentIntersectionPoint(0.0f, 0.0f, 0.0f), m_inputDialog(nullptr), m_effects()
 {
@@ -65,6 +66,11 @@ GLFWSceneWindow::GLFWSceneWindow(int width, int height, const std::string &title
     m_postProcessor = ivf::PostProcessor::create(width, height);
     m_mainMenu = ivfui::UiMainMenu::create();
     m_inputDialog = ivfui::UiInputDialog::create("Grid Snap Value", "Snap Value:");
+
+    // The keyboard shortcuts window (? or Help menu); applications add theirs with
+    // addShortcutHelp(), the built-in ones are added after them when it opens
+    m_shortcutsWindow = ivfui::ShortcutsWindow::create();
+    m_shortcutsWindow->hide();
 }
 
 GLFWSceneWindow::~GLFWSceneWindow()
@@ -222,6 +228,23 @@ void ivfui::GLFWSceneWindow::applyOutputSettings()
 
 void ivfui::GLFWSceneWindow::addUiWindow(ivfui::UiWindowPtr uiWindow)
 {
+    // Application panels stack down the top left in the order added; with more than one they
+    // start collapsed, as a list of title bars, instead of covering each other
+    if (uiWindow && uiWindow->placementIndex() < 0 && uiWindow->placement() != PanelPlacement::Free)
+    {
+        int index = 0;
+        for (const auto &other : m_uiWindows)
+            if (other && other->placement() == uiWindow->placement())
+                ++index;
+        uiWindow->setPlacement(uiWindow->placement(), index);
+        if (index > 0 && uiWindow->placement() == PanelPlacement::TopLeft)
+        {
+            for (const auto &other : m_uiWindows)
+                if (other && other->placement() == PanelPlacement::TopLeft)
+                    other->setStartCollapsed(true);
+            uiWindow->setStartCollapsed(true);
+        }
+    }
     m_uiWindows.push_back(uiWindow);
 }
 
@@ -701,6 +724,126 @@ void ivfui::GLFWSceneWindow::zoomToExtent(bool includeInvisible)
     m_camManip->zoomToExtent(m_scene, includeInvisible);
 }
 
+void ivfui::GLFWSceneWindow::setMenuButtonVisible(bool visible)
+{
+    m_menuButtonVisible = visible;
+}
+
+bool ivfui::GLFWSceneWindow::menuButtonVisible() const
+{
+    return m_menuButtonVisible;
+}
+
+void ivfui::GLFWSceneWindow::addShortcutHelp(const std::string &keys, const std::string &description,
+                                             const std::string &group)
+{
+    m_shortcutsWindow->addShortcut(group, keys, description);
+}
+
+void ivfui::GLFWSceneWindow::showShortcuts()
+{
+    // The built-in shortcuts, after the application's (re-added each time, so they stay last)
+    auto &w = *m_shortcutsWindow;
+    for (const char *group : {"Mouse", "View", "Windows"})
+        w.removeGroup(group);
+    w.addShortcut("Mouse", "Left drag", "Rotate the camera");
+    w.addShortcut("Mouse", "Right drag", "Pan");
+    w.addShortcut("Mouse", "Middle drag", "Move closer or farther");
+    w.addShortcut("Mouse", "Shift+right drag", "Move closer or farther");
+    w.addShortcut("View", "F", "Zoom to the extent of the scene");
+    w.addShortcut("View", "Ctrl+R", "Reset the view");
+    w.addShortcut("View", "Ctrl+1-9, Ctrl+0", "Save the view to a slot");
+    w.addShortcut("View", "1-9, 0", "Restore a saved view");
+    w.addShortcut("View", "A", "Axis");
+    w.addShortcut("View", "G", "Grid");
+    w.addShortcut("View", "C", "3D cursor");
+    w.addShortcut("View", "H", "Headlight");
+    w.addShortcut("Windows", "Ctrl+M", "Show or hide the main menu");
+    w.addShortcut("Windows", "?", "This list");
+    w.addShortcut("Windows", "V", "Camera");
+    w.addShortcut("Windows", "S", "Scene inspector");
+    w.addShortcut("Windows", "E", "Effect inspector");
+    w.addShortcut("Windows", "Ctrl+G", "Grid snap value");
+    if (useEscQuit()) // unless the application turned it off
+        w.addShortcut("Windows", "Esc", "Quit");
+    w.show();
+}
+
+void ivfui::GLFWSceneWindow::hideShortcuts()
+{
+    m_shortcutsWindow->hide();
+}
+
+void ivfui::GLFWSceneWindow::toggleShortcuts()
+{
+    if (m_shortcutsWindow->visible())
+        hideShortcuts();
+    else
+        showShortcuts();
+}
+
+ivfui::ShortcutsWindow *ivfui::GLFWSceneWindow::shortcutsWindow() const
+{
+    return m_shortcutsWindow.get();
+}
+
+void ivfui::GLFWSceneWindow::drawMenuButton()
+{
+    // A small tab in the top-left corner: faint while the mouse is idle, brighter when it
+    // moves, fully visible on hover. A click opens the menu bar.
+    ImGuiIO &io = ImGui::GetIO();
+    const double now = ImGui::GetTime();
+    if (io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f || ImGui::IsAnyMouseDown())
+        m_lastMouseActivity = now;
+
+    const float fontSize = ImGui::GetFontSize();
+    const ImVec2 size(2.4f * fontSize, ivfui::menuButtonReserve()); // panels at the top left start below it
+    const ImGuiViewport *viewport = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(viewport->WorkPos, ImGuiCond_Always);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(1.0f, 1.0f));
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                                   ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
+                                   ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoBackground |
+                                   ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoDocking;
+    if (ImGui::Begin("##ivf_menu_button", nullptr, flags))
+    {
+        ImGui::InvisibleButton("##open_menu", size);
+        const bool hovered = ImGui::IsItemHovered();
+        if (ImGui::IsItemClicked())
+            this->showMainMenu();
+
+        constexpr double fadeDelay = 3.0; // seconds of mouse inactivity before it fades
+        const float target = hovered ? 0.95f : (now - m_lastMouseActivity < fadeDelay ? 0.5f : 0.12f);
+        m_menuButtonAlpha += (target - m_menuButtonAlpha) * std::min(1.0f, io.DeltaTime * 8.0f);
+
+        const ImVec2 p0 = ImGui::GetItemRectMin();
+        const ImVec2 p1 = ImGui::GetItemRectMax();
+        ImDrawList *drawList = ImGui::GetWindowDrawList();
+        const auto alpha = [this](float scale) { return static_cast<int>(255.0f * m_menuButtonAlpha * scale); };
+        drawList->AddRectFilled(p0, p1, IM_COL32(25, 30, 40, alpha(0.85f)), 0.45f * fontSize,
+                                ImDrawFlags_RoundCornersBottomRight);
+
+        // Three bars
+        const float cx = 0.5f * (p0.x + p1.x);
+        const float halfWidth = 0.42f * fontSize;
+        const float thickness = std::max(1.0f, 0.09f * fontSize);
+        for (int i = 0; i < 3; ++i)
+        {
+            const float y = p0.y + (0.3f + 0.2f * static_cast<float>(i)) * size.y;
+            drawList->AddRectFilled(ImVec2(cx - halfWidth, y - 0.5f * thickness),
+                                    ImVec2(cx + halfWidth, y + 0.5f * thickness),
+                                    IM_COL32(235, 240, 250, alpha(1.0f)), 0.5f * thickness);
+        }
+
+        if (hovered)
+            ImGui::SetTooltip("Menu (Ctrl+M)\nKeyboard shortcuts (?)");
+    }
+    ImGui::End();
+    ImGui::PopStyleVar(3);
+}
+
 void ivfui::GLFWSceneWindow::showMainMenu()
 {
     m_showMainMenu = true;
@@ -773,29 +916,34 @@ int ivfui::GLFWSceneWindow::doSetup()
 
     m_sceneControlPanel = ivfui::SceneControlPanel::create("Control panel", this);
     m_sceneControlPanel->hide();
+    m_sceneControlPanel->setPlacement(PanelPlacement::TopRight, 0);
 
     this->addUiWindow(m_sceneControlPanel);
 
     m_cameraWindow = ivfui::CameraWindow::create(m_camManip, "Camera");
     m_cameraWindow->setScene(m_scene); // Set scene reference for extent calculation
     m_cameraWindow->hide();
+    m_cameraWindow->setPlacement(PanelPlacement::TopRight, 0);
 
     this->addUiWindow(m_cameraWindow);
 
     // Create EffectInspector with the new interface, passing 'this' as EffectListProvider
     m_effectInspector = ivfui::EffectInspector::create("Effect Inspector", this);
     m_effectInspector->hide();
+    m_effectInspector->setPlacement(PanelPlacement::TopRight, 1);
 
     this->addUiWindow(m_effectInspector);
 
     m_sceneInspector = ivfui::SceneInspector::create("Scene Inspector");
     m_sceneInspector->hide();
+    m_sceneInspector->setPlacement(PanelPlacement::TopRight, 2);
     m_sceneInspector->setRootNode(m_scene);
 
     this->addUiWindow(m_sceneInspector);
 
     m_renderStatsWindow = ivfui::RenderStatsWindow::create(&m_renderStats);
     m_renderStatsWindow->hide();
+    m_renderStatsWindow->setPlacement(PanelPlacement::TopRight, 3);
 
     this->addUiWindow(m_renderStatsWindow);
 
@@ -945,6 +1093,13 @@ void ivfui::GLFWSceneWindow::doSetupMainMenu()
 
         m_mainMenu->addMenu(windowMenu);
     }
+
+    auto helpMenu = UiMenu::create("Help");
+    helpMenu->addItem(UiMenuItem::create(
+        "Keyboard shortcuts", "?", [this]() { this->toggleShortcuts(); },
+        [this]() { return m_shortcutsWindow->visible(); }));
+    this->onAddMenuItems(helpMenu.get());
+    m_mainMenu->addMenu(helpMenu);
 }
 
 void GLFWSceneWindow::doResize(int width, int height)
@@ -1065,6 +1220,12 @@ void ivfui::GLFWSceneWindow::doDrawUi()
 
     for (auto uiWindow : m_uiWindows)
         uiWindow->draw();
+
+    m_shortcutsWindow->draw();
+
+    // Last, so it is above the other windows
+    if (!m_showMainMenu && m_menuButtonVisible)
+        this->drawMenuButton();
 
     // Draw rubber-band selection rectangle
     if (m_boxSelecting) {
@@ -1198,94 +1359,99 @@ void ivfui::GLFWSceneWindow::doDrawComplete()
     GLFWWindow::doDrawComplete();
 }
 
+void ivfui::GLFWSceneWindow::doChar(unsigned int codepoint)
+{
+    // "?" is a character, not a key: it sits on different keys in different layouts
+    const bool typing = ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantTextInput;
+    if (codepoint == '?' && !typing)
+        this->toggleShortcuts();
+
+    GLFWWindow::doChar(codepoint);
+}
+
 void ivfui::GLFWSceneWindow::doKey(int key, int scancode, int action, int mods)
 {
 #ifdef IVF_DEBUG
     ivf::logDebug(ivf::logStr("Key: ", key, " Scancode: ", scancode, " Action: ", action, " Mods: ", mods), "GLFWSceneWindow");
 #endif
 
-    if (action == GLFW_PRESS || action == GLFW_REPEAT)
+    // Built-in shortcuts (the labels in the View menu). They act on key presses only, so
+    // holding a key does not flicker a toggle, and not while an ImGui text field has the
+    // keyboard. Letter shortcuts need the key without Ctrl, Alt or Super, so that Ctrl+G and
+    // Ctrl+R do not also toggle the grid; Shift is allowed (it locks XZ movement).
+    const bool typing = ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantTextInput;
+    if (action == GLFW_PRESS && !typing)
     {
-        if (key == GLFW_KEY_V)
-        {
-            this->showCameraWindow();
-        }
-        if (key == GLFW_KEY_S)
-        {
-            this->showSceneInspector();
-        }
-        if (key == GLFW_KEY_E)
-        {
-            this->showEffectInspector();
-        }
-        if (key == GLFW_KEY_A)
-        {
-            if (m_showAxis)
-                this->disableAxis();
-            else
-                this->enableAxis();
-        }
-        if (key == GLFW_KEY_G)
-        {
-            if (m_showGrid)
-                this->disableGrid();
-            else
-                this->enableGrid();
-        }
-        if (key == GLFW_KEY_C)
-        {
-            if (this->cursorVisible())
-                this->disableCursor();
-            else
-                this->enableCursor();
-        }
-        if (key == GLFW_KEY_T) // Test cursor position
-        {
-            static float testX = 0.0f;
-            testX += 1.0f; // Move cursor 1 unit along X each time T is pressed
-            this->setCursorPosition(testX, 0.0f, 0.0f);
-            ivf::logDebug(ivf::logStr("Test: Moving cursor to X=", testX), "GLFWSceneWindow");
-        }
-        if (key == GLFW_KEY_H)
-        {
-            if (m_camManip->headlight() != nullptr)
-                this->disableHeadlight();
-            else
-                this->enableHeadlight();
-        }
+        const bool ctrl = (mods & GLFW_MOD_CONTROL) != 0;
+        const bool plain = (mods & (GLFW_MOD_CONTROL | GLFW_MOD_ALT | GLFW_MOD_SUPER)) == 0;
 
-        // New camera controls
-        if (key == GLFW_KEY_F) // F for "Fit" or "Frame"
+        if (plain)
         {
-            this->zoomToExtent();
-        }
-        if (key == GLFW_KEY_R && (mods & GLFW_MOD_CONTROL)) // Ctrl+R for reset
-        {
-            this->resetView();
-        }
-        if (key == GLFW_KEY_G && (mods & GLFW_MOD_CONTROL)) // Ctrl+G for grid snap dialog
-        {
-            this->showGridSnapDialog();
-        }
-
-        // Quick save slots with number keys (Ctrl+0-9 to save, 0-9 to restore)
-        if (key >= GLFW_KEY_0 && key <= GLFW_KEY_9)
-        {
-            int slot = (key == GLFW_KEY_0) ? 0 : (key - GLFW_KEY_1 + 1);
-            if (slot == 0)
-                slot = 9; // Make 0 key map to slot 9 for easier access
-            else
-                slot = slot - 1; // Map 1-9 keys to slots 0-8
-
-            if (mods & GLFW_MOD_CONTROL)
+            switch (key)
             {
+            case GLFW_KEY_V:
+                this->showCameraWindow();
+                break;
+            case GLFW_KEY_S:
+                this->showSceneInspector();
+                break;
+            case GLFW_KEY_E:
+                this->showEffectInspector();
+                break;
+            case GLFW_KEY_A:
+                if (m_showAxis)
+                    this->disableAxis();
+                else
+                    this->enableAxis();
+                break;
+            case GLFW_KEY_G:
+                if (m_showGrid)
+                    this->disableGrid();
+                else
+                    this->enableGrid();
+                break;
+            case GLFW_KEY_C:
+                if (this->cursorVisible())
+                    this->disableCursor();
+                else
+                    this->enableCursor();
+                break;
+            case GLFW_KEY_H:
+                if (m_camManip->headlight() != nullptr)
+                    this->disableHeadlight();
+                else
+                    this->enableHeadlight();
+                break;
+            case GLFW_KEY_F: // Fit / frame the scene
+                this->zoomToExtent();
+                break;
+            default:
+                break;
+            }
+        }
+        else if (ctrl)
+        {
+            if (key == GLFW_KEY_R)
+                this->resetView();
+            else if (key == GLFW_KEY_G)
+                this->showGridSnapDialog();
+            else if (key == GLFW_KEY_M)
+            {
+                if (m_showMainMenu)
+                    this->hideMainMenu();
+                else
+                    this->showMainMenu();
+            }
+        }
+
+        // Camera slots: Ctrl+0-9 saves, 0-9 restores (1-9 are slots 0-8, 0 is slot 9)
+        if (key >= GLFW_KEY_0 && key <= GLFW_KEY_9 && (plain || ctrl))
+        {
+            const int slot = (key == GLFW_KEY_0) ? 9 : key - GLFW_KEY_1;
+            if (ctrl)
                 m_camManip->saveStateToSlot(slot);
-            }
-            else
-            {
-                if (m_camManip->hasSlotData(slot))
-                    m_camManip->restoreStateFromSlot(slot);
-            }
+            else if (m_camManip->hasSlotData(slot))
+                m_camManip->restoreStateFromSlot(slot);
         }
     }
 

@@ -8,7 +8,7 @@
  * This example demonstrates the use of textures in a 3D scene using the IVF library.
  * It includes a scene with a sphere and a box, each with different textures applied.
  * It also allows switching between different texture blend modes and toggling texture usage.
- * It features a camera manipulator for navigating the scene and a simple UI for interaction.
+ * It is a GLFWSceneWindow (camera control, menu, ? for the shortcuts) and a simple UI for interaction.
  * The scene includes a point light to illuminate the objects.
  */
 
@@ -27,10 +27,8 @@ using namespace ivf;
 using namespace ivfui;
 using namespace std;
 
-class ExampleWindow : public GLFWWindow {
+class ExampleWindow : public GLFWSceneWindow {
 private:
-    CompositeNodePtr m_scene;
-    CameraManipulatorPtr m_camManip;
     TextureManagerPtr m_texMgr;
     LightManagerPtr m_lightMgr;
 
@@ -39,7 +37,7 @@ private:
 
 public:
     ExampleWindow(int width, int height, std::string title)
-        : GLFWWindow(width, height, title), m_scene(nullptr), m_camManip(nullptr), m_texMgr(nullptr),
+        : GLFWSceneWindow(width, height, title), m_texMgr(nullptr),
           m_lightMgr(nullptr), m_showDemoWindow(false)
     {}
 
@@ -50,18 +48,13 @@ public:
 
     int onSetup()
     {
-        // Create and load the basic shader using the ShaderManager.
-
-        ShaderManagerPtr shaderMgr = renderContext()->shaders();
-        if (!shaderMgr->loadBasicShader())
-            return -1; // the reason is logged, including the compiler output
-
         // Create the LightManager and add a point light to the scene.
 
         m_lightMgr = renderContext()->lights();
 
         // Configure the point light's properties.
 
+        m_lightMgr->clearLights(); // instead of the scene window's default light
         auto pointLight1 = m_lightMgr->addPointLight();
         pointLight1->setEnabled(true);
         pointLight1->setDiffuseColor(glm::vec3(1.0, 1.0, 1.0));
@@ -75,10 +68,6 @@ public:
         m_texMgr = renderContext()->textures();
         m_texMgr->setUseTexture(true);
         m_texMgr->apply();
-
-        // Create the root scene node.
-
-        m_scene = CompositeNode::create();
 
         // Add axis and grid helpers to the scene.
 
@@ -119,49 +108,27 @@ public:
 
         // Add objects and helpers to the scene.
 
-        m_scene->add(box);
-        m_scene->add(sphere);
+        this->add(box);
+        this->add(sphere);
 
-        // Create and configure the camera manipulator.
+        // Camera start (also what Ctrl+R returns to).
 
-        m_camManip = CameraManipulator::create(this->ref());
-        m_camManip->setCameraPosition(glm::vec3(0.0, 0.0, 10.0));
+        cameraManipulator()->setCameraPosition(glm::vec3(0.0, 0.0, 10.0));
 
+        cameraManipulator()->saveState();
+
+        // Listed under ? (keyboard shortcuts)
+        addShortcutHelp("1-6", "Blend mode: normal, multiply, add, screen, overlay, decal");
+        addShortcutHelp("T", "Textures on or off");
+        addShortcutHelp("Up, Down", "Blend factor");
+        addShortcutHelp("F1", "ImGui demo window");
         return 0;
-    }
-
-    void onDraw()
-    {
-        // Clear the screen and depth buffer.
-
-        glClearColor(0.07f, 0.13f, 0.17f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        // Draw the scene graph.
-
-        m_scene->draw();
-    }
-
-    void onUpdateOtherUi()
-    {
-        // Update the camera manipulator state.
-
-        m_camManip->update();
-    }
-
-    void onResize(int /*width*/, int /*height*/)
-    {
-        // Update the camera manipulator with the new window size.
-
-        m_camManip->update();
     }
 
     void onKey(int key, int /*scancode*/, int action, int /*mods*/)
     {
         // Handle key events for closing the window, toggling the demo window, and changing texture blend modes.
 
-        if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
-            this->close();
         if (key == GLFW_KEY_F1 && action == GLFW_PRESS)
             m_showDemoWindow = !m_showDemoWindow;
 

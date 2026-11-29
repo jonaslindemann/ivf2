@@ -422,19 +422,19 @@ void PlacementMixin::handleKey(int key, int /*scancode*/, int action, int mods)
         }
 
         // Toggle cursor visibility
-        else if (key == GLFW_KEY_C)
+        else if (key == GLFW_KEY_C && !(mods & GLFW_MOD_CONTROL))
         {
             setCursorVisible(!m_showCursor);
         }
 
         // Toggle plane locking
-        else if (key == GLFW_KEY_L)
+        else if (key == GLFW_KEY_L && !(mods & GLFW_MOD_CONTROL))
         {
             setPlaneLocked(!m_planeLocked);
         }
 
         // Switch modes
-        else if (key == GLFW_KEY_M)
+        else if (key == GLFW_KEY_M && !(mods & GLFW_MOD_CONTROL)) // Ctrl+M toggles the main menu
         {
             PlacementMode current = currentMode();
             PlacementMode next = (current == PlacementMode::CREATE) ? PlacementMode::MOVE : PlacementMode::CREATE;

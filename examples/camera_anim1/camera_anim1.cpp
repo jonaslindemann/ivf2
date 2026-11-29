@@ -115,8 +115,7 @@ public:
 
     void onDrawUi() override
     {
-        ImGuiIO &io = ImGui::GetIO();
-        ImGui::SetNextWindowPos(ImVec2(10.0f, io.DisplaySize.y - 10.0f), ImGuiCond_Always, ImVec2(0.0f, 1.0f));
+        ivfui::placeNextWindow(ivfui::PanelPlacement::BottomLeft, 0, ImGuiCond_Always);
         ImGui::SetNextWindowBgAlpha(0.45f);
         ImGui::Begin("##controls", nullptr,
                      ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs |

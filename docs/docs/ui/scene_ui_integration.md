@@ -1,6 +1,8 @@
 # Built-in Scene Tools
 
-Every `GLFWSceneWindow` comes with a set of ready-made tools: a main menu, panels for the camera, scene and effects, and keyboard shortcuts to open them. You get all of this without writing any UI code. This page describes what is there and how to extend it.
+Every `GLFWSceneWindow` comes with a set of ready-made tools: a main menu, panels for the camera, scene and effects, keyboard shortcuts, and a list of those shortcuts. You get all of this without writing any UI code. This page describes what is there and how to extend it.
+
+The tools stay out of the way of the picture: the menu bar is hidden at first, and a small button at the top of the window leads to it. Press **?** for a list of every shortcut.
 
 ## Built-in panels
 
@@ -12,23 +14,53 @@ The window creates these panels at startup, hidden. Open them with a key, from t
 | Scene Inspector | **S** | `showSceneInspector()` | Tree of every node in the scene; select a node to see and edit its properties |
 | Effect Inspector | **E** | `showEffectInspector()` | Every [post-processing effect](../effects/index.md): enable, reorder and tweak |
 | Scene Control Panel | | `showControlPanel()` | Axis and grid visibility, axis length, grid ticks and spacing |
-| Grid snap dialog | **Ctrl+G** in the menu | `showGridSnapDialog()` | Value that the 3D cursor snaps to |
+| Grid snap dialog | **Ctrl+G** | `showGridSnapDialog()` | Value that the 3D cursor snaps to |
 
-Other keys toggle scene helpers directly:
+Other keys act on the view directly:
 
-| Key | Toggles |
-|-----|---------|
-| **A** | Axis |
-| **G** | Grid |
-| **C** | 3D cursor |
+| Key | Does |
+|-----|------|
+| **A** | Toggles the axis |
+| **G** | Toggles the grid |
+| **C** | Toggles the 3D cursor |
+| **H** | Toggles the headlight |
+| **F** | Zooms to the extent of the scene |
+| **Ctrl+R** | Resets the view |
+| **Ctrl+M** | Hides or shows the main menu |
+| **?** | Opens or closes the list of shortcuts |
+| **1**-**9**, **0** | Restores a camera view saved with **Ctrl+1**-**9**, **Ctrl+0** |
+
+The keys react when pressed, not while held. The letter keys work without Ctrl, Alt or Cmd (so **Ctrl+G** opens only the snap dialog), and none of them fire while you type in a text field of a panel. **?** is a character rather than a key, so it works whatever the keyboard layout. Your own `onKey()` still receives every key: pick keys that are not in these tables.
 
 The panels are meant for development: they let you explore and tune a scene while it runs. Once you have found good values, write them into your code.
 
 ## The main menu
 
-The main menu bar has a **File** menu and a **View** menu. The View menu contains zoom to extent, reset and save view, the panels above, and toggles for the headlight, axis, grid and cursor.
+The main menu bar has **File**, **View**, **Windows** and **Help** menus. The View menu contains zoom to extent, reset and save view, the panels above, and toggles for the headlight, axis, grid and cursor. Windows lists the panels your application added with `addUiWindow()`; Help opens the list of shortcuts.
 
-Hide or show the whole bar with `hideMainMenu()` / `showMainMenu()`, for example for a clean presentation.
+The bar is hidden when the window opens, so nothing covers the scene. While it is hidden, a small button with three bars sits in the top-left corner of the window: faint while the mouse rests, brighter when it moves, fully visible under the mouse. Click it, or press **Ctrl+M**, to show the menu; **Ctrl+M** or View > Main menu hides it again. The button needs no keyboard, so it also works in the browser and on touch screens.
+
+From code:
+
+```cpp
+showMainMenu();               // start with the menu bar visible (in onSetup())
+hideMainMenu();
+setMenuButtonVisible(false);  // no button either: a clean picture for presentations
+```
+
+Screenshots taken without UI (`IVF2_SCREENSHOT_UI=0`, as the visual tests do) never show the menu, the button or panels.
+
+## Listing your shortcuts
+
+**?** (or Help > Keyboard shortcuts) opens a window that lists every shortcut: your application's first, then the mouse controls, the view keys and the window keys above. Add your own in `onSetup()`:
+
+```cpp
+addShortcutHelp("Space", "Throw a ball");
+addShortcutHelp("Left drag on a body", "Drag it");
+addShortcutHelp("1-5", "Presets", "Scenes");   // a group of its own (default: "Application")
+```
+
+Groups appear in the order you first use them. Adding the same keys to a group again replaces the description, so a shortcut whose meaning changes can be updated. `showShortcuts()`, `hideShortcuts()` and `toggleShortcuts()` open and close the window from code, and `shortcutsWindow()` gives access to it. The window is a `ShortcutsWindow`, which you can also use in your own windows.
 
 ### Adding your own menu items
 
@@ -52,7 +84,7 @@ void onAddMenuItems(ivfui::UiMenu *menu) override
 }
 ```
 
-The shortcut text is only displayed in the menu; handle the key itself in `onKey()`.
+The shortcut text is only displayed in the menu; handle the key itself in `onKey()`, and list it with `addShortcutHelp()`.
 
 ## Inspecting your own objects
 

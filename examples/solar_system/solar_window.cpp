@@ -193,6 +193,11 @@ int SolarWindow::onSetup()
     cameraManipulator()->setMouseScaling(0.1, 0.1);
     cameraManipulator()->saveState();
 
+    // Listed under ? (keyboard shortcuts)
+    addShortcutHelp("P", "Pause or run");
+    addShortcutHelp("R", "Reset with the initial settings");
+    addShortcutHelp("L", "Orbit trails");
+
     // User interface
 
     m_solarPanel = SolarPanel::create("Solar system");

@@ -189,6 +189,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({340, 360}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Mip Bloom");
         if (ImGui::Checkbox("Bloom enabled", &m_bloomEnabled))

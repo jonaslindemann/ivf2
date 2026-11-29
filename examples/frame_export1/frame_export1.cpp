@@ -162,6 +162,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({300, 110}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Frame Export");
         ImGui::Text("E: export 4 s (30 fps), S: screenshot");

@@ -214,6 +214,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({360, 260}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Point and spot light shadows");
 

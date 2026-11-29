@@ -232,8 +232,7 @@ public:
         if (!m_timeline)
             return;
 
-        ImGuiIO& io = ImGui::GetIO();
-        ImGui::SetNextWindowPos(ImVec2(12.0f, io.DisplaySize.y - 12.0f), ImGuiCond_Always, ImVec2(0.0f, 1.0f));
+        ivfui::placeNextWindow(ivfui::PanelPlacement::BottomLeft, 0, ImGuiCond_Always);
         ImGui::SetNextWindowBgAlpha(0.48f);
         ImGui::Begin("##timeline_status", nullptr,
                      ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs |

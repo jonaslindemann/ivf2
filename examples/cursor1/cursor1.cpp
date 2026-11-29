@@ -84,6 +84,7 @@ public:
 
     void onUpdateUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         if (ImGui::Begin("Cursor Controls"))
         {
             ImGui::Text("Cursor Configuration Demo");

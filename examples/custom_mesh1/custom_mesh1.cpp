@@ -109,6 +109,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::Begin("DynamicMesh");
         int prevMode = m_mode;
         ImGui::RadioButton("Lissajous", &m_mode, 0);

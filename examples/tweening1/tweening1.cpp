@@ -108,6 +108,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({280, 200}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Tweening");
         ImGui::Text("Click any shape to tween it.");

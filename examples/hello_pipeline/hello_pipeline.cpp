@@ -9,6 +9,9 @@
  * simple 3D scene with a red cube, lighting, and camera manipulation.
  * It initializes a GLFW application, sets up a window, and renders the scene
  * with a camera. The scene includes a red cube with basic material properties.
+ *
+ * Deliberately a plain GLFWWindow with no camera manipulator: the bare rendering
+ * pipeline. Applications usually derive from GLFWSceneWindow.
  */
 
 #include <iostream>

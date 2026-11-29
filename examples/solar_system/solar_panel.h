@@ -46,7 +46,6 @@ public:
     /** Read the initial settings from the solar system. */
     void update();
 
-    void doPreDraw() override;
     void doDraw() override;
 };
 

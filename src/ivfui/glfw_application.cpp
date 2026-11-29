@@ -74,6 +74,13 @@ static void scroll_callback(GLFWwindow *window, double xoffset, double yoffset)
     win->doScroll(xoffset, yoffset);
 }
 
+static void char_callback(GLFWwindow *window, unsigned int codepoint)
+{
+    auto win = GLFWWindowTracker::instance()->get(window);
+    win->makeCurrent(); // managers and GL calls in user callbacks refer to this window
+    win->doChar(codepoint);
+}
+
 static void window_close_callback(GLFWwindow *window)
 {
     auto win = GLFWWindowTracker::instance()->get(window);
@@ -133,6 +140,7 @@ void GLFWApplication::addWindow(GLFWWindowPtr window)
     glfwSetCursorPosCallback(window->ref(), mouse_pos_callback);
     glfwSetWindowSizeCallback(window->ref(), window_resize_callback);
     glfwSetScrollCallback(window->ref(), scroll_callback);
+    glfwSetCharCallback(window->ref(), char_callback); // ImGui chains to it below
     glfwSetWindowCloseCallback(window->ref(), window_close_callback);
 
     ImGui_ImplGlfw_InstallCallbacks(window->ref());

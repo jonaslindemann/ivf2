@@ -10,6 +10,19 @@ renamed functions keep a `[[deprecated]]` alias for at least one release.
 
 ### Added
 
+- A keyboard shortcuts window in every `GLFWSceneWindow`: **?** or Help > Keyboard shortcuts
+  lists the application's shortcuts (`addShortcutHelp(keys, description, group)`) followed by
+  the built-in mouse, view and window shortcuts. `ShortcutsWindow` is the reusable window behind
+  it. The menu bar has a Help menu.
+- A common panel layout (`ivfui/panel_layout.h`): `placeNextWindow(PanelPlacement, index, cond)`
+  positions the next ImGui window at the top left (application panels, below the menu button),
+  top right (built-in tools), bottom left (status, transport, hints), bottom right (FPS) or the
+  centre (dialogs), relative to the application window and scaled with the font.
+  `UiWindow::setPlacement()` (default top left) and `setStartCollapsed()`; `addUiWindow()` stacks
+  application panels and starts them collapsed when there are several. The built-in windows and
+  all examples follow it.
+- `GLFWWindow::doChar()`/`onChar()`: typed characters (Unicode code points, after the keyboard
+  layout), from a GLFW character callback that ImGui chains to.
 - `ivfphysics` (see `ROADMAP.md` phase 3.7): rigid body physics for scene nodes,
   a separate library `ivf2::ivfphysics` (CMake option `IVF2_BUILD_PHYSICS`, vcpkg feature
   `physics`, package component `Physics`). ReactPhysics3D is private to it: applications need no
@@ -69,6 +82,21 @@ renamed functions keep a `[[deprecated]]` alias for at least one release.
 
 ### Changed
 
+- The main menu bar of `GLFWSceneWindow` is hidden by default, so the scene is not covered. A
+  small button in the top-left corner (faint while the mouse rests, brighter when it moves) and
+  **Ctrl+M** show it; `showMainMenu()` in `onSetup()` starts with it visible,
+  `setMenuButtonVisible(false)` hides the button too. `GLFWMusicSceneWindow` hides the button in
+  presentation and export mode.
+- Built-in shortcuts of `GLFWSceneWindow` react to key presses only (holding a key no longer
+  flickers a toggle), letter keys only without Ctrl, Alt or Super (**Ctrl+G** no longer also
+  toggles the grid), and none while an ImGui text field has the keyboard. In placement mode
+  (`EnhancedSceneWindow`) C, L and M ignore Ctrl.
+- `procedural1`, `procedural2`, `textures1`, `textures2`, `textures3` and `extrusions1` are
+  `GLFWSceneWindow`s instead of plain `GLFWWindow`s (menu button, shortcuts window, inspectors;
+  their keys are listed under **?** instead of in a panel); the images are unchanged. `hello_ivf`,
+  `hello_pipeline`, `ui1` and `ui2` stay plain windows on purpose.
+- `GLFWSceneWindow` no longer moves the 3D cursor on **T** (a leftover test shortcut); T is free
+  for applications.
 - `rigid_body1` is rewritten on `ivfphysics` (a pile of boxes, spheres, capsules and cylinders;
   drop, pause, step, reset). The vcpkg feature `examples` is replaced by `physics`.
 - `solar_system` is reworked: all planets are one `InstancedMeshNode` (800 by default, up to
@@ -87,6 +115,12 @@ renamed functions keep a `[[deprecated]]` alias for at least one release.
   bound to texture units after use.
 
 ### Fixed
+
+- **Ctrl+M** (shown in the View menu) now hides and shows the main menu; nothing handled it.
+- Example panels positioned with fixed coordinates (`SetNextWindowPos({10, 10})`) opened relative
+  to the screen corner, outside the application window, because ImGui viewports are on: they now
+  use `placeNextWindow()`. `UiWindow::setPosition()` no longer calls `SetNextWindowPos()`
+  immediately (outside a frame, where it applied to whichever window began next).
 
 - Glyph textures and one- or two-channel images used the unsized internal formats `GL_RED`/`GL_RG`,
   which OpenGL ES rejects; they are `GL_R8`/`GL_RG8` now (what desktop drivers chose anyway).

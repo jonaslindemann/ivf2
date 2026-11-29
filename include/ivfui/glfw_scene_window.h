@@ -33,6 +33,7 @@
 #include <ivfui/ui_menu.h>
 #include <ivfui/ui_input_dialog.h>
 #include <ivfui/render_stats_window.h>
+#include <ivfui/shortcuts_window.h>
 
 #include <optional>
 
@@ -98,7 +99,11 @@ private:
     bool m_selectionRendering{false}; ///< Selection rendering in progress.
     bool m_showAxis{false};           ///< Show axis overlay.
     bool m_showGrid{false};           ///< Show grid overlay.
-    bool m_showMainMenu{true};        ///< Show main menu.
+    bool m_showMainMenu{false};       ///< Show main menu (hidden by default; Ctrl+M, menu button).
+    bool m_menuButtonVisible{true};   ///< Show the menu button while the menu is hidden.
+    float m_menuButtonAlpha{0.0f};    ///< Current opacity of the menu button (fades in and out).
+    double m_lastMouseActivity{0.0};  ///< ImGui time of the last mouse movement or click.
+    ShortcutsWindowPtr m_shortcutsWindow; ///< Keyboard shortcuts (? or Help menu).
 
     ivf::AxisPtr m_axis; ///< Axis overlay object.
     ivf::GridPtr m_grid; ///< Grid overlay object.
@@ -118,6 +123,8 @@ private:
     std::vector<ivf::PlanarReflectionPtr> m_reflections; ///< Reflection passes rendered before the scene.
 
     ivf::RenderQueue m_queue; ///< Scene items collected once per frame, shared by all passes.
+
+    void drawMenuButton(); ///< The button that opens the hidden menu bar.
     std::optional<ivf::Renderer> m_renderer;          ///< Main pass (blends transparent items); this window's context.
     std::optional<ivf::Renderer> m_selectionRenderer; ///< Selection pass (no blending); this window's context.
     ivf::RenderStats m_renderStats;                   ///< Counts of the last frame's passes.
@@ -594,12 +601,51 @@ public:
      */
     void zoomToExtent(bool includeInvisible = false);
 
+    /**
+     * @brief Show the main menu bar.
+     *
+     * The menu is hidden by default: a small button at the top of the window, **Ctrl+M** and
+     * Help > Keyboard shortcuts (**?**) lead to it. Call showMainMenu() in onSetup() to start
+     * with it visible.
+     */
     void showMainMenu();
 
     /**
-     * @brief Hide the main menu UI.
+     * @brief Hide the main menu bar (Ctrl+M or the menu button bring it back).
      */
     void hideMainMenu();
+
+    /**
+     * @brief Show or hide the small menu button in the top-left corner of the window.
+     *
+     * It is shown while the menu bar is hidden: faint when the mouse is idle, brighter when
+     * the mouse moves, fully visible on hover; a click opens the menu. Hide it for a clean
+     * presentation or kiosk use (Ctrl+M still works). Screenshots without UI
+     * (IVF2_SCREENSHOT_UI=0) never show it.
+     */
+    void setMenuButtonVisible(bool visible);
+    [[nodiscard]] bool menuButtonVisible() const;
+
+    /**
+     * @brief List a shortcut of your application in the keyboard shortcuts window (?).
+     * @param keys How to trigger it, e.g. "Space", "Ctrl+O", "Left drag".
+     * @param description What it does.
+     * @param group Heading it is listed under. Groups appear in the order first used, before
+     *              the built-in ones; an entry with the same group and keys is replaced.
+     */
+    void addShortcutHelp(const std::string &keys, const std::string &description,
+                         const std::string &group = "Application");
+
+    /** @brief Open, close or toggle the keyboard shortcuts window (also **?**). */
+    void showShortcuts();
+    void hideShortcuts();
+    void toggleShortcuts();
+
+    /**
+     * @brief The keyboard shortcuts window. Your entries can be changed through it; the
+     *        built-in groups ("Mouse", "View", "Windows") are rebuilt each time it opens.
+     */
+    [[nodiscard]] ShortcutsWindow *shortcutsWindow() const;
 
     /**
      * @brief Check if the main menu is currently visible.
@@ -762,6 +808,8 @@ protected:
      * @param action Key action.
      * @param mods Modifier flags.
      */
+    void doChar(unsigned int codepoint) override;
+
     virtual void doKey(int key, int scancode, int action, int mods) override;
 
     virtual void doMousePosition(double x, double y) override;

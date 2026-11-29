@@ -164,6 +164,7 @@ int GLFWMusicSceneWindow::onSetup()
     {
         m_showOverlay = false;
         hideMainMenu();
+        setMenuButtonVisible(false); // a clean picture; Ctrl+M still opens the menu
     }
 
     if (int result = onSceneSetup(); result != 0)
@@ -857,8 +858,7 @@ void GLFWMusicSceneWindow::onKey(int key, int scancode, int action, int mods)
 
 void GLFWMusicSceneWindow::drawLivePanel()
 {
-    const ImGuiViewport *viewport = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos({viewport->WorkPos.x + 10.0f, viewport->WorkPos.y + 30.0f}, ImGuiCond_FirstUseEver);
+    ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
     ImGui::SetNextWindowSize({380.0f, 520.0f}, ImGuiCond_FirstUseEver);
     ImGui::Begin("Live", &m_showLivePanel);
 

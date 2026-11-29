@@ -99,6 +99,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({320, 250}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Fog");
         if (ImGui::Checkbox("Enabled", &m_enabled))

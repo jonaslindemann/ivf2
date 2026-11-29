@@ -106,7 +106,7 @@ public:
 
     void onDrawUi() override
     {
-        ImGui::SetNextWindowPos({10, 10}, ImGuiCond_FirstUseEver);
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::Begin("Behaviors", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
         ImGui::Text("Blue sphere  — SpinBehavior");
         ImGui::Text("Orange cube  — PulseBehavior");

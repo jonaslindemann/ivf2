@@ -9,6 +9,8 @@
 #include <string>
 #include <imgui.h>
 
+#include <ivfui/panel_layout.h>
+
 namespace ivfui {
 
 /**
@@ -28,6 +30,9 @@ private:
     int m_y{-1};      ///< Window position (x and y coordinates).
     int m_width{-1};  ///< Window dimensions (width and height).
     int m_height{-1}; ///< Window dimensions (width and height).
+    PanelPlacement m_placement{PanelPlacement::TopLeft}; ///< Where it opens (see panel_layout.h).
+    int m_placementIndex{-1}; ///< Cascade index; -1: assigned by GLFWSceneWindow::addUiWindow().
+    bool m_startCollapsed{false}; ///< Collapsed the first time it opens.
 
 public:
     /**
@@ -110,6 +115,25 @@ public:
      * @param y Y coordinate in pixels.
      */
     void setPosition(int x, int y);
+
+    /**
+     * @brief Where the window opens the first time (see PanelPlacement): application panels
+     *        top left (the default), built-in tools top right, status bottom left, FPS bottom
+     *        right, dialogs centred. An explicit setPosition() wins.
+     * @param index Position among windows at the same place (see placeNextWindow()); -1 (the
+     *              default) lets GLFWSceneWindow::addUiWindow() number them in the order added.
+     */
+    void setPlacement(PanelPlacement placement, int index = -1);
+    [[nodiscard]] PanelPlacement placement() const;
+    [[nodiscard]] int placementIndex() const;
+
+    /**
+     * @brief Open collapsed (title bar only) the first time. GLFWSceneWindow::addUiWindow()
+     *        sets it when several application panels share the top left, so they start as a
+     *        list of title bars instead of covering each other.
+     */
+    void setStartCollapsed(bool collapsed);
+    [[nodiscard]] bool startCollapsed() const;
 
     /**
      * @brief Get the window X position.

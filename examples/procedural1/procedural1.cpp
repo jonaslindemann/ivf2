@@ -27,10 +27,8 @@ using namespace ivf;
 using namespace ivfui;
 using namespace std;
 
-class ExampleWindow : public GLFWWindow {
+class ExampleWindow : public GLFWSceneWindow {
 private:
-    CompositeNodePtr m_scene;
-    CameraManipulatorPtr m_camManip;
     TextureManagerPtr m_texMgr;
     LightManagerPtr m_lightMgr;
 
@@ -89,7 +87,7 @@ private:
 
 public:
     ExampleWindow(int width, int height, std::string title)
-        : GLFWWindow(width, height, title), m_scene(nullptr), m_camManip(nullptr),
+        : GLFWSceneWindow(width, height, title),
           m_texMgr(nullptr), m_lightMgr(nullptr)
     {}
 
@@ -100,14 +98,11 @@ public:
 
     int onSetup()
     {
-        // Create and load the basic shader
-        ShaderManagerPtr shaderMgr = renderContext()->shaders();
-        if (!shaderMgr->loadBasicShader())
-            return -1; // the reason is logged, including the compiler output
 
         // Create the LightManager and add a point light
         m_lightMgr = renderContext()->lights();
 
+        m_lightMgr->clearLights(); // instead of the scene window's default light
         auto pointLight1 = m_lightMgr->addPointLight();
         pointLight1->setEnabled(true);
         pointLight1->setDiffuseColor(glm::vec3(1.0, 1.0, 1.0));
@@ -121,12 +116,9 @@ public:
         m_texMgr->setUseTexture(true);
         m_texMgr->apply();
 
-        // Create the root scene node
-        m_scene = CompositeNode::create();
-
         // Add axis helper
         auto axis = Axis::create();
-        m_scene->add(axis);
+        this->add(axis);
 
         // Create material
         m_material = Material::create();
@@ -171,14 +163,16 @@ public:
         m_box->setScale(glm::vec3(2.0, 2.0, 2.0));
         m_box->setUseTexture(true); // Enable texture usage on the box
         m_box->addTexture(m_checkerTexture);
-        m_scene->add(m_box);
+        this->add(m_box);
 
         m_currentTexture = m_checkerTexture;
 
-        // Create camera manipulator
-        m_camManip = CameraManipulator::create(this->ref());
-        m_camManip->setCameraPosition(glm::vec3(0.0, 0.0, 8.0));
+        cameraManipulator()->setCameraPosition(glm::vec3(0.0, 0.0, 8.0));
 
+        cameraManipulator()->saveState();
+
+        // Listed under ? (keyboard shortcuts)
+        addShortcutHelp("F1", "Show or hide the control panel");
         return 0;
     }
 
@@ -211,24 +205,11 @@ public:
         m_box->addTexture(m_currentTexture);
     }
 
-    void onDraw()
-    {
-        glClearColor(0.07f, 0.13f, 0.17f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        m_scene->draw();
-    }
-
-    void onUpdateOtherUi()
-    {
-        m_camManip->update();
-    }
-
     void onDrawUi()
     {
         if (m_showControlPanel)
         {
-            ImGui::SetNextWindowPos(ImVec2(10, 10), ImGuiCond_FirstUseEver);
+            ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
             ImGui::SetNextWindowSize(ImVec2(450, 700), ImGuiCond_FirstUseEver);
 
             if (ImGui::Begin("Procedural Texture Control Panel", &m_showControlPanel))
@@ -472,29 +453,10 @@ public:
             ImGui::End();
         }
 
-        // Keyboard shortcuts window
-        ImGui::SetNextWindowPos(ImVec2(10, 720), ImGuiCond_FirstUseEver);
-        ImGui::SetNextWindowSize(ImVec2(450, 100), ImGuiCond_FirstUseEver);
-
-        if (ImGui::Begin("Keyboard Shortcuts"))
-        {
-            ImGui::Text("ESC - Close window");
-            ImGui::Text("F1  - Toggle control panel");
-            ImGui::Text("Mouse drag - Rotate camera");
-        }
-        ImGui::End();
-    }
-
-    void onResize(int /*width*/, int /*height*/)
-    {
-        m_camManip->update();
     }
 
     void onKey(int key, int /*scancode*/, int action, int /*mods*/)
     {
-        if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
-            this->close();
-        
         if (key == GLFW_KEY_F1 && action == GLFW_PRESS)
             m_showControlPanel = !m_showControlPanel;
     }

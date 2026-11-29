@@ -107,6 +107,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({330, 150}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Automatic instancing");
         if (ImGui::Checkbox("Automatic instancing", &m_autoInstancing))

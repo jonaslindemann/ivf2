@@ -148,6 +148,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({340, 260}, ImGuiCond_FirstUseEver);
         ImGui::Begin("HDR");
 

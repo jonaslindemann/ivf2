@@ -113,7 +113,7 @@ public:
     void onDrawUi() override
     {
         ImGui::SetNextWindowSize({280, 0}, ImGuiCond_FirstUseEver);
-        ImGui::SetNextWindowPos({10, 10}, ImGuiCond_FirstUseEver);
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::Begin("Flow Field");
 
         bool changed = false;

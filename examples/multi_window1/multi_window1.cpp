@@ -86,6 +86,7 @@ public:
     void onDrawUi() override
     {
         // Each window also has its own ImGui context.
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::Begin(("Light - " + m_name).c_str());
         if (ImGui::ColorEdit3("Color", &m_lightColor.x))
         {

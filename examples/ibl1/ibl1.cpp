@@ -146,6 +146,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({360, 280}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Image-based lighting");
 

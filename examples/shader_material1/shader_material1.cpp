@@ -73,6 +73,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({320, 170}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Shader Material");
         ImGui::ColorEdit3("Glow color", &m_glowColor.x);

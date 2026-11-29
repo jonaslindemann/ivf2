@@ -5,6 +5,8 @@
 #include <ivfui/path_camera_manipulator.h>
 #include <ivfui/dir_light_window.h>
 #include <ivfui/fps_window.h>
+#include <ivfui/panel_layout.h>
+#include <ivfui/shortcuts_window.h>
 #include <ivfui/glfw_application.h>
 #include <ivfui/glfw_window.h>
 #include <ivfui/glfw_scene_window.h>

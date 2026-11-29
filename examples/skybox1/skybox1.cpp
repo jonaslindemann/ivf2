@@ -143,7 +143,7 @@ public:
     void onDrawUi() override
     {
         ImGui::SetNextWindowSize({300, 280}, ImGuiCond_FirstUseEver);
-        ImGui::SetNextWindowPos({16, 16}, ImGuiCond_FirstUseEver);
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::Begin("Skybox Settings");
 
         ImGui::SeparatorText("Gradient colors");

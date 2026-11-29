@@ -248,6 +248,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({460, 340}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Hot reload");
         ImGui::TextWrapped("Edit and save these files, or use the buttons:");

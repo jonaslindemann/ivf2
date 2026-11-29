@@ -76,9 +76,35 @@ int ivfui::UiWindow::height() const
 
 void ivfui::UiWindow::setPosition(int x, int y)
 {
+    // Applied in doPreDraw(), just before the window begins
     m_x = x;
     m_y = y;
-    ImGui::SetNextWindowPos(ImVec2(static_cast<float>(x), static_cast<float>(y)), ImGuiCond_FirstUseEver);
+}
+
+void ivfui::UiWindow::setPlacement(PanelPlacement placement, int index)
+{
+    m_placement = placement;
+    m_placementIndex = index;
+}
+
+ivfui::PanelPlacement ivfui::UiWindow::placement() const
+{
+    return m_placement;
+}
+
+int ivfui::UiWindow::placementIndex() const
+{
+    return m_placementIndex;
+}
+
+void ivfui::UiWindow::setStartCollapsed(bool collapsed)
+{
+    m_startCollapsed = collapsed;
+}
+
+bool ivfui::UiWindow::startCollapsed() const
+{
+    return m_startCollapsed;
 }
 
 int ivfui::UiWindow::x() const
@@ -113,9 +139,11 @@ void ivfui::UiWindow::doPreDraw()
     }
 
     if (m_x >= 0 && m_y >= 0)
-    {
         ImGui::SetNextWindowPos(ImVec2(static_cast<float>(m_x), static_cast<float>(m_y)), ImGuiCond_FirstUseEver);
-    }
+    else
+        placeNextWindow(m_placement, m_placementIndex);
+    if (m_startCollapsed)
+        ImGui::SetNextWindowCollapsed(true, ImGuiCond_FirstUseEver);
 }
 
 void ivfui::UiWindow::doPostDraw()

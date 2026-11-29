@@ -86,6 +86,7 @@ public:
         }
 
         m_panel = TimeControlPanel::create();
+        m_panel->setPlacement(PanelPlacement::TopLeft); // the main panel here
         addUiWindow(m_panel);
 
         TimeController::instance()->setScale(1.0f);
@@ -127,9 +128,7 @@ public:
 
     void onDrawUi() override
     {
-        ImGuiIO &io = ImGui::GetIO();
-        ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - 10.0f, io.DisplaySize.y - 10.0f),
-                                ImGuiCond_Always, ImVec2(1.0f, 1.0f));
+        ivfui::placeNextWindow(ivfui::PanelPlacement::BottomLeft, 0, ImGuiCond_Always);
         ImGui::SetNextWindowBgAlpha(0.4f);
         ImGui::Begin("##hint", nullptr,
                      ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs |

@@ -569,6 +569,14 @@ void GLFWWindow::doKey(int key, int scancode, int action, int mods)
     onKey(key, scancode, action, mods);
 }
 
+void GLFWWindow::doChar(unsigned int codepoint)
+{
+    onChar(codepoint);
+}
+
+void GLFWWindow::onChar(unsigned int /*codepoint*/)
+{}
+
 void GLFWWindow::doMousePosition(double x, double y)
 {
     double dx = (m_prevMouseX >= 0.0) ? x - m_prevMouseX : 0.0;

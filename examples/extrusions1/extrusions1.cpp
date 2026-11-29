@@ -25,13 +25,11 @@ using namespace ivf;
 using namespace ivfui;
 using namespace std;
 
-class ExampleWindow : public GLFWWindow {
+class ExampleWindow : public GLFWSceneWindow {
 private:
-    CompositeNodePtr m_scene;
-    CameraManipulatorPtr m_camManip;
 
 public:
-    ExampleWindow(int width, int height, std::string title) : GLFWWindow(width, height, title)
+    ExampleWindow(int width, int height, std::string title) : GLFWSceneWindow(width, height, title)
     {}
 
     static std::shared_ptr<ExampleWindow> create(int width, int height, std::string title)
@@ -51,12 +49,6 @@ public:
         if (!fontMgr->loadFace("fonts/Gidole-Regular.ttf", "gidole"))
             return -1; // the reason is already logged
 
-        // Create and load basic shader for rendering
-
-        ShaderManagerPtr shaderMgr = renderContext()->shaders();
-        if (!shaderMgr->loadBasicShader())
-            return -1; // the reason is logged, including the compiler output
-
         // Create and enable lighting manager
 
         auto lightMgr = renderContext()->lights();
@@ -64,6 +56,7 @@ public:
 
         // Add and configure a directional light
 
+        lightMgr->clearLights(); // instead of the scene window's default light
         auto dirLight = lightMgr->addDirectionalLight();
         dirLight->setDiffuseColor(glm::vec3(1.0, 1.0, 1.0));
         dirLight->setDirection(glm::vec3(-1.0, -1.0, -1.0));
@@ -73,15 +66,11 @@ public:
 
         lightMgr->apply();
 
-        // Create the scene graph root node
-
-        m_scene = CompositeNode::create();
-
         // Add axis and grid to the scene
 
         AxisPtr axis = Axis::create();
 
-        m_scene->add(axis);
+        this->add(axis);
 
         // Create yellow and red materials
 
@@ -101,7 +90,7 @@ public:
 
         auto line = SolidLine::create(glm::vec3(-6.0, -1.0, 0.0), glm::vec3(-6.0, 1.0, 0.0), 0.1);
         line->setMaterial(yellowMat);
-        m_scene->add(line);
+        this->add(line);
 
         // Solid polyline tube (now twist-free thanks to rotation-minimizing frames)
 
@@ -111,7 +100,7 @@ public:
         poly->addPoint(gml::dvec3(-4.5, 3.0, -1.0));
         poly->refresh();
         poly->setMaterial(yellowMat);
-        m_scene->add(poly);
+        this->add(poly);
 
         // Solid polyline but using the Extrusion class (now twist-free thanks to rotation-minimizing frames)
 
@@ -126,7 +115,7 @@ public:
         poly2->setCaps(true, true);
         poly2->refresh();
         poly2->setMaterial(greenMat);
-        m_scene->add(poly2);
+        this->add(poly2);
 
         // Helix: a circle swept along a smooth (Catmull-Rom) spine. Demonstrates the absence of
         // twisting that the rotation-minimizing frames provide.
@@ -146,7 +135,7 @@ public:
         helix->setCaps(true, true);
         helix->refresh();
         helix->setMaterial(greenMat);
-        m_scene->add(helix);
+        this->add(helix);
 
         // Rectangular profile swept along a wavy path with flat (facet) shading.
 
@@ -164,7 +153,7 @@ public:
         ribbon->setCaps(true, true);
         ribbon->refresh();
         ribbon->setMaterial(redMat);
-        m_scene->add(ribbon);
+        this->add(ribbon);
 
         // Closed loop (ring): circle profile swept along a closed circular spine. The seam should
         // join without a twist/normal discontinuity.
@@ -183,7 +172,7 @@ public:
         ring->setClosedSpine(true);
         ring->refresh();
         ring->setMaterial(blueMat);
-        m_scene->add(ring);
+        this->add(ring);
 
         // Tapered + twisted extrusion via a per-station section transform.
 
@@ -201,40 +190,11 @@ public:
         });
         taper->refresh();
         taper->setMaterial(greenMat);
-        m_scene->add(taper);
-
-        // Create camera manipulator for interactive view control
-
-        m_camManip = CameraManipulator::create(this->ref());
+        this->add(taper);
 
         return 0;
     }
 
-    void onDraw()
-    {
-        // Clear the screen and depth buffer
-
-        glClearColor(0.07f, 0.13f, 0.17f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        // Draw the scene graph
-
-        m_scene->draw();
-    }
-
-    void onUpdateOtherUi()
-    {
-        // Update the camera manipulator state
-
-        m_camManip->update();
-    }
-
-    void onResize(int /*width*/, int /*height*/)
-    {
-        // Update the camera manipulator with new window dimensions
-
-        m_camManip->update();
-    }
 };
 
 typedef std::shared_ptr<ExampleWindow> ExampleWindowPtr;

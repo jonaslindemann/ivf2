@@ -141,7 +141,12 @@ public:
 
     void onDrawUi() override
     {
-        ImGui::SetNextWindowPos({120, 12}, ImGuiCond_FirstUseEver);
+        // Top left, but right of the height colour bar on the left edge (window coordinates:
+        // with ImGui viewports, positions are on the desktop)
+        const ImGuiViewport *viewport = ImGui::GetMainViewport();
+        ImGui::SetNextWindowPos({viewport->WorkPos.x + 120.0f,
+                                 viewport->WorkPos.y + ivfui::menuButtonReserve() + ivfui::panelMargin()},
+                                ImGuiCond_FirstUseEver);
         ImGui::SetNextWindowSize({330, 0}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Scalar field");
         ImGui::TextDisabled("96 x 96 x 96 grid");

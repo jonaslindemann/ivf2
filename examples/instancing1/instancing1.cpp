@@ -114,6 +114,7 @@ public:
 
     void onDrawUi() override
     {
+        ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
         ImGui::SetNextWindowSize({300, 130}, ImGuiCond_FirstUseEver);
         ImGui::Begin("Instancing");
         ImGui::SliderInt("Grid size", &m_gridSize, 10, 200);

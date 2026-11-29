@@ -8,7 +8,7 @@
  * This example demonstrates the use of multitexturing in a 3D scene using the IVF library.
  * It shows how to apply multiple textures to objects with different blend modes and blend factors.
  * The example includes interactive controls to toggle individual texture layers and adjust blend factors.
- * It features a camera manipulator for navigating the scene and a UI for interaction.
+ * It is a GLFWSceneWindow (camera control, menu, ? for the shortcuts) and a UI for interaction.
  */
 
 #include <iostream>
@@ -26,10 +26,8 @@ using namespace ivf;
 using namespace ivfui;
 using namespace std;
 
-class ExampleWindow : public GLFWWindow {
+class ExampleWindow : public GLFWSceneWindow {
 private:
-    CompositeNodePtr m_scene;
-    CameraManipulatorPtr m_camManip;
     TextureManagerPtr m_texMgr;
     LightManagerPtr m_lightMgr;
 
@@ -68,7 +66,7 @@ private:
 
 public:
     ExampleWindow(int width, int height, std::string title)
-        : GLFWWindow(width, height, title), m_scene(nullptr), m_camManip(nullptr), m_texMgr(nullptr),
+        : GLFWSceneWindow(width, height, title), m_texMgr(nullptr),
           m_lightMgr(nullptr)
     {}
 
@@ -79,18 +77,13 @@ public:
 
     int onSetup()
     {
-        // Create and load the basic shader using the ShaderManager.
-
-        ShaderManagerPtr shaderMgr = renderContext()->shaders();
-        if (!shaderMgr->loadBasicShader())
-            return -1; // the reason is logged, including the compiler output
-
         // Create the LightManager and add a point light to the scene.
 
         m_lightMgr = renderContext()->lights();
 
         // Configure the point light's properties.
 
+        m_lightMgr->clearLights(); // instead of the scene window's default light
         auto pointLight1 = m_lightMgr->addPointLight();
         pointLight1->setEnabled(true);
         pointLight1->setDiffuseColor(glm::vec3(1.0, 1.0, 1.0));
@@ -108,14 +101,10 @@ public:
         m_texMgr->setBlendFactor(1.0f);
         m_texMgr->apply();
 
-        // Create the root scene node.
-
-        m_scene = CompositeNode::create();
-
         // Add axis and grid helpers to the scene.
 
         auto axis = Axis::create();
-        m_scene->add(axis);
+        this->add(axis);
 
         // Create a material for the sphere and enable texture usage.
 
@@ -164,17 +153,21 @@ public:
         m_box->setUseMultiTexturing(true);
 
         // Add sphere to scene
-        m_scene->add(m_box);
+        this->add(m_box);
 
-        // Create and configure the camera manipulator.
+        // Camera start (also what Ctrl+R returns to).
 
-        m_camManip = CameraManipulator::create(this->ref());
-        m_camManip->setCameraPosition(glm::vec3(0.0, 0.0, 10.0));
+        cameraManipulator()->setCameraPosition(glm::vec3(0.0, 0.0, 10.0));
         
         // Initialize the texture layers to match UI state
         // This ensures textures are properly configured on startup
         updateTextureLayers();
 
+        cameraManipulator()->saveState();
+
+        // Listed under ? (keyboard shortcuts)
+        addShortcutHelp("1-6", "Blend mode of all layers: normal, multiply, add, screen, overlay, decal");
+        addShortcutHelp("F1", "Show or hide the control panel");
         return 0;
     }
 
@@ -217,32 +210,12 @@ public:
         }
     }
 
-    void onDraw()
-    {
-        // Clear the screen and depth buffer.
-
-        glClearColor(0.07f, 0.13f, 0.17f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        // Draw the scene graph.
-
-        m_scene->draw();
-    }
-
-    void onUpdateOtherUi()
-    {
-        // Update the camera manipulator state.
-
-        m_camManip->update();
-        
-    }
-
     void onDrawUi()
     {
         // Draw control panel
         if (m_showControlPanel)
         {
-            ImGui::SetNextWindowPos(ImVec2(10, 10), ImGuiCond_FirstUseEver);
+            ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
             ImGui::SetNextWindowSize(ImVec2(400, 600), ImGuiCond_FirstUseEver);
 
             if (ImGui::Begin("Multitexture Control Panel", &m_showControlPanel))
@@ -369,36 +342,12 @@ public:
             ImGui::End();
         }
 
-        // Show keyboard shortcuts
-        ImGui::SetNextWindowPos(ImVec2(10, 620), ImGuiCond_FirstUseEver);
-        ImGui::SetNextWindowSize(ImVec2(400, 140), ImGuiCond_FirstUseEver);
-
-        if (ImGui::Begin("Keyboard Shortcuts"))
-        {
-            ImGui::Text("ESC - Close window");
-            ImGui::Text("F1  - Toggle control panel");
-            ImGui::Text("1-6 - Quick blend mode presets");
-            ImGui::Text("Mouse drag - Rotate camera");
-            ImGui::Spacing();
-            ImGui::TextWrapped("Tip: Try setting material to red/green/blue and see how it combines with textures!");
-        }
-        ImGui::End();
-    }
-
-    void onResize(int /*width*/, int /*height*/)
-    {
-        // Update the camera manipulator with the new window size.
-
-        m_camManip->update();
     }
 
     void onKey(int key, int /*scancode*/, int action, int /*mods*/)
     {
         // Handle key events for closing the window and toggling UI
 
-        if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
-            this->close();
-        
         if (key == GLFW_KEY_F1 && action == GLFW_PRESS)
             m_showControlPanel = !m_showControlPanel;
 

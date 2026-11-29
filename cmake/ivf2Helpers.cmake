@@ -3,12 +3,37 @@
 # Available both in the ivf2 build tree and after find_package(ivf2).
 #
 #   ivf2_copy_runtime_files(<target> [ASSETS <dir>...])
+#   ivf2_windows_gui_executable(<target> [CONFIGS <config>...])   (see below)
 #
 # Copies the runtime data ivf2 needs at run time (shaders/, fonts/) next to the
 # executable after each build. Extra ASSETS directories are copied as well,
 # keeping their directory name (e.g. ASSETS ${CMAKE_CURRENT_SOURCE_DIR}/assets
 # ends up as <exe dir>/assets). Also points the Visual Studio debugger at the
 # executable directory so relative resource paths resolve.
+
+# ivf2_windows_gui_executable(<target> [CONFIGS <config>...])
+#
+# Windows: links the target as a GUI program in the given configurations (default Release and
+# MinSizeRel), so starting it opens no console window. main() stays the entry point. Other
+# configurations keep the console for the log; IVF2_LOG_FILE=<path> writes the log to a file.
+# Does nothing on other platforms.
+
+function(ivf2_windows_gui_executable target)
+    cmake_parse_arguments(ARG "" "" "CONFIGS" ${ARGN})
+    if(NOT WIN32 OR EMSCRIPTEN)
+        return()
+    endif()
+    if(NOT ARG_CONFIGS)
+        set(ARG_CONFIGS Release MinSizeRel)
+    endif()
+    list(JOIN ARG_CONFIGS "," _configs)
+    if(MSVC)
+        target_link_options(${target} PRIVATE
+            "$<$<CONFIG:${_configs}>:/SUBSYSTEM:WINDOWS;/ENTRY:mainCRTStartup>")
+    elseif(MINGW)
+        target_link_options(${target} PRIVATE "$<$<CONFIG:${_configs}>:-mwindows>")
+    endif()
+endfunction()
 
 function(ivf2_copy_runtime_files target)
     cmake_parse_arguments(ARG "" "" "ASSETS" ${ARGN})

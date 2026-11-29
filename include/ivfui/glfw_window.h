@@ -35,8 +35,9 @@ namespace ivfui {
  * Startup screen (setStartupScreen(), on in GLFWSceneWindow): while doSetup() runs, the window
  * shows a spinner and the latest log messages, redrawn as messages arrive, and stays
  * responsive; input reaches the application only after setup. If setup fails, the window
- * keeps showing the messages with the error and a Quit button instead of closing. Not shown
- * for hidden windows, with IVF2_EXIT_AFTER_FRAMES, or in web builds.
+ * keeps showing the messages with the error and a Quit button instead of closing. With
+ * setStartupDelay() it stays a while after a successful setup, so the messages can be read.
+ * Not shown for hidden windows, with IVF2_EXIT_AFTER_FRAMES, or in web builds.
  *
  * Environment variables (read when a window is created):
  * - `IVF2_GL_DEBUG=1|0` - request an OpenGL debug context and route driver messages
@@ -51,6 +52,8 @@ namespace ivfui {
  * - `IVF2_TRACE_INPUT=1` - log mouse button events and, while a button is down, per frame
  *   whether the UI captures input (blocking the camera) and how long the frame's parts take.
  * - `IVF2_IMGUI_VIEWPORTS=0` - keep ImGui windows inside the main window (no platform windows).
+ * - `IVF2_STARTUP_DELAY=seconds` - keep the startup screen this long after setup (see
+ *   setStartupDelay()).
  * - `IVF2_STARTUP_SCREEN=0|1` - never show the startup screen, or show it also for hidden
  *   windows and with IVF2_EXIT_AFTER_FRAMES (to test it; a failed setup's screen then counts
  *   as frames and IVF2_SCREENSHOT captures it).
@@ -96,7 +99,9 @@ private:
 
     // Startup screen (see setStartupScreen())
     bool m_startupScreenEnabled{false};   ///< Show the startup screen during setup.
-    StartupScreenPtr m_startupScreen;     ///< While setup runs or after it failed.
+    StartupScreenPtr m_startupScreen;     ///< While setup runs, during the delay or after it failed.
+    double m_startupDelay{0.0};           ///< Seconds the screen stays after a successful setup.
+    double m_startupHoldStart{0.0};       ///< glfwGetTime() when the delay began.
     bool m_startupRunning{false};         ///< doSetup() runs with the startup screen.
     bool m_startupDrawing{false};         ///< Drawing a startup frame (log messages are only queued).
     int m_startupSink{0};                 ///< Logger sink id while setup runs.
@@ -159,6 +164,7 @@ private:
     void beginStartupScreen();
     void endStartupScreen(int result);
     void drawStartupFrame();
+    void endStartupHold();
 
 public:
     /**
@@ -285,7 +291,19 @@ public:
     [[nodiscard]] bool startupScreen() const;
 
     /**
-     * @brief True while setup runs with the startup screen, or while it shows a failed setup.
+     * @brief Keep the startup screen for a while after a successful setup (default 0: none).
+     *
+     * The screen then says "Scene loaded" and shows the messages that fit, with a bar counting
+     * down the delay; a click or key press continues at once. Time stands still meanwhile, so
+     * animations start when the scene appears. `IVF2_STARTUP_DELAY=seconds` overrides it.
+     */
+    void setStartupDelay(double seconds);
+
+    /** @brief The delay set with setStartupDelay() (or IVF2_STARTUP_DELAY). */
+    [[nodiscard]] double startupDelay() const;
+
+    /**
+     * @brief True while the startup screen shows: setup runs, the delay after it, or a failed setup.
      *
      * Input events are not passed to the window then (the application is not set up).
      */

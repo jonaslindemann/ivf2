@@ -101,6 +101,8 @@ These environment variables, read when a window is created, let you run any ivf2
 | `IVF2_GL_DEBUG=1` / `0` | Force OpenGL debug output on / off |
 | `IVF2_TRACE_INPUT=1` | Log mouse button events and, while a button is held, per frame whether the UI blocks the camera and how long the UI, drawing, ImGui viewports and buffer swap take |
 | `IVF2_IMGUI_VIEWPORTS=0` | Keep ImGui windows inside the main window (no separate platform windows) |
+| `IVF2_STARTUP_DELAY=seconds` | Keep the startup screen this long after setup, to read the messages (`GLFWWindow::setStartupDelay()`) |
+| `IVF2_LOG_FILE=path` | Also write the log to a file (appended). Release builds of the examples on Windows have no console window |
 | `IVF2_STARTUP_SCREEN=0` / `1` | Never show the [startup screen](../ui/scene_ui_integration.md#the-startup-screen), or show it also in hidden and scripted runs (to test it: a failed setup's screen then counts as frames for `IVF2_EXIT_AFTER_FRAMES` and `IVF2_SCREENSHOT` captures it) |
 | `IVF2_RENDER_STATS=N` | Log every N frames what the render passes drew: items, culled items, draw calls, program changes, materials, uniform lookups and instanced items (see [Render Queue](render_queue.md#statistics)) |
 | `IVF2_AUTO_INSTANCING=0` | Draw every item on its own instead of merging copies of a mesh into instanced draw calls (to compare images or statistics) |

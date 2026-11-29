@@ -1,6 +1,7 @@
 #include <ivf/logger.h>
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <ctime>
 #include <iomanip>
 
@@ -20,7 +21,12 @@ Logger::Logger()
       m_contextWidth(16),    // longer contexts are shortened with '~'
       m_showDate(false),     // time only: HH:MM:SS.mmm
       m_wrapColumn(100)      // wrap long messages at column 100
-{}
+{
+    // IVF2_LOG_FILE: also write the log to a file (e.g. Windows release builds have no console)
+    const char *logFile = std::getenv("IVF2_LOG_FILE");
+    if (logFile != nullptr && *logFile != '\0')
+        setFileOutput(logFile);
+}
 
 Logger::~Logger() { 
     if (m_logFile.is_open()) 

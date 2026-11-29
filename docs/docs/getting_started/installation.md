@@ -161,6 +161,8 @@ target_link_libraries(my_app PRIVATE ivf2::ivf2)
 ivf2_copy_runtime_files(my_app)
 ```
 
+On Windows, `ivf2_windows_gui_executable(my_app)` links release builds (Release and MinSizeRel, or the configurations given with `CONFIGS`) as GUI programs, so starting them opens no console window; `main()` stays the entry point. Debug builds keep the console for the log, and `IVF2_LOG_FILE=path` writes the log to a file. On other platforms the function does nothing.
+
 In both cases your project needs the same dependencies available (use the same vcpkg toolchain and add ivf2's dependencies to your own `vcpkg.json`).
 
 See [Your First App](your_first_app.md) for a complete getting-started example.

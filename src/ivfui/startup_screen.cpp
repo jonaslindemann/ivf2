@@ -27,6 +27,15 @@ std::string fitText(const std::string &text, float width)
     return s + "...";
 }
 
+// A key or mouse button pressed this frame
+bool anyInput()
+{
+    for (int key = ImGuiKey_NamedKey_BEGIN; key < ImGuiKey_NamedKey_END; ++key)
+        if (ImGui::IsKeyPressed(static_cast<ImGuiKey>(key), false))
+            return true;
+    return false;
+}
+
 } // namespace
 
 std::unique_ptr<StartupScreen> StartupScreen::create()
@@ -62,6 +71,7 @@ void StartupScreen::setFailed(int errorCode)
     {
         const std::lock_guard<std::mutex> lock(m_mutex);
         m_failed = true;
+        m_ready = false;
         const bool logged =
             std::any_of(m_lines.begin(), m_lines.end(), [](const Line &l) { return l.level == Level::Error; });
         if (logged)
@@ -76,6 +86,26 @@ bool StartupScreen::failed() const
     return m_failed;
 }
 
+void StartupScreen::setReady(double now, double duration)
+{
+    const std::lock_guard<std::mutex> lock(m_mutex);
+    m_ready = true;
+    m_readyStart = now;
+    m_readyDuration = std::max(duration, 0.0);
+}
+
+bool StartupScreen::ready() const
+{
+    const std::lock_guard<std::mutex> lock(m_mutex);
+    return m_ready;
+}
+
+bool StartupScreen::readyElapsed(double now) const
+{
+    const std::lock_guard<std::mutex> lock(m_mutex);
+    return m_ready && now - m_readyStart >= m_readyDuration;
+}
+
 void StartupScreen::setFooter(const std::string &footer)
 {
     const std::lock_guard<std::mutex> lock(m_mutex);
@@ -87,17 +117,23 @@ ImVec4 StartupScreen::backgroundColor()
     return ImVec4(27.0f / 255.0f, 27.0f / 255.0f, 27.0f / 255.0f, 1.0f);
 }
 
-bool StartupScreen::draw(double time, ImFont *mono)
+StartupScreen::Action StartupScreen::draw(double time, ImFont *mono)
 {
     std::vector<Line> all;
     std::string footer;
     bool failed = false;
+    bool ready = false;
+    float remaining = 0.0f; // ready: fraction of the delay left
     {
         const std::lock_guard<std::mutex> lock(m_mutex);
         all.assign(m_lines.begin(), m_lines.end());
         footer = m_footer;
         failed = m_failed;
+        ready = m_ready;
+        if (ready && m_readyDuration > 0.0)
+            remaining = static_cast<float>(std::clamp(1.0 - (time - m_readyStart) / m_readyDuration, 0.0, 1.0));
     }
+    const bool expanded = failed || ready; // after setup: show the messages that fit
 
     const ImGuiViewport *viewport = ImGui::GetMainViewport();
     ImDrawList *dl = ImGui::GetBackgroundDrawList(const_cast<ImGuiViewport *>(viewport));
@@ -107,19 +143,20 @@ bool StartupScreen::draw(double time, ImFont *mono)
     const ImVec2 centre(min.x + 0.5f * size.x, min.y + 0.5f * size.y);
     const float lineH = 1.5f * F;
     const float monoSize = 0.82f * F;
+    const ImU32 yellow = rgb(255, 212, 59);
 
     dl->AddRectFilled(min, ImVec2(min.x + size.x, min.y + size.y), rgb(27, 27, 27));
 
-    // Heights of the parts: spinner, gap, title, gap, log box, (Quit button)
+    // Heights of the parts: spinner, gap, title, gap, log box, (button or hint)
     const float spinR = 0.95f * F;
     const float titleH = 1.3f * F;
     const float boxPad = 1.0f * F;
-    const float buttonH = failed ? 3.0f * F : 0.0f;
-    const float fixedH = 2.0f * spinR + 1.5f * F + titleH + 1.6f * F + buttonH + 2.0f * boxPad - 0.5f * F;
+    const float belowH = failed ? 3.0f * F : ready ? 2.6f * F : 0.0f;
+    const float fixedH = 2.0f * spinR + 1.5f * F + titleH + 1.6f * F + belowH + 2.0f * boxPad - 0.5f * F;
 
-    // Loading: the last three messages; failed: as many as fit (at most 12)
+    // Loading: the last three messages; after setup: as many as fit (at most 12)
     std::size_t shown = 3;
-    if (failed)
+    if (expanded)
     {
         const float room = size.y - 4.0f * F - fixedH;
         shown = static_cast<std::size_t>(std::clamp(static_cast<int>(room / lineH), 3, 12));
@@ -133,7 +170,8 @@ bool StartupScreen::draw(double time, ImFont *mono)
     const float total = fixedH - 2.0f * boxPad + 0.5f * F + boxH;
     float y = std::max(min.y + F, centre.y - 0.5f * total - 0.06f * size.y);
 
-    // Spinner: an ivf yellow arc turning on a dim ring; a red ring with a cross on failure
+    // Spinner: an ivf yellow arc turning on a dim ring; a yellow ring with a check mark when
+    // ready, a red ring with a cross on failure
     const ImVec2 sc(centre.x, y + spinR);
     const float stroke = 0.12f * F;
     if (failed)
@@ -144,17 +182,25 @@ bool StartupScreen::draw(double time, ImFont *mono)
         dl->AddLine(ImVec2(sc.x - k, sc.y - k), ImVec2(sc.x + k, sc.y + k), red, stroke);
         dl->AddLine(ImVec2(sc.x + k, sc.y - k), ImVec2(sc.x - k, sc.y + k), red, stroke);
     }
+    else if (ready)
+    {
+        const float k = 0.36f * spinR;
+        dl->AddCircle(sc, spinR, yellow, 64, stroke);
+        const ImVec2 check[] = {ImVec2(sc.x - k, sc.y + 0.05f * spinR), ImVec2(sc.x - 0.25f * k, sc.y + 0.75f * k),
+                                ImVec2(sc.x + k, sc.y - 0.6f * k)};
+        dl->AddPolyline(check, 3, yellow, ImDrawFlags_None, stroke);
+    }
     else
     {
         dl->AddCircle(sc, spinR, rgb(52, 52, 52), 64, stroke);
         const float a0 = static_cast<float>(std::fmod(time * 4.2, 6.283185307179586));
         dl->PathArcTo(sc, spinR, a0, a0 + 1.5708f, 32);
-        dl->PathStroke(rgb(255, 212, 59), ImDrawFlags_None, stroke);
+        dl->PathStroke(yellow, ImDrawFlags_None, stroke);
     }
     y += 2.0f * spinR + 1.5f * F;
 
     // Title
-    const char *title = failed ? "Could not load the scene" : "Loading scene";
+    const char *title = failed ? "Could not load the scene" : ready ? "Scene loaded" : "Loading scene";
     ImFont *font = ImGui::GetFont();
     const ImVec2 ts = font->CalcTextSizeA(titleH, FLT_MAX, 0.0f, title);
     dl->AddText(font, titleH, ImVec2(centre.x - 0.5f * ts.x, y), rgb(236, 236, 236), title);
@@ -176,8 +222,8 @@ bool StartupScreen::draw(double time, ImFont *mono)
             color = rgb(232, 112, 112);
         else if (line.level == Level::Warning)
             color = rgb(230, 184, 92);
-        else if (failed)
-            color = rgb(150, 150, 150);
+        else if (expanded)
+            color = rgb(170, 170, 170);
         else
         {
             // Fade with age: the newest brightest
@@ -191,8 +237,25 @@ bool StartupScreen::draw(double time, ImFont *mono)
     ImGui::PopFont();
     y += boxH;
 
-    // Quit button (a window, so it takes input), Esc does the same
-    bool quit = false;
+    Action action = Action::None;
+
+    // Ready: a bar counting down the delay and a hint; any click or key continues
+    if (ready)
+    {
+        const float barY = y + 0.9f * F;
+        const float barH = 0.15f * F;
+        dl->AddRectFilled(ImVec2(b0.x, barY), ImVec2(b1.x, barY + barH), rgb(44, 44, 44), barH);
+        dl->AddRectFilled(ImVec2(b0.x, barY), ImVec2(b0.x + remaining * boxW, barY + barH), yellow, barH);
+
+        const char *hint = "Click or press a key to continue";
+        const ImVec2 hs = ImGui::CalcTextSize(hint);
+        dl->AddText(ImVec2(centre.x - 0.5f * hs.x, barY + barH + 0.7f * F), rgb(120, 120, 120), hint);
+
+        if (anyInput())
+            action = Action::Continue;
+    }
+
+    // Failed: Quit button (a window, so it takes input), Esc does the same
     if (failed)
     {
         const ImVec2 bs(7.0f * F, 1.8f * F);
@@ -207,12 +270,13 @@ bool StartupScreen::draw(double time, ImFont *mono)
         ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.2f, 0.2f, 0.2f, 1.0f));
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.28f, 0.28f, 0.28f, 1.0f));
         ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.34f, 0.34f, 0.34f, 1.0f));
-        quit = ImGui::Button("Quit", bs);
+        const bool quit = ImGui::Button("Quit", bs);
         ImGui::PopStyleColor(3);
         ImGui::PopStyleVar();
         ImGui::End();
         ImGui::PopStyleVar(2);
-        quit = quit || ImGui::IsKeyPressed(ImGuiKey_Escape, false);
+        if (quit || ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+            action = Action::Quit;
     }
 
     // Footer
@@ -225,5 +289,5 @@ bool StartupScreen::draw(double time, ImFont *mono)
         ImGui::PopFont();
     }
 
-    return quit;
+    return action;
 }

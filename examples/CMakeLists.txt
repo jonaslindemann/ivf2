@@ -46,6 +46,9 @@ function(add_ivf2_example name)
     add_executable(${name} ${ARG_SOURCES})
     target_link_libraries(${name} PRIVATE ivf2::ivf2 ${ARG_EXTRA_LIBS})
     ivf2_apply_compiler_settings(${name})
+    if(IVF2_WINDOWS_GUI_RELEASE)
+        ivf2_windows_gui_executable(${name}) # no console window in release builds
+    endif()
     set_target_properties(${name} PROPERTIES
         FOLDER "examples"
         DEBUG_POSTFIX "${CMAKE_DEBUG_POSTFIX}"

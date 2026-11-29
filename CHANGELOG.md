@@ -17,6 +17,13 @@ renamed functions keep a `[[deprecated]]` alias for at least one release.
   `GLFWWindow::setStartupScreen()` (on in `GLFWSceneWindow`), `inStartup()`,
   `IVF2_STARTUP_SCREEN=0|1`. Not shown for hidden or scripted runs, music frame exports or in the
   browser. `UiRenderer::monoFont()`: a monospace ImGui font (ImGui's built-in vector font).
+  `setStartupDelay(seconds)` / `IVF2_STARTUP_DELAY` keep it after setup ("Scene loaded", the
+  messages that fit, a countdown bar; a click or key continues), with time standing still.
+- `IVF2_LOG_FILE=path`: the Logger also writes to that file.
+- `ivf2_windows_gui_executable(<target> [CONFIGS ...])` (CMake, also after `find_package(ivf2)`):
+  on Windows, link a program as a GUI application in Release and MinSizeRel, so it opens no
+  console window; `main()` stays the entry point. The examples use it (`IVF2_WINDOWS_GUI_RELEASE`,
+  default ON); `music_scene1`, a command-line program, keeps its console.
 - A keyboard shortcuts window in every `GLFWSceneWindow`: **?** or Help > Keyboard shortcuts
   lists the application's shortcuts (`addShortcutHelp(keys, description, group)`) followed by
   the built-in mouse, view and window shortcuts. `ShortcutsWindow` is the reusable window behind

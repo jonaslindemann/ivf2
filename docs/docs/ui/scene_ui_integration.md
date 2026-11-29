@@ -62,6 +62,8 @@ int onSetup() override
 }
 ```
 
+To give the user time to read the messages, `setStartupDelay(seconds)` (or `IVF2_STARTUP_DELAY=seconds`) keeps the screen after a successful setup: it says "Scene loaded", lists the messages that fit and counts the delay down with a bar; a click or key press continues at once. Time stands still meanwhile, so animations and physics start when the scene appears. The default is no delay.
+
 If `onSetup()` returns an error, the window does not close: it shows "Could not load the scene" with the recent messages, the error among them, and a Quit button (or Esc). The program still exits with the setup's error code.
 
 The spinner turns when the screen is redrawn, that is when a message arrives: during a long step that logs nothing it stands still. The screen is not shown for hidden windows, with `IVF2_EXIT_AFTER_FRAMES` (scripted runs and visual tests) or in the browser, where the page shows its own loading text. `setStartupScreen(false)` in the constructor turns it off, `IVF2_STARTUP_SCREEN=0` for every window; a plain `GLFWWindow` can turn it on with `setStartupScreen(true)`.

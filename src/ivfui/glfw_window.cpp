@@ -381,6 +381,18 @@ void GLFWWindow::draw()
     if (!m_autoScreenshot.empty() && m_autoExitFrames > 0 && m_drawnFrames == m_autoExitFrames - 1)
         this->saveScreenshot(m_autoScreenshot, m_autoScreenshotUi);
 
+    // Setup done, the startup screen stays for the delay (setStartupDelay()); a click or key
+    // press ends it earlier (drawStartupFrame())
+    if (m_startupScreen && m_startupScreen->ready())
+    {
+        if (!m_startupScreen->readyElapsed(glfwGetTime()) && !this->isClosing())
+        {
+            this->drawStartupFrame();
+            return;
+        }
+        this->endStartupHold();
+    }
+
     // Frame time: wall-clock delta since the previous draw(), or the fixed step
     // when exporting frames, so animation is deterministic and independent of
     // how long a frame takes to render.
@@ -577,9 +589,34 @@ bool GLFWWindow::startupScreen() const
     return m_startupScreenEnabled;
 }
 
+void GLFWWindow::setStartupDelay(double seconds)
+{
+    m_startupDelay = std::max(seconds, 0.0);
+}
+
+double GLFWWindow::startupDelay() const
+{
+    if (const char *env = envValue("IVF2_STARTUP_DELAY"))
+        return std::max(std::atof(env), 0.0);
+    return m_startupDelay;
+}
+
 bool GLFWWindow::inStartup() const
 {
-    return m_startupRunning || (m_startupScreen && m_startupScreen->failed());
+    return m_startupRunning || m_startupScreen != nullptr;
+}
+
+void GLFWWindow::endStartupHold()
+{
+    if (!m_startupScreen || !m_startupScreen->ready())
+        return;
+
+    // Time stood still: the scene's clock continues from the end of setup
+    const double held = glfwGetTime() - m_startupHoldStart;
+    m_timeOffset += held;
+    if (m_lastFrameTime > 0.0)
+        m_lastFrameTime += held;
+    m_startupScreen.reset();
 }
 
 void GLFWWindow::beginStartupScreen()
@@ -642,6 +679,11 @@ void GLFWWindow::endStartupScreen(int result)
     const bool forced = env != nullptr && std::string_view(env) == "1";
     if (result != 0 && (m_startupScreenEnabled || forced))
         m_startupScreen->setFailed(result);
+    else if (result == 0 && startupDelay() > 0.0)
+    {
+        m_startupHoldStart = glfwGetTime();
+        m_startupScreen->setReady(m_startupHoldStart, startupDelay());
+    }
     else
         m_startupScreen.reset();
 }
@@ -681,7 +723,7 @@ void GLFWWindow::drawStartupFrame()
     glClear(GL_COLOR_BUFFER_BIT);
 
     m_uiRenderer->beginFrame();
-    const bool quit = m_startupScreen->draw(glfwGetTime(), m_uiRenderer->monoFont());
+    const StartupScreen::Action action = m_startupScreen->draw(glfwGetTime(), m_uiRenderer->monoFont());
     m_uiRenderer->endFrame();
     m_uiRenderer->draw();
     if (!m_startupRunning)
@@ -705,8 +747,10 @@ void GLFWWindow::drawStartupFrame()
     m_startupLastDraw = glfwGetTime();
     m_startupDrawing = false;
 
-    if (quit)
+    if (action == StartupScreen::Action::Quit)
         this->close();
+    else if (action == StartupScreen::Action::Continue)
+        this->endStartupHold();
 }
 
 void ivfui::GLFWWindow::drawScene()

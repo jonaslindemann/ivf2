@@ -1,7 +1,7 @@
 # ivf2 CMake package configuration
 #
 # Targets:  ivf2::ivf2 (everything except ivfmusic, ivfvis and ivfphysics), ivf2::ivf,
-#           ivf2::ivfui, ivf2::ivfmath, ivf2::generator, ivf2::glad, and ivf2::ivfmusic,
+#           ivf2::ivfui, ivf2::ivfmath, ivf2::generator and ivf2::ivfmusic,
 #           ivf2::ivfvis and ivf2::ivfphysics when built.
 # Components (optional features), e.g. find_package(ivf2 REQUIRED COMPONENTS Physics):
 #           Assimp, FreeType, Audio, Midi, ImPlot, Music, Vis, Physics
@@ -22,6 +22,7 @@ else()
     find_dependency(Threads)
     find_dependency(glfw3 CONFIG)
 endif()
+find_dependency(glad CONFIG)
 find_dependency(glm CONFIG)
 find_dependency(imgui CONFIG)
 find_dependency(nlohmann_json CONFIG)

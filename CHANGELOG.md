@@ -102,6 +102,11 @@ renamed functions keep a `[[deprecated]]` alias for at least one release.
 
 ### Changed
 
+- glad (the OpenGL loader) comes from vcpkg instead of being bundled: the port `glad` with the
+  OpenGL 4.6 compatibility API (`glad::glad`, linked publicly by `ivf`; `find_package(ivf2)`
+  finds it). The `ivf2::glad` target and the bundled `include/glad/`, `include/KHR/` and
+  `src/glad/` are gone; `#include <glad/glad.h>` is unchanged. Applications that linked
+  `ivf2::glad` directly link `glad::glad` instead.
 - `Program::printAttribs()` (called when a shader program is linked) logs its attribute table at
   debug level instead of info: ten lines per program filled the console and the startup screen.
 

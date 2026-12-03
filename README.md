@@ -153,7 +153,6 @@ into one tree and add a `<Config>` level: `build/vs/bin/Debug/`, `build/vs/bin/R
   - `ivfmath` - spline and keyframe math
   - `ivfmusic` - music-driven scenes
   - `generator` - procedural geometry
-  - `glad` - OpenGL loader
   - Debug builds carry a `d` suffix (`ivfd.lib`)
 
 # Using ivf2 in your own projects

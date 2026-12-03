@@ -33,9 +33,6 @@ jobs:
           # Don't report on bundled third-party code.
           config: |
             paths-ignore:
-              - include/glad
-              - include/KHR
-              - src/glad
               - examples/assimp1/ImGuiFileDialog.cpp
               - examples/assimp1/ImGuiFileDialog.h
 

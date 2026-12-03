@@ -22,8 +22,8 @@ install(TARGETS ${_ivf2_targets}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     INCLUDES DESTINATION ${IVF2_INSTALL_INCLUDEDIR})
 
-# Public headers, including the bundled glad/KHR, below include/ivf2/.
-foreach(_dir ivf ivfui ivfmath ivfmusic ivfvis ivfphysics generator glad KHR)
+# Public headers, including the bundled generator, below include/ivf2/.
+foreach(_dir ivf ivfui ivfmath ivfmusic ivfvis ivfphysics generator)
     if(_dir STREQUAL "ivfmusic" AND NOT IVF2_BUILD_MUSIC)
         continue()
     endif()

@@ -157,6 +157,7 @@ else()
     find_package(Threads REQUIRED)
     find_package(glfw3 CONFIG REQUIRED)
 endif()
+find_package(glad CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
 find_package(imgui CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
@@ -215,7 +216,7 @@ add_subdirectory(src)
 # Unified convenience target: everything except ivfmusic, ivfvis and ivfphysics.
 add_library(ivf2 INTERFACE)
 add_library(ivf2::ivf2 ALIAS ivf2)
-target_link_libraries(ivf2 INTERFACE ivfui ivf ivfmath generator glad)
+target_link_libraries(ivf2 INTERFACE ivfui ivf ivfmath generator)
 set_property(GLOBAL APPEND PROPERTY IVF2_EXPORTED_TARGETS ivf2)
 
 # ---------------------------------------------------------------------------

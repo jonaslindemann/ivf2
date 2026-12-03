@@ -3,6 +3,10 @@
 // modify it under the terms of the GNU Lesser General Public
 // License as published by the Free Software Foundation; either
 // version 2.1 of the License, or (at your option) any later version.
+//
+// Modified for ivf2 (2023-2026): glm types, std::declval in traits. See THIRD_PARTY_NOTICES.md.
+//
+// Modified for ivf2 (2023-2026): glm types, std::declval in traits. See THIRD_PARTY_NOTICES.md.
 
 #ifndef GENERATOR_UTILS_HPP
 #define GENERATOR_UTILS_HPP

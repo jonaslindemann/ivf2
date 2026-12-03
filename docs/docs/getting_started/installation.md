@@ -163,6 +163,13 @@ ivf2_copy_runtime_files(my_app)
 
 On Windows, `ivf2_windows_gui_executable(my_app)` links release builds (Release and MinSizeRel, or the configurations given with `CONFIGS`) as GUI programs, so starting them opens no console window; `main()` stays the entry point. Debug builds keep the console for the log, and `IVF2_LOG_FILE=path` writes the log to a file. On other platforms the function does nothing.
 
+!!! note "Licences"
+    ivf2 is MIT licensed, but it includes the procedural geometry library *generator*, which is
+    LGPL-2.1-or-later, and is linked statically. If you distribute a program built with ivf2,
+    read [THIRD_PARTY_NOTICES.md](https://github.com/jonaslindemann/ivf2/blob/main/THIRD_PARTY_NOTICES.md)
+    for what the LGPL asks of you. Installs put the notices and licence texts in
+    `share/doc/ivf2/`.
+
 In both cases your project needs the same dependencies available (use the same vcpkg toolchain and add ivf2's dependencies to your own `vcpkg.json`).
 
 See [Your First App](your_first_app.md) for a complete getting-started example.

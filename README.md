@@ -273,6 +273,14 @@ copied next to the executable.
 - Release builds use the base names: `ivf.lib`, `generator.lib`, etc.
 - The unified `ivf2::ivf2` target handles this automatically - no need to specify different libraries for different configurations.
 
+# License
+
+ivf2 is licensed under the MIT licence ([LICENSE](LICENSE)). It includes third-party code under
+other licences, most notably the procedural geometry library *generator* (`include/generator/`,
+`src/generator/`), which is **LGPL-2.1-or-later**, and fonts under the OFL and Apache 2.0
+licences. ivf2's libraries are static, so programs you distribute contain the LGPL code: see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for what that means and for all licences.
+
 # Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for building, coding conventions and the release process,

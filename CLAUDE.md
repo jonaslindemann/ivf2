@@ -165,6 +165,8 @@ The `generator` library is included via `#include <generator/generator.hpp>` (Z-
 
 ## Dependencies (vcpkg.json)
 
+Licences: ivf2 is MIT; the bundled `generator` (`include/generator/`, `src/generator/`) is LGPL-2.1-or-later and fonts in `data/fonts/` are OFL/Apache (`THIRD_PARTY_NOTICES.md`, texts in `LICENSES/`). When changing a generator file, add a "Modified for ivf2" line below its licence header and list the change in `THIRD_PARTY_NOTICES.md`; any new third-party code goes there too.
+
 GLFW3, GLM (`glm::glm`, the only math library — also used by the generator), OpenGL, ImGui (docking), cgltf (glTF, header-only, private to `gltf_model.cpp`), Assimp,FreeType, stb, nlohmann-json, miniaudio, RtMidi; vcpkg features `physics` (ReactPhysics3D) and `renoise` (miniz, pugixml) are enabled from the CMake options. Only glad/KHR are still vendored in `include/`.
 
 ## Shaders

@@ -3,6 +3,8 @@
 // modify it under the terms of the GNU Lesser General Public
 // License as published by the Free Software Foundation; either
 // version 2.1 of the License, or (at your option) any later version.
+//
+// Added for ivf2 (2024) by Jonas Lindemann, under the same licence. See THIRD_PARTY_NOTICES.md.
 
 #include "generator/PolyLinePath.hpp"
 

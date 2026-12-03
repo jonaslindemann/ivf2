@@ -10,6 +10,12 @@ renamed functions keep a `[[deprecated]]` alias for at least one release.
 
 ### Added
 
+- Licences stated in full: `THIRD_PARTY_NOTICES.md` and `LICENSES/` (MIT, LGPL-2.1-or-later,
+  OFL-1.1, Apache-2.0). ivf2 is MIT, but the bundled procedural geometry library *generator* is
+  LGPL-2.1-or-later (and linked statically) and the installed fonts are OFL/Apache: the
+  package's licence is now `MIT AND LGPL-2.1-or-later AND OFL-1.1 AND Apache-2.0` (`vcpkg.json`).
+  Files of generator changed for ivf2 say so in their header. Installs add the notices and
+  licence texts to `share/doc/ivf2/`.
 - A startup screen in every `GLFWSceneWindow`: while `onSetup()` runs, the window shows a spinner
   in ivf yellow and the latest log messages (from a log sink) instead of an empty window, and stays
   responsive; input reaches the application after setup. If setup fails, the window keeps showing

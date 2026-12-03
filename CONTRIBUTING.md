@@ -101,4 +101,8 @@ To make a release:
 ## License
 
 By contributing you agree that your contributions are licensed under the project's
-[license](LICENSE).
+[license](LICENSE). Changes to the bundled generator library (`include/generator/`,
+`src/generator/`) stay under its licence, LGPL-2.1-or-later: mark a file you change with a
+"Modified for ivf2" line below its licence header and list the change in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Don't add third-party code without adding it
+there.

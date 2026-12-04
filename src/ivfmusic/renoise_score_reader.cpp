@@ -1,6 +1,6 @@
 #include <ivfmusic/renoise_score_reader.h>
 
-#ifdef IVF_WITH_RENOISE
+#ifdef IVF2_WITH_RENOISE
 
 #include <ivf/logger.h>
 
@@ -233,7 +233,7 @@ bool RenoiseScoreReader::read(const std::string &path, Score &score, std::string
     return true;
 }
 
-#else // IVF_WITH_RENOISE
+#else // IVF2_WITH_RENOISE
 
 using namespace ivfmusic;
 
@@ -245,8 +245,8 @@ bool RenoiseScoreReader::available()
 bool RenoiseScoreReader::read(const std::string &path, Score &, std::string *error)
 {
     if (error)
-        *error = "Cannot read " + path + ": ivf2 was built without Renoise support (IVF_WITH_RENOISE=OFF)";
+        *error = "Cannot read " + path + ": ivf2 was built without Renoise support (IVF2_WITH_RENOISE=OFF)";
     return false;
 }
 
-#endif // IVF_WITH_RENOISE
+#endif // IVF2_WITH_RENOISE

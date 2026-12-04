@@ -161,7 +161,7 @@ for (const auto &note : m_lead.notesBetween(time - dt, time))
 
 Envelopes are pure functions of time, so they are exact under scrubbing and export. The score monitor (F2) shows the envelope of every track while the song plays.
 
-Renoise support needs miniz and pugixml and is controlled by the CMake option `IVF_WITH_RENOISE` (on by default). Without it, loading an `.xrns` file fails with an explanatory error, and `RenoiseScoreReader::available()` returns false.
+Renoise support needs miniz and pugixml and is controlled by the CMake option `IVF2_WITH_RENOISE` (on by default). Without it, loading an `.xrns` file fails with an explanatory error, and `RenoiseScoreReader::available()` returns false.
 
 ## The Camera Path
 

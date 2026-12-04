@@ -117,7 +117,7 @@ cmake --build build --parallel
 | `IVF2_BUILD_TESTS` | ON (top level) | Build the CTest unit tests |
 | `IVF2_VISUAL_TESTS` | OFF | Visual regression tests: render the examples and compare with reference images (`ctest -L visual`) |
 | `IVF2_BUILD_MUSIC` | ON | Build `ivfmusic` (music-driven scenes) |
-| `IVF_WITH_RENOISE` | ON | Renoise song (.xrns) support in ivfmusic (miniz, pugixml) |
+| `IVF2_WITH_RENOISE` | ON | Renoise song (.xrns) support in ivfmusic (miniz, pugixml) |
 | `IVF2_WITH_ASSIMP` | ON | Model loading (`ivf::ModelLoader`) with assimp |
 | `IVF2_WITH_FREETYPE` | ON | Text rendering (`ivf::TextNode`) with FreeType |
 | `IVF2_WITH_AUDIO` | ON | Audio playback/analysis (`ivf::AudioManager`) with miniaudio; required by ivfmusic |
@@ -153,7 +153,7 @@ into one tree and add a `<Config>` level: `build/vs/bin/Debug/`, `build/vs/bin/R
   - `ivfmath` - spline and keyframe math
   - `ivfmusic` - music-driven scenes
   - `generator` - procedural geometry
-  - Debug builds carry a `d` suffix (`ivfd.lib`)
+  - Library files are named `ivf2_<target>` (`ivf2_ivf.lib`, `libivf2_ivfui.a`); debug builds add a `d` (`ivf2_ivfd.lib`)
 
 # Using ivf2 in your own projects
 
@@ -268,8 +268,8 @@ copied next to the executable.
 
 ## Library naming (Debug vs Release)
 
-- Debug builds automatically append 'd' to library names: `ivfd.lib`, `generatord.lib`, etc.
-- Release builds use the base names: `ivf.lib`, `generator.lib`, etc.
+- Library files carry an `ivf2_` prefix: `ivf2_ivf.lib`, `ivf2_generator.lib`, etc. (targets stay `ivf2::ivf`, `ivf2::generator`)
+- Debug builds append 'd': `ivf2_ivfd.lib`, `ivf2_generatord.lib`, etc.
 - The unified `ivf2::ivf2` target handles this automatically - no need to specify different libraries for different configurations.
 
 # License

@@ -102,6 +102,11 @@ renamed functions keep a `[[deprecated]]` alias for at least one release.
 
 ### Changed
 
+- Library files carry an `ivf2_` prefix (`ivf2_ivf.lib`, `libivf2_generator.a`, debug
+  `ivf2_ivfd.lib`), so they cannot clash with other packages' libraries in a shared directory
+  such as vcpkg's. CMake targets are unchanged (`ivf2::ivf`, `ivf2::generator`, ...).
+- The CMake option `IVF_WITH_RENOISE` is now `IVF2_WITH_RENOISE`, like the other options; the
+  old name still works with a deprecation message.
 - glad (the OpenGL loader) comes from vcpkg instead of being bundled: the port `glad` with the
   OpenGL 4.6 compatibility API (`glad::glad`, linked publicly by `ivf`; `find_package(ivf2)`
   finds it). The `ivf2::glad` target and the bundled `include/glad/`, `include/KHR/` and

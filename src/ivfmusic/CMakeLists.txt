@@ -7,7 +7,7 @@ ivf2_add_library(ivfmusic PCH pch.h SOURCES ${_sources} ${_headers})
 
 target_link_libraries(ivfmusic PUBLIC ivfui PRIVATE nlohmann_json::nlohmann_json)
 
-if(IVF_WITH_RENOISE)
-    target_compile_definitions(ivfmusic PRIVATE IVF_WITH_RENOISE)
+if(IVF2_WITH_RENOISE)
+    target_compile_definitions(ivfmusic PRIVATE IVF2_WITH_RENOISE)
     target_link_libraries(ivfmusic PRIVATE miniz::miniz pugixml::pugixml)
 endif()

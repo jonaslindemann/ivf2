@@ -73,7 +73,7 @@ Latest release: **2.0.0-alpha.3** (26 November 2026): phases 2 and 3.1 (see `CHA
 - Install + export: `find_package(ivf2)`, `ivf2ConfigVersion.cmake`, headers under
   `include/ivf2/`, runtime data under `share/ivf2/`, helper `ivf2_copy_runtime_files()`.
   Works as a subproject (`FetchContent`) with examples/tests off by default.
-- Options: `IVF2_BUILD_EXAMPLES`, `IVF2_BUILD_TESTS`, `IVF2_BUILD_MUSIC`, `IVF_WITH_RENOISE`,
+- Options: `IVF2_BUILD_EXAMPLES`, `IVF2_BUILD_TESTS`, `IVF2_BUILD_MUSIC`, `IVF2_WITH_RENOISE`,
   `IVF2_INSTALL`, `IVF2_USE_PCH`, `IVF2_WARNINGS`.
 - `tests/` with a dependency-free harness and CTest tests for `generator` and `ivfmath`.
 - stb implementation moved from `ivfui` to `ivf`, later made private behind `ivf/image_io.h`.

@@ -84,7 +84,7 @@ struct ScoreSection {
 class Score {
 public:
     /**
-     * @brief Load a score file. Supported: Renoise (.xrns), when built with IVF_WITH_RENOISE.
+     * @brief Load a score file. Supported: Renoise (.xrns), when built with IVF2_WITH_RENOISE.
      * @param path File path.
      * @param error Receives a description when loading fails.
      * @return true on success.

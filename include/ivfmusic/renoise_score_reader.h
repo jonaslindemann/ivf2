@@ -20,7 +20,7 @@ namespace ivfmusic {
  * end notes, delay columns shift them within a line, and tracks muted in a
  * sequence slot are skipped. Tempo changes during the song are not supported.
  *
- * Requires ivf2 built with IVF_WITH_RENOISE (miniz and pugixml); otherwise
+ * Requires ivf2 built with IVF2_WITH_RENOISE (miniz and pugixml); otherwise
  * read() fails with an explanatory error.
  */
 class RenoiseScoreReader {

@@ -96,7 +96,7 @@ vcpkg will download and compile all required dependencies on the first run. This
 | `IVF2_BUILD_TESTS` | ON (top level) | Build the CTest unit tests |
 | `IVF2_VISUAL_TESTS` | OFF | Visual regression tests: render the examples and compare with reference images (`ctest -L visual`) |
 | `IVF2_BUILD_MUSIC` | ON | Build `ivfmusic` |
-| `IVF_WITH_RENOISE` | ON | Renoise (.xrns) support in ivfmusic |
+| `IVF2_WITH_RENOISE` | ON | Renoise (.xrns) support in ivfmusic |
 | `IVF2_WITH_ASSIMP` | ON | Model loading (`ivf::ModelLoader`) with assimp |
 | `IVF2_WITH_FREETYPE` | ON | Text rendering (`ivf::TextNode`) with FreeType |
 | `IVF2_WITH_AUDIO` | ON | Audio playback/analysis (`ivf::AudioManager`) with miniaudio; required by ivfmusic |
@@ -127,7 +127,7 @@ preset turns all of them off.
 
 Multi-config generators (Visual Studio, Xcode, Ninja Multi-Config) build several configurations into one tree and add a `<Config>` level, e.g. `build/vs/bin/Debug/` and `build/vs/bin/Release/`.
 
-Debug library names carry a `d` suffix (e.g. `ivfd.lib` vs `ivf.lib`).
+Library files are named after their target with an `ivf2_` prefix (`ivf2_ivf.lib`, `libivf2_generator.a`), so they cannot clash with other packages in a shared library directory; debug builds add a `d` (`ivf2_ivfd.lib`). Link the CMake targets (`ivf2::ivf2`, `ivf2::ivf`, ...), not the file names.
 
 Shaders and fonts from `data/shaders/` and `data/fonts/`, and the example assets from `examples/assets/`, are copied next to the examples by CMake so they work out of the box.
 

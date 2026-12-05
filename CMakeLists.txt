@@ -16,7 +16,8 @@ option(IVF2_VISUAL_TESTS "Visual regression tests: render examples and compare w
 option(IVF2_BUILD_MUSIC "Build the ivfmusic library (music-driven scenes)" ON)
 option(IVF2_BUILD_VIS "Build the ivfvis library (scientific visualisation)" ON)
 option(IVF2_BUILD_PHYSICS "Build the ivfphysics library (rigid body physics with ReactPhysics3D)" ON)
-option(IVF2_BUILD_GENERATOR "Build the bundled generator library (LGPL-2.1-or-later) and ivfgenerator, its scene node wrapper" OFF)
+option(IVF2_WITH_GENERATOR "Build ivfgenerator: meshes of the generator library (LGPL-2.1-or-later, https://github.com/jonaslindemann/generator) as scene nodes" OFF)
+option(IVF2_FETCH_GENERATOR "With IVF2_WITH_GENERATOR: download and build the generator library if find_package(generator) finds none" OFF)
 option(IVF2_WITH_VTK_XML "Read VTK XML files (.vtu, .vti) in ivfvis (requires miniz and pugixml)" ON)
 # IVF_WITH_RENOISE is the old name of IVF2_WITH_RENOISE (before 2.0.0-beta.1).
 if(DEFINED IVF_WITH_RENOISE AND NOT DEFINED IVF2_WITH_RENOISE)
@@ -206,6 +207,25 @@ endforeach()
 set(IVF2_GENERATED_INCLUDE_DIR "${PROJECT_BINARY_DIR}/include")
 configure_file(cmake/config.h.in "${IVF2_GENERATED_INCLUDE_DIR}/ivf/config.h" @ONLY)
 
+# The generator library is not part of ivf2: an installed package, or with IVF2_FETCH_GENERATOR
+# a release of https://github.com/jonaslindemann/generator built and installed along with ivf2.
+if(IVF2_WITH_GENERATOR)
+    find_package(generator 1.0 CONFIG QUIET)
+    if(NOT generator_FOUND)
+        if(IVF2_FETCH_GENERATOR)
+            include(FetchContent)
+            FetchContent_Declare(generator
+                URL https://github.com/jonaslindemann/generator/archive/refs/tags/v1.0.0.tar.gz
+                URL_HASH SHA256=b73816041eb96a658d7968cd74c7b506a36366b1724982a76211cd4df3e1311e)
+            FetchContent_MakeAvailable(generator)
+        else()
+            message(FATAL_ERROR "IVF2_WITH_GENERATOR needs the generator library "
+                "(https://github.com/jonaslindemann/generator): install it and add its prefix to "
+                "CMAKE_PREFIX_PATH, or set IVF2_FETCH_GENERATOR=ON to download it.")
+        endif()
+    endif()
+endif()
+
 if((IVF2_BUILD_MUSIC AND IVF2_WITH_RENOISE) OR (IVF2_BUILD_VIS AND IVF2_WITH_VTK_XML))
     find_package(miniz CONFIG REQUIRED)
     find_package(pugixml CONFIG REQUIRED)
@@ -254,7 +274,7 @@ if(_ivf2_top_level)
     message(STATUS "  ivfmusic ............ ${IVF2_BUILD_MUSIC} (Renoise: ${IVF2_WITH_RENOISE})")
     message(STATUS "  ivfvis .............. ${IVF2_BUILD_VIS} (VTK XML: ${IVF2_WITH_VTK_XML})")
     message(STATUS "  ivfphysics .......... ${IVF2_BUILD_PHYSICS}")
-    message(STATUS "  ivfgenerator ........ ${IVF2_BUILD_GENERATOR} (LGPL generator library)")
+    message(STATUS "  ivfgenerator ........ ${IVF2_WITH_GENERATOR} (generator library, LGPL)")
     message(STATUS "  assimp (models) ..... ${IVF2_WITH_ASSIMP}")
     message(STATUS "  FreeType (text) ..... ${IVF2_WITH_FREETYPE}")
     message(STATUS "  miniaudio (audio) ... ${IVF2_WITH_AUDIO}")

@@ -200,7 +200,8 @@ jobs:
           fi
           cmake --preset ${{ matrix.configure-preset }} -DIVF2_WARNINGS_AS_ERRORS=ON \
             -DIVF2_VISUAL_TESTS=${{ matrix.visual-tests && 'ON' || 'OFF' }} \
-            -DIVF2_BUILD_GENERATOR=${{ matrix.generator && 'ON' || 'OFF' }} $launcher
+            -DIVF2_WITH_GENERATOR=${{ matrix.generator && 'ON' || 'OFF' }} \
+            -DIVF2_FETCH_GENERATOR=${{ matrix.generator && 'ON' || 'OFF' }} $launcher
 
       # 6. Save the dependency cache right away, so it survives even if the
       #    build or tests below fail.

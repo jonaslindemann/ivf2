@@ -126,7 +126,8 @@ cmake --build build --parallel
 | `IVF2_BUILD_VIS` | ON | Build `ivfvis` (scientific visualisation) |
 | `IVF2_WITH_VTK_XML` | ON | VTK XML file reading (.vtu, .vtp, .vti) in ivfvis (miniz, pugixml) |
 | `IVF2_BUILD_PHYSICS` | ON | Build `ivfphysics` (rigid body physics, ReactPhysics3D) |
-| `IVF2_BUILD_GENERATOR` | OFF | Build the bundled generator library (LGPL-2.1-or-later) and `ivfgenerator`, which shows its meshes as nodes |
+| `IVF2_WITH_GENERATOR` | OFF | Build `ivfgenerator`, which shows meshes of the [generator](https://github.com/jonaslindemann/generator) library (LGPL-2.1-or-later) as nodes |
+| `IVF2_FETCH_GENERATOR` | OFF | With `IVF2_WITH_GENERATOR`: download and build generator if no installed package is found |
 | `IVF2_INSTALL` | ON (top level) | Install rules and CMake package config |
 | `IVF2_USE_PCH` | ON | Precompiled headers |
 | `IVF2_WARNINGS` | ON (top level) | Warnings for ivf2's own code: `/W4` (MSVC), `-Wall -Wextra -Wpedantic` |
@@ -153,7 +154,7 @@ into one tree and add a `<Config>` level: `build/vs/bin/Debug/`, `build/vs/bin/R
   - `ivfui` - windows, input, cameras, ImGui
   - `ivfmath` - spline and keyframe math
   - `ivfmusic` - music-driven scenes
-  - `ivfgenerator`, `generator` - the optional generator library (`IVF2_BUILD_GENERATOR`, LGPL)
+  - `ivfgenerator` - meshes of the optional generator library (`IVF2_WITH_GENERATOR`, LGPL)
   - Library files are named `ivf2_<target>` (`ivf2_ivf.lib`, `libivf2_ivfui.a`); debug builds add a `d` (`ivf2_ivfd.lib`)
 
 # Using ivf2 in your own projects
@@ -276,10 +277,10 @@ copied next to the executable.
 # License
 
 ivf2 is licensed under the MIT licence ([LICENSE](LICENSE)), and its fonts under the OFL and
-Apache 2.0 licences. The source tree also contains the procedural geometry library *generator*
-(`include/generator/`, `src/generator/`), which is **LGPL-2.1-or-later**; it is only built with
-`IVF2_BUILD_GENERATOR=ON` (default off). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
-for all licences and for what the LGPL asks of programs that use it.
+Apache 2.0 licences. The optional `ivfgenerator` library uses the procedural geometry library
+[generator](https://github.com/jonaslindemann/generator), which is not part of ivf2 and is
+**LGPL-2.1-or-later**. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for all licences and
+for what the LGPL asks of programs that use generator.
 
 # Contributing
 

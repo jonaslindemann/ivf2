@@ -15,15 +15,20 @@ renamed functions keep a `[[deprecated]]` alias for at least one release.
   `icoSphere`, `lathe` and `parametric`. They return `ivf::MeshData` (now in `ivf/mesh_data.h`)
   for `MeshNode::createFromMeshData()`, need no OpenGL context, and are written for ivf2 (MIT).
   ivf2's primitives use them instead of the generator library.
-- `ivfgenerator` (CMake option `IVF2_BUILD_GENERATOR`, default OFF, target
-  `ivf2::ivfgenerator`, package component `Generator`): the bundled generator library is now
-  optional. `ivfgenerator::GeneratorMesh::create(generator::TorusKnotMesh(...))` shows any
-  generator mesh as a node; `ivfgenerator::toMeshData()` converts one (Z-up to Y-up). generator
-  is LGPL-2.1-or-later, so default builds contain no LGPL code any more.
+- `ivfgenerator` (CMake option `IVF2_WITH_GENERATOR`, default OFF, target
+  `ivf2::ivfgenerator`, package component `Generator`):
+  `ivfgenerator::GeneratorMesh::create(generator::TorusKnotMesh(...))` shows any generator mesh
+  as a node; `ivfgenerator::toMeshData()` converts one (Z-up to Y-up).
+- The generator library is no longer part of ivf2. ivf2's modified copy, with its history, is
+  now a fork, <https://github.com/jonaslindemann/generator> (release v1.0.0, with a CMake
+  package), which `ivfgenerator` finds with `find_package(generator)`; `IVF2_FETCH_GENERATOR=ON`
+  downloads and builds it instead. ivf2 itself is now MIT (fonts OFL and Apache), and the
+  package licence is `MIT AND OFL-1.1 AND Apache-2.0`.
 - Licences stated in full: `THIRD_PARTY_NOTICES.md` and `LICENSES/` (MIT, LGPL-2.1-or-later,
   OFL-1.1, Apache-2.0). ivf2 is MIT, but the bundled procedural geometry library *generator* is
   LGPL-2.1-or-later (and linked statically) and the installed fonts are OFL/Apache: the
-  package's licence is now `MIT AND LGPL-2.1-or-later AND OFL-1.1 AND Apache-2.0` (`vcpkg.json`).
+  package's licence was `MIT AND LGPL-2.1-or-later AND OFL-1.1 AND Apache-2.0` (`vcpkg.json`)
+  until generator moved out (see above).
   Files of generator changed for ivf2 say so in their header. Installs add the notices and
   licence texts to `share/doc/ivf2/`.
 - A startup screen in every `GLFWSceneWindow`: while `onSetup()` runs, the window shows a spinner
@@ -114,8 +119,8 @@ renamed functions keep a `[[deprecated]]` alias for at least one release.
 
 - **Breaking:** ivf no longer uses or links the generator library. `MeshNode::createFromGenerator()`
   and `debugFromGenerator()` are gone (use `createFromMeshData()`, or `ivfgenerator` for generator
-  meshes), `ivf2::ivf2` no longer links `ivf2::generator`, and public ivf headers no longer
-  include `<generator/...>`. `PointPath`, an unused wrapper of `generator::ParametricPath`, is
+  meshes), `ivf2::ivf2` no longer links generator (there is no `ivf2::generator` target any
+  more), and public ivf headers no longer include `<generator/...>`. `PointPath`, an unused wrapper of `generator::ParametricPath`, is
   removed. `SolidPolyLine` takes `glm::dvec3` (formerly the identical `gml::dvec3`).
 - Primitives keep their shape, size and placement (including partial sweeps), but their meshes
   are new: triangles are counter-clockwise around outward normals (generator's were clockwise

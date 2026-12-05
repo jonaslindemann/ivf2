@@ -105,7 +105,8 @@ vcpkg will download and compile all required dependencies on the first run. This
 | `IVF2_BUILD_VIS` | ON | Build `ivfvis` (scientific visualisation) |
 | `IVF2_WITH_VTK_XML` | ON | VTK XML file reading (.vtu, .vtp, .vti) in ivfvis (miniz, pugixml) |
 | `IVF2_BUILD_PHYSICS` | ON | Build `ivfphysics` (rigid body physics, ReactPhysics3D) |
-| `IVF2_BUILD_GENERATOR` | OFF | Build the bundled generator library (LGPL-2.1-or-later) and `ivfgenerator`; see [Procedural Geometry](../core/procedural_geometry.md) |
+| `IVF2_WITH_GENERATOR` | OFF | Build `ivfgenerator` for the generator library (LGPL-2.1-or-later); see [Procedural Geometry](../core/procedural_geometry.md) |
+| `IVF2_FETCH_GENERATOR` | OFF | With `IVF2_WITH_GENERATOR`: download and build generator if no installed package is found |
 | `IVF2_INSTALL` | ON (top level) | Install rules and CMake package |
 | `IVF2_USE_PCH` | ON | Precompiled headers |
 | `IVF2_WARNINGS` | ON (top level) | Warnings for ivf2's own code: `/W4` (MSVC), `-Wall -Wextra -Wpedantic` |
@@ -165,8 +166,8 @@ ivf2_copy_runtime_files(my_app)
 On Windows, `ivf2_windows_gui_executable(my_app)` links release builds (Release and MinSizeRel, or the configurations given with `CONFIGS`) as GUI programs, so starting them opens no console window; `main()` stays the entry point. Debug builds keep the console for the log, and `IVF2_LOG_FILE=path` writes the log to a file. On other platforms the function does nothing.
 
 !!! note "Licences"
-    ivf2 is MIT licensed (fonts: OFL and Apache 2.0). The optional generator library
-    (`IVF2_BUILD_GENERATOR`, off by default) is LGPL-2.1-or-later and is linked statically: if
+    ivf2 is MIT licensed (fonts: OFL and Apache 2.0). The generator library used by the
+    optional `ivfgenerator` (`IVF2_WITH_GENERATOR`, off by default) is LGPL-2.1-or-later: if
     you distribute a program that uses it, read
     [THIRD_PARTY_NOTICES.md](https://github.com/jonaslindemann/ivf2/blob/main/THIRD_PARTY_NOTICES.md)
     for what the LGPL asks of you. Installs put the notices and licence texts in

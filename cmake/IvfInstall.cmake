@@ -22,8 +22,8 @@ install(TARGETS ${_ivf2_targets}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     INCLUDES DESTINATION ${IVF2_INSTALL_INCLUDEDIR})
 
-# Public headers, including the bundled generator when built, below include/ivf2/.
-foreach(_dir ivf ivfui ivfmath ivfmusic ivfvis ivfphysics ivfgenerator generator)
+# Public headers below include/ivf2/.
+foreach(_dir ivf ivfui ivfmath ivfmusic ivfvis ivfphysics ivfgenerator)
     if(_dir STREQUAL "ivfmusic" AND NOT IVF2_BUILD_MUSIC)
         continue()
     endif()
@@ -33,7 +33,7 @@ foreach(_dir ivf ivfui ivfmath ivfmusic ivfvis ivfphysics ivfgenerator generator
     if(_dir STREQUAL "ivfphysics" AND NOT IVF2_BUILD_PHYSICS)
         continue()
     endif()
-    if(_dir MATCHES "generator$" AND NOT IVF2_BUILD_GENERATOR)
+    if(_dir STREQUAL "ivfgenerator" AND NOT IVF2_WITH_GENERATOR)
         continue()
     endif()
     install(DIRECTORY "${PROJECT_SOURCE_DIR}/include/${_dir}"
@@ -76,7 +76,7 @@ install(FILES
     "${PROJECT_SOURCE_DIR}/cmake/ivfmusic.cmake"
     DESTINATION ${IVF2_INSTALL_CMAKEDIR})
 
-# Licences: ivf2 is MIT; the optional bundled generator library is LGPL-2.1-or-later, fonts OFL/Apache
+# Licences: ivf2 is MIT, fonts OFL/Apache
 # (THIRD_PARTY_NOTICES.md)
 install(FILES "${PROJECT_SOURCE_DIR}/LICENSE" "${PROJECT_SOURCE_DIR}/THIRD_PARTY_NOTICES.md"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/doc/ivf2")

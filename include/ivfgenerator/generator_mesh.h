@@ -13,9 +13,11 @@
  * @file generator_mesh.h
  * @brief Use meshes of the bundled generator library as ivf2 scene nodes.
  *
- * ivfgenerator is optional (CMake option IVF2_BUILD_GENERATOR, target ivf2::ivfgenerator). It
- * links the generator library by Markus Ilmola, which is licensed under the LGPL-2.1-or-later:
- * see THIRD_PARTY_NOTICES.md for what that means for programs you distribute. ivf2's own
+ * ivfgenerator is optional (CMake option IVF2_WITH_GENERATOR, target ivf2::ivfgenerator). It
+ * links the generator library by Markus Ilmola (https://github.com/jonaslindemann/generator, a
+ * fork of https://github.com/ilmola/generator), which is not part of ivf2 and is licensed under
+ * the LGPL-2.1-or-later: see THIRD_PARTY_NOTICES.md for what that means for programs you
+ * distribute. ivf2's own
  * primitives do not need it (they use ivf/geometry_builders.h).
  */
 namespace ivfgenerator {

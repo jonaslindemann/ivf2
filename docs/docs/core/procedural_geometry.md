@@ -86,9 +86,9 @@ To sweep a profile along a path, with control over caps, twist and scaling along
 
 ## The generator library (optional)
 
-Earlier versions of ivf2 built their primitives with the *generator* library by Markus Ilmola. It has about 80 building blocks: knots, springs, the teapot, and modifiers that repeat, mirror, subdivide and merge meshes. ivf2 still includes it as an option. Its licence is the LGPL-2.1-or-later, so it is off by default: see [THIRD_PARTY_NOTICES.md](https://github.com/jonaslindemann/ivf2/blob/main/THIRD_PARTY_NOTICES.md) for what the LGPL asks of programs you distribute.
+Earlier versions of ivf2 built their primitives with the *generator* library by Markus Ilmola. It has about 80 building blocks: knots, springs, the teapot, and modifiers that repeat, mirror, subdivide and merge meshes. It is no longer part of ivf2, but the optional `ivfgenerator` library still uses it, from [jonaslindemann/generator](https://github.com/jonaslindemann/generator) (a fork with the changes ivf2 needs). Its licence is the LGPL-2.1-or-later: see [THIRD_PARTY_NOTICES.md](https://github.com/jonaslindemann/ivf2/blob/main/THIRD_PARTY_NOTICES.md) for what the LGPL asks of programs you distribute.
 
-Build ivf2 with `-DIVF2_BUILD_GENERATOR=ON` and link `ivf2::ivfgenerator`. `ivfgenerator::GeneratorMesh` is a scene node made from any generator mesh:
+Build ivf2 with `-DIVF2_WITH_GENERATOR=ON` and link `ivf2::ivfgenerator`. CMake looks for an installed generator package (add its prefix to `CMAKE_PREFIX_PATH`); with `-DIVF2_FETCH_GENERATOR=ON` it downloads and builds generator if none is found, and installs it along with ivf2. `ivfgenerator::GeneratorMesh` is a scene node made from any generator mesh:
 
 ```cpp
 #include <generator/generator.hpp>
@@ -99,7 +99,7 @@ knot->setMaterial(material);
 add(knot);
 ```
 
-`ivfgenerator::toMeshData(mesh)` converts a generator mesh to `MeshData` instead, for example to change it first. Both convert generator's Z-up axes to ivf2's Y-up and keep the triangles counter-clockwise. The headers in `include/generator/` document the parameters of every building block.
+`ivfgenerator::toMeshData(mesh)` converts a generator mesh to `MeshData` instead, for example to change it first. Both convert generator's Z-up axes to ivf2's Y-up and keep the triangles counter-clockwise. The headers of the generator library (`include/generator/` in its repository) document the parameters of every building block.
 
 ## When to use what
 

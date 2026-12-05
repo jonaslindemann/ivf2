@@ -8,7 +8,7 @@
 #include <cmath>
 #include <numbers>
 
-// The optional generator library (IVF2_BUILD_GENERATOR): the converted meshes are in ivf2's axes,
+// The optional generator library (IVF2_WITH_GENERATOR): the converted meshes are in ivf2's axes,
 // wound counter-clockwise, and match the shapes of ivf2's own builders.
 
 namespace geo = ivf::geometry;

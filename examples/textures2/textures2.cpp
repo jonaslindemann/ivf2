@@ -380,6 +380,8 @@ public:
                     m_blendMode1 = m_blendMode2 = m_blendMode3 = 5;
                     changed = true;
                     break;
+                default:
+                    break;
             }
             
             if (changed) {

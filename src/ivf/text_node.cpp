@@ -19,18 +19,18 @@ TextNode::TextNode()
       m_scale(1.0), m_textAlignX(TextAlignX::LEFT), m_textAlignY(TextAlignY::BOTTOM), m_textWidth(-1.0),
       m_textHeight(-1.0), m_VAO(0), m_vertexVBO(0), m_texVBO(0)
 {
-    m_textRenderingId = ShaderManager::instance()->currentProgram()->uniformLoc("textRendering");
-    m_useFixedTextColorId = ShaderManager::instance()->currentProgram()->uniformLoc("useFixedTextColor");
-    m_textColorId = ShaderManager::instance()->currentProgram()->uniformLoc("textColor");
-    m_useTextureId = ShaderManager::instance()->currentProgram()->uniformLoc("useTexture");
+    m_textRenderingId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("textRendering");
+    m_useFixedTextColorId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("useFixedTextColor");
+    m_textColorId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("textColor");
+    m_useTextureId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("useTexture");
 
     this->setUseMaterial(true);
     this->setUseTexture(false);
 
-    m_vertexAttrId = ShaderManager::instance()->currentProgram()->attribId("aPos");
-    m_texAttrId = ShaderManager::instance()->currentProgram()->attribId("aTex");
-    m_normalAttrId = ShaderManager::instance()->currentProgram()->attribId("aNormal");
-    m_colorAttrId = ShaderManager::instance()->currentProgram()->attribId("aColor");
+    m_vertexAttrId = RenderContext::currentOrFallback()->shaders()->currentProgram()->attribId("aPos");
+    m_texAttrId = RenderContext::currentOrFallback()->shaders()->currentProgram()->attribId("aTex");
+    m_normalAttrId = RenderContext::currentOrFallback()->shaders()->currentProgram()->attribId("aNormal");
+    m_colorAttrId = RenderContext::currentOrFallback()->shaders()->currentProgram()->attribId("aColor");
 
     this->updateCharMap();
     this->prepareBuffers();
@@ -161,7 +161,7 @@ void ivf::TextNode::updateCharMap()
     m_textHeight = 0.0;
 
 #if IVF2_HAS_FREETYPE
-    auto *fonts = FontManager::instance();
+    auto *fonts = RenderContext::currentOrFallback()->fonts();
     if (fonts->currentFace() == nullptr)
     {
         logWarning("No font loaded - call FontManager::loadFace() before creating text", "TextNode");
@@ -237,10 +237,10 @@ void ivf::TextNode::prepareBuffers()
 void ivf::TextNode::doDraw()
 {
 
-    ShaderManager::instance()->currentProgram()->uniformBool(m_textRenderingId, m_textRendering);
-    ShaderManager::instance()->currentProgram()->uniformBool(m_useFixedTextColorId, m_useFixedTextColor);
-    ShaderManager::instance()->currentProgram()->uniformVec3(m_textColorId, m_textColor);
-    ShaderManager::instance()->currentProgram()->uniformBool(m_useTextureId, true);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool(m_textRenderingId, m_textRendering);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool(m_useFixedTextColorId, m_useFixedTextColor);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformVec3(m_textColorId, m_textColor);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool(m_useTextureId, true);
 
     GL_ERR(glActiveTexture(GL_TEXTURE0));
 
@@ -313,8 +313,8 @@ void ivf::TextNode::doDraw()
         GL_ERR(glBindVertexArray(0));
     }
 
-    ShaderManager::instance()->currentProgram()->uniformBool(m_textRenderingId, false);
-    ShaderManager::instance()->currentProgram()->uniformBool(m_useTextureId, false);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool(m_textRenderingId, false);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool(m_useTextureId, false);
     glDisable(GL_BLEND);
 }
 

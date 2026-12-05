@@ -4,23 +4,6 @@
 using namespace ivf;
 using namespace std;
 
-// The manager lives in the current RenderContext (see ivf/render_context.h).
-MeshManager *MeshManager::instance()
-{
-    return RenderContext::currentOrFallback()->meshes();
-}
-
-MeshManager *MeshManager::create()
-{
-    return instance();
-}
-
-void MeshManager::drop()
-{
-    // Managers are released together with their RenderContext.
-}
-
-
 MeshManager::MeshManager()
 {}
 
@@ -55,7 +38,7 @@ void ivf::MeshManager::popState()
 
 void ivf::mmDefaultMeshUsage(GLenum usage)
 {
-    MeshManager::instance()->setDefaultMeshUsage(usage);
+    RenderContext::currentOrFallback()->meshes()->setDefaultMeshUsage(usage);
 }
 
 GLenum ivf::mmDefaultMeshUsage()
@@ -64,15 +47,15 @@ GLenum ivf::mmDefaultMeshUsage()
     // without a current context use the default instead of the fallback context.
     if (RenderContext::current() == nullptr)
         return GL_STATIC_DRAW;
-    return MeshManager::instance()->defaultMeshUsage();
+    return RenderContext::currentOrFallback()->meshes()->defaultMeshUsage();
 }
 
 void ivf::mmPushState()
 {
-    MeshManager::instance()->pushState();
+    RenderContext::currentOrFallback()->meshes()->pushState();
 }
 
 void ivf::mmPopState()
 {
-    MeshManager::instance()->popState();
+    RenderContext::currentOrFallback()->meshes()->popState();
 }

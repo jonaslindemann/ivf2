@@ -80,7 +80,6 @@ public:
      * @return float Current time in seconds.
      */
     float currentTime() const;
-    [[deprecated("Use currentTime() instead")]] float getCurrentTime() const { return currentTime(); }
 
 private:
     bool m_playing; ///< Whether the animation is currently playing.

@@ -36,16 +36,16 @@ void onUpdate() override
 ## Pause and Resume
 
 ```cpp
-void onKey(int key, int, int action, int) override
+void onKey(ivf::Key key, int, ivf::InputAction action, ivf::Modifiers) override
 {
-    if (action != GLFW_PRESS) return;
+    if (action != ivf::InputAction::Press) return;
     auto *tc = ivf::TimeController::instance();
 
-    if (key == GLFW_KEY_SPACE)
+    if (key == ivf::Key::Space)
         tc->togglePause();          // flip pause state
-    else if (key == GLFW_KEY_P)
+    else if (key == ivf::Key::P)
         tc->pause();
-    else if (key == GLFW_KEY_R)
+    else if (key == ivf::Key::R)
         tc->resume();
 }
 ```
@@ -69,9 +69,9 @@ Scale and pause are independent. A paused controller at scale `2.0` resumes at d
 
 ```cpp
 // Increase/decrease with keyboard
-if (key == GLFW_KEY_EQUAL)
+if (key == ivf::Key::Equal)
     tc->setScale(std::min(4.0f, tc->scale() + 0.1f));
-else if (key == GLFW_KEY_MINUS)
+else if (key == ivf::Key::Minus)
     tc->setScale(std::max(0.0f, tc->scale() - 0.1f));
 ```
 

@@ -109,23 +109,6 @@ public:
      */
     void setModelMatrix(const glm::mat4 &m);
 
-    /**
-     * @brief The TransformManager of the current RenderContext (RenderContext::current()->transforms()).
-     * @return TransformManager* Pointer to the manager.
-     */
-    static TransformManager *instance();
-
-    /**
-     * @brief Same as instance(); kept for compatibility.
-     * @return TransformManager* Pointer to the manager.
-     */
-    static TransformManager *create();
-
-    /**
-     * @brief Deprecated no-op: managers are owned and released by their RenderContext.
-     */
-    static void drop();
-
     // Generic functions
 
     /**

@@ -27,9 +27,7 @@ public:
     void setInterpolationType(InterpolationType type);
 
     float duration() const;
-    [[deprecated("Use duration() instead")]] float getDuration() const { return duration(); }
     const std::string &name() const;
-    [[deprecated("Use name() instead")]] const std::string &getName() const { return name(); }
 
     // Modified to support default tension for new keyframes
     void setSplineTension(float tension);
@@ -39,7 +37,6 @@ public:
 
     // New method to get tension of specific keyframe
     float keyframeTension(size_t index) const;
-    [[deprecated("Use keyframeTension() instead")]] float getKeyframeTension(size_t index) const { return keyframeTension(index); }
 
 private:
     float applyEasing(float t) const;

@@ -1,4 +1,5 @@
 #include <ivf/texture.h>
+#include <ivf/render_context.h>
 #include <ivf/gl_debug.h>
 
 #include <ivf/image_io.h>
@@ -52,8 +53,8 @@ void Texture::bind()
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, m_magFilter);
     if (m_useLocalBlendMode)
     {
-        TextureManager::instance()->setTextureBlendMode(m_blendMode);
-        TextureManager::instance()->setBlendFactor(m_blendFactor);
+        RenderContext::currentOrFallback()->textures()->setTextureBlendMode(m_blendMode);
+        RenderContext::currentOrFallback()->textures()->setBlendFactor(m_blendFactor);
     }
     GL_ERR_END("Texture::bind()");
 }
@@ -161,7 +162,7 @@ void Texture::setImage(int width, int height, int channels, const unsigned char 
 void Texture::unbind()
 {
     if (m_useLocalBlendMode)
-        TextureManager::instance()->restoreState();
+        RenderContext::currentOrFallback()->textures()->restoreState();
     GL_ERR(glBindTexture(GL_TEXTURE_2D, 0));
 }
 

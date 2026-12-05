@@ -173,7 +173,7 @@ public:
         }
     }
 
-    void onMouseDrag(double x, double y, double dx, double dy, int button) override
+    void onMouseDrag(double x, double y, double dx, double dy, ivf::MouseButton button) override
     {
         GLFWSceneWindow::onMouseDrag(x, y, dx, dy, button);
         if (m_guided && !ImGui::GetIO().WantCaptureMouse)

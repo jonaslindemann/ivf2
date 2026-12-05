@@ -106,22 +106,6 @@ IVF_TEST(scene_serializer_reports_missing_file)
     CapturedErrors log;
     auto scene = SceneSerializer::loadFile("does/not/exist.json");
     IVF_CHECK(!scene && scene.error().code == ErrorCode::FileNotFound);
-
-    // The deprecated wrapper keeps its old behaviour: nullptr on failure.
-#if defined(_MSC_VER)
-#pragma warning(push)
-#pragma warning(disable : 4996)
-#else
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-#endif
-    auto legacy = SceneSerializer::load("does/not/exist.json");
-#if defined(_MSC_VER)
-#pragma warning(pop)
-#else
-#pragma GCC diagnostic pop
-#endif
-    IVF_CHECK(legacy == nullptr);
 }
 
 IVF_TEST_MAIN()

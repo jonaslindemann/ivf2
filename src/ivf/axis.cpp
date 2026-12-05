@@ -1,4 +1,5 @@
 #include <ivf/axis.h>
+#include <ivf/render_context.h>
 
 #include <ivf/light_manager.h>
 
@@ -56,11 +57,11 @@ void ivf::Axis::doSetup()
 
 void Axis::doPreDraw()
 {
-    LightManager::instance()->saveState();
-    LightManager::instance()->disableLighting();
+    RenderContext::currentOrFallback()->lights()->saveState();
+    RenderContext::currentOrFallback()->lights()->disableLighting();
 }
 
 void Axis::doPostDraw()
 {
-    LightManager::instance()->restoreState();
+    RenderContext::currentOrFallback()->lights()->restoreState();
 }

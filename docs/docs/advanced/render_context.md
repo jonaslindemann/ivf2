@@ -35,8 +35,8 @@ int onSetup() override
 
 Managers are created on first use and released when the window closes, while its OpenGL context still exists.
 
-!!! note "Existing code keeps working"
-    The classic accessors `LightManager::instance()`, `ShaderManager::create()`, ... still work. They return the manager of the *current* render context. A window makes its context current before it calls `onSetup()`, `onUpdate()`, `onDraw()`, the UI callbacks and the input callbacks, so inside a window both forms return the same object. New code should prefer `renderContext()->...`.
+!!! note "No global managers"
+    The managers have no global accessors (the `LightManager::instance()` of earlier versions was removed in 2.0). Reach them through a render context: `renderContext()->lights()` in a window, or `RenderContext::current()` for the context that is current on this thread. A window makes its context current before it calls `onSetup()`, `onUpdate()`, `onDraw()`, the UI callbacks and the input callbacks.
 
 ## Several windows
 

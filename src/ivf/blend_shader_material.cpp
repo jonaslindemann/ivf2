@@ -1,4 +1,5 @@
 #include <ivf/blend_shader_material.h>
+#include <ivf/render_context.h>
 
 #include <ivf/logger.h>
 #include <ivf/shader_manager.h>
@@ -33,10 +34,10 @@ std::shared_ptr<BlendShaderMaterial> BlendShaderMaterial::createFromFiles(const 
                                                                           const std::string &name, BlendMode mode,
                                                                           bool watch)
 {
-    auto program = ShaderManager::instance()->compileProgramFromFiles(vertPath, fragPath, name, false);
+    auto program = RenderContext::currentOrFallback()->shaders()->compileProgramFromFiles(vertPath, fragPath, name, false);
     auto material = checkedMaterial(program, mode);
     if (material && watch)
-        ShaderWatcher::instance()->watch(*program, vertPath, fragPath);
+        RenderContext::currentOrFallback()->shaderWatcher()->watch(*program, vertPath, fragPath);
     return material;
 }
 
@@ -44,7 +45,7 @@ std::shared_ptr<BlendShaderMaterial> BlendShaderMaterial::createFromStrings(cons
                                                                             const std::string &fragSource,
                                                                             const std::string &name, BlendMode mode)
 {
-    auto program = ShaderManager::instance()->compileProgramFromStrings(vertSource, fragSource, name, false);
+    auto program = RenderContext::currentOrFallback()->shaders()->compileProgramFromStrings(vertSource, fragSource, name, false);
     return checkedMaterial(program, mode);
 }
 

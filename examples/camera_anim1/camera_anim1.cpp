@@ -93,21 +93,21 @@ public:
         m_camAnim->update(TimeController::instance()->delta());
     }
 
-    void onKey(int key, int /*scancode*/, int action, int /*mods*/) override
+    void onKey(ivf::Key key, int /*scancode*/, ivf::InputAction action, ivf::Modifiers /*mods*/) override
     {
-        if (action != GLFW_PRESS)
+        if (action != ivf::InputAction::Press)
             return;
-        if (key == GLFW_KEY_P) {
+        if (key == ivf::Key::P) {
             if (m_camAnim->isPlaying())
                 m_camAnim->stop();
             else
                 m_camAnim->play();
-        } else if (key == GLFW_KEY_S) {
+        } else if (key == ivf::Key::S) {
             m_camAnim->shake(0.4f, 0.5f);
-        } else if (key == GLFW_KEY_L) {
+        } else if (key == ivf::Key::L) {
             m_looping = !m_looping;
             m_camAnim->setMode(m_looping ? SplineAnimMode::Loop : SplineAnimMode::Once);
-        } else if (key == GLFW_KEY_F) {
+        } else if (key == ivf::Key::F) {
             m_autoLook = !m_autoLook;
             m_camAnim->setAutoLookForward(m_autoLook);
         }

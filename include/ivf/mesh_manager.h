@@ -6,7 +6,6 @@
 #include <stack>
 #include <memory>
 
-
 namespace ivf {
 
 /**
@@ -33,22 +32,6 @@ private:
     GLenum m_defaultMeshUsage{GL_STATIC_DRAW}; ///< Default OpenGL usage for mesh buffers.
 
 public:
-    /**
-     * @brief The MeshManager of the current RenderContext (RenderContext::current()->meshes()).
-     * @return MeshManager* Pointer to the manager.
-     */
-    static MeshManager *instance();
-
-    /**
-     * @brief Same as instance(); kept for compatibility.
-     * @return MeshManager* Pointer to the manager.
-     */
-    static MeshManager *create();
-
-    /**
-     * @brief Deprecated no-op: managers are owned and released by their RenderContext.
-     */
-    static void drop();
 
     /**
      * @brief Push the current mesh state onto the stack.

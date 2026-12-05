@@ -1,4 +1,5 @@
 #include <ivfui/glfw_scene_window.h>
+#include <ivf/render_context.h>
 #include <imgui.h>
 #include <ivf/logger.h>
 
@@ -373,12 +374,12 @@ void ivfui::GLFWSceneWindow::renderSelection(bool collectFresh)
 
 // EffectListProvider interface implementation
 
-int GLFWSceneWindow::getEffectCount() const
+int GLFWSceneWindow::effectCount() const
 {
     return static_cast<int>(m_effects.size());
 }
 
-std::shared_ptr<ivf::Effect> GLFWSceneWindow::getEffect(int index) const
+std::shared_ptr<ivf::Effect> GLFWSceneWindow::effect(int index) const
 {
     if (index < 0 || index >= static_cast<int>(m_effects.size()))
     {
@@ -489,16 +490,9 @@ bool GLFWSceneWindow::reorderEffect(int fromIndex, int toIndex)
     return true;
 }
 
-// Legacy effect interface methods (for backward compatibility)
-
-ivf::EffectPtr GLFWSceneWindow::effect(int index)
-{
-    return getEffect(index);
-}
-
 void ivfui::GLFWSceneWindow::enableHeadlight()
 {
-    auto lightMgr = ivf::LightManager::instance();
+    auto lightMgr = ivf::RenderContext::currentOrFallback()->lights();
 
     if (lightMgr->dirLightCount() == 0)
     {
@@ -1187,7 +1181,7 @@ void GLFWSceneWindow::doDraw()
 
         m_postProcessor->setTime(float(elapsedTime()));
         {
-            auto &xfm = *TransformManager::instance();
+            auto &xfm = *RenderContext::currentOrFallback()->transforms();
             m_postProcessor->setCameraMatrices(xfm.viewMatrix(), xfm.projectionMatrix());
         }
         m_postProcessor->setDepthTexture(m_frameBuffer->depthTexture());
@@ -1241,7 +1235,7 @@ void ivfui::GLFWSceneWindow::doDrawUi()
                           IM_COL32(100, 180, 255, 30));
     }
 
-    DebugDraw::instance()->drawUi();
+    RenderContext::currentOrFallback()->debugDraw()->drawUi();
 
     GLFWWindow::doDrawUi();
     this->doUpdateUi();
@@ -1272,7 +1266,7 @@ void ivfui::GLFWSceneWindow::updateSelection()
     // Render the selection buffer only when the result can have changed: after input
     // (mouse movement, buttons, resize) or a camera change. Objects moving under a still
     // cursor update their hover state on the next mouse event.
-    auto &xfm = *TransformManager::instance();
+    auto &xfm = *RenderContext::currentOrFallback()->transforms();
     const bool cameraChanged = xfm.viewMatrix() != m_selectionView || xfm.projectionMatrix() != m_selectionProj;
     if (!m_selectionDirty && !cameraChanged)
         return;
@@ -1372,7 +1366,7 @@ void ivfui::GLFWSceneWindow::doChar(unsigned int codepoint)
     GLFWWindow::doChar(codepoint);
 }
 
-void ivfui::GLFWSceneWindow::doKey(int key, int scancode, int action, int mods)
+void ivfui::GLFWSceneWindow::doKey(ivf::Key key, int scancode, ivf::InputAction action, ivf::Modifiers mods)
 {
 #ifdef IVF_DEBUG
     ivf::logDebug(ivf::logStr("Key: ", key, " Scancode: ", scancode, " Action: ", action, " Mods: ", mods), "GLFWSceneWindow");
@@ -1383,49 +1377,49 @@ void ivfui::GLFWSceneWindow::doKey(int key, int scancode, int action, int mods)
     // keyboard. Letter shortcuts need the key without Ctrl, Alt or Super, so that Ctrl+G and
     // Ctrl+R do not also toggle the grid; Shift is allowed (it locks XZ movement).
     const bool typing = ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantTextInput;
-    if (action == GLFW_PRESS && !typing)
+    if (action == ivf::InputAction::Press && !typing)
     {
-        const bool ctrl = (mods & GLFW_MOD_CONTROL) != 0;
-        const bool plain = (mods & (GLFW_MOD_CONTROL | GLFW_MOD_ALT | GLFW_MOD_SUPER)) == 0;
+        const bool ctrl = mods.control();
+        const bool plain = !(mods.control() || mods.alt() || mods.super());
 
         if (plain)
         {
             switch (key)
             {
-            case GLFW_KEY_V:
+            case ivf::Key::V:
                 this->showCameraWindow();
                 break;
-            case GLFW_KEY_S:
+            case ivf::Key::S:
                 this->showSceneInspector();
                 break;
-            case GLFW_KEY_E:
+            case ivf::Key::E:
                 this->showEffectInspector();
                 break;
-            case GLFW_KEY_A:
+            case ivf::Key::A:
                 if (m_showAxis)
                     this->disableAxis();
                 else
                     this->enableAxis();
                 break;
-            case GLFW_KEY_G:
+            case ivf::Key::G:
                 if (m_showGrid)
                     this->disableGrid();
                 else
                     this->enableGrid();
                 break;
-            case GLFW_KEY_C:
+            case ivf::Key::C:
                 if (this->cursorVisible())
                     this->disableCursor();
                 else
                     this->enableCursor();
                 break;
-            case GLFW_KEY_H:
+            case ivf::Key::H:
                 if (m_camManip->headlight() != nullptr)
                     this->disableHeadlight();
                 else
                     this->enableHeadlight();
                 break;
-            case GLFW_KEY_F: // Fit / frame the scene
+            case ivf::Key::F: // Fit / frame the scene
                 this->zoomToExtent();
                 break;
             default:
@@ -1434,11 +1428,11 @@ void ivfui::GLFWSceneWindow::doKey(int key, int scancode, int action, int mods)
         }
         else if (ctrl)
         {
-            if (key == GLFW_KEY_R)
+            if (key == ivf::Key::R)
                 this->resetView();
-            else if (key == GLFW_KEY_G)
+            else if (key == ivf::Key::G)
                 this->showGridSnapDialog();
-            else if (key == GLFW_KEY_M)
+            else if (key == ivf::Key::M)
             {
                 if (m_showMainMenu)
                     this->hideMainMenu();
@@ -1448,9 +1442,9 @@ void ivfui::GLFWSceneWindow::doKey(int key, int scancode, int action, int mods)
         }
 
         // Camera slots: Ctrl+0-9 saves, 0-9 restores (1-9 are slots 0-8, 0 is slot 9)
-        if (key >= GLFW_KEY_0 && key <= GLFW_KEY_9 && (plain || ctrl))
+        if (key >= ivf::Key::Digit0 && key <= ivf::Key::Digit9 && (plain || ctrl))
         {
-            const int slot = (key == GLFW_KEY_0) ? 9 : key - GLFW_KEY_1;
+            const int slot = (key == ivf::Key::Digit0) ? 9 : static_cast<int>(key) - static_cast<int>(ivf::Key::Digit1);
             if (ctrl)
                 m_camManip->saveStateToSlot(slot);
             else if (m_camManip->hasSlotData(slot))
@@ -1458,7 +1452,7 @@ void ivfui::GLFWSceneWindow::doKey(int key, int scancode, int action, int mods)
         }
     }
 
-    if (mods & GLFW_MOD_SHIFT)
+    if (mods.shift())
     {
         m_lockPosXZ = true;
     }
@@ -1599,17 +1593,17 @@ void ivfui::GLFWSceneWindow::doMousePosition(double x, double y)
     }
 }
 
-void ivfui::GLFWSceneWindow::doMouseButton(int button, int action, int mods)
+void ivfui::GLFWSceneWindow::doMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods)
 {
     m_selectionDirty = true;
 
     // The hover result can be several frames old (selection is rendered on demand) and the
     // scene may have changed since: pick the node under the cursor again for the click.
-    if (action == GLFW_PRESS && m_selectionEnabled && m_selectionMethod == SelectionMethod::Ray)
+    if (action == ivf::InputAction::Press && m_selectionEnabled && m_selectionMethod == SelectionMethod::Ray)
     {
         m_currentNode = cursorOverWindow() ? pick(mouseX(), mouseY()).node : nullptr;
     }
-    else if (action == GLFW_PRESS && m_selectionEnabled)
+    else if (action == ivf::InputAction::Press && m_selectionEnabled)
     {
         m_selectionRendering = true;
         m_bufferSelection->begin();
@@ -1619,17 +1613,17 @@ void ivfui::GLFWSceneWindow::doMouseButton(int button, int action, int mods)
         m_selectionRendering = false;
     }
 
-    if (action == GLFW_PRESS && m_currentNode)
+    if (action == ivf::InputAction::Press && m_currentNode)
         m_currentNode->notifyClick(m_currentNode, button);
 
-    if (m_boxSelectEnabled && button == GLFW_MOUSE_BUTTON_LEFT) {
-        if (action == GLFW_PRESS) {
+    if (m_boxSelectEnabled && button == ivf::MouseButton::Left) {
+        if (action == ivf::InputAction::Press) {
             m_boxSelecting = true;
             double cx, cy;
             glfwGetCursorPos(ref(), &cx, &cy);
             m_boxStartX = cx; m_boxStartY = cy;
             m_boxCurrentX = cx; m_boxCurrentY = cy;
-        } else if (action == GLFW_RELEASE && m_boxSelecting) {
+        } else if (action == ivf::InputAction::Release && m_boxSelecting) {
             m_boxSelecting = false;
             double dx = m_boxCurrentX - m_boxStartX;
             double dy = m_boxCurrentY - m_boxStartY;

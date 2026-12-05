@@ -114,9 +114,7 @@ void EffectInspector::doDraw()
     }
 
     // Main content area with splitter
-    int effectCount = getEffectCount();
-
-    if (effectCount > 0)
+    if (effectCount() > 0)
     {
         // Calculate available content size
         ImVec2 contentSize = ImGui::GetContentRegionAvail();
@@ -192,7 +190,7 @@ void EffectInspector::drawEffectsList()
     // Control buttons
     if (ImGui::Button("Enable All"))
     {
-        for (int i = 0; i < getEffectCount(); ++i)
+        for (int i = 0; i < effectCount(); ++i)
         {
             m_effectProvider->enableEffect(i);
         }
@@ -213,12 +211,11 @@ void EffectInspector::drawEffectsList()
     ImGui::Spacing();
 
     // Effects list
-    for (int i = 0; i < getEffectCount(); ++i)
+    for (int i = 0; i < effectCount(); ++i)
     {
-        auto effect = getEffect(i);
-        if (effect)
+        if (auto fx = effect(i))
         {
-            drawEffectItem(effect, i);
+            drawEffectItem(fx, i);
         }
     }
 }
@@ -291,7 +288,7 @@ bool EffectInspector::drawEffectItem(std::shared_ptr<ivf::Effect> effect, int in
             m_effectProvider->reorderEffect(index, index - 1);
         }
 
-        if (index < getEffectCount() - 1 && ImGui::MenuItem("Move Down"))
+        if (index < effectCount() - 1 && ImGui::MenuItem("Move Down"))
         {
             m_effectProvider->reorderEffect(index, index + 1);
         }
@@ -793,18 +790,18 @@ std::string EffectInspector::propertyId(const ivf::Property &prop) const
     return prop.name;
 }
 
-int EffectInspector::getEffectCount() const
+int EffectInspector::effectCount() const
 {
     if (!m_effectProvider)
         return 0;
 
-    return m_effectProvider->getEffectCount();
+    return m_effectProvider->effectCount();
 }
 
-std::shared_ptr<ivf::Effect> EffectInspector::getEffect(int index) const
+std::shared_ptr<ivf::Effect> EffectInspector::effect(int index) const
 {
     if (!m_effectProvider || index < 0)
         return nullptr;
 
-    return m_effectProvider->getEffect(index);
+    return m_effectProvider->effect(index);
 }

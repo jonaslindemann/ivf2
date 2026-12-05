@@ -71,7 +71,7 @@ options.
   RtMidi, stb, nlohmann-json, ImGui in `ivf`); CI checks this. Guard optional features with the
   `IVF2_HAS_*` macros from `<ivf/config.h>`.
 - Don't break existing code: when renaming a public function, keep the old name as a
-  `[[deprecated("Use x() instead")]]` alias.
+  `[[deprecated("Use x() instead")]]` alias until the next major release.
 - Examples must not depend on the wall clock or on unseeded random numbers (use
   `frameTime()`/`elapsedTime()` and `ivf::automaticSeed()`), so the visual tests stay repeatable.
 

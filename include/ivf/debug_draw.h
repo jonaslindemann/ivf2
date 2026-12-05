@@ -18,7 +18,7 @@ namespace ivf {
  *
  * Usage:
  * @code
- * auto& dd = *DebugDraw::instance();
+ * auto& dd = *renderContext()->debugDraw();
  * dd.line({0,0,0}, {1,1,0});
  * dd.box({0,1,0}, {0.5,0.5,0.5});
  * dd.arrow({0,0,0}, {0,1,0}, {1,0,0,1});
@@ -59,7 +59,6 @@ private:
     glm::mat4 m_lastViewProj{1.0f};
     glm::vec4 m_lastViewport{0,0,1,1};
 
-
     DebugDraw() = default;
 
     void init();
@@ -68,8 +67,6 @@ private:
 public:
     /** @brief Releases the GL objects (called by the owning RenderContext). */
     ~DebugDraw();
-
-    static DebugDraw* instance();
 
     // ---- Primitives (one-frame unless duration > 0) ----
 

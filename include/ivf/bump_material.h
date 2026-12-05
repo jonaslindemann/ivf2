@@ -23,8 +23,8 @@ namespace ivf {
  * Usage:
  * @code
  * // During initialisation, load both shaders once:
- * ShaderManager::instance()->loadBasicShader();
- * ShaderManager::instance()->loadBumpShader();
+ * renderContext()->shaders()->loadBasicShader();
+ * renderContext()->shaders()->loadBumpShader();
  *
  * auto mat = BumpMaterial::create();
  * mat->setDiffuseColor({0.8f, 0.7f, 0.6f, 1.0f});

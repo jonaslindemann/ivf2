@@ -97,15 +97,15 @@ Shake works independently of playback: you can shake a stopped camera.
 ## Keyboard Toggle Example
 
 ```cpp
-void onKey(int key, int, int action, int) override
+void onKey(ivf::Key key, int, ivf::InputAction action, ivf::Modifiers) override
 {
-    if (action != GLFW_PRESS) return;
-    if (key == GLFW_KEY_P) {
+    if (action != ivf::InputAction::Press) return;
+    if (key == ivf::Key::P) {
         if (m_anim->isPlaying()) m_anim->stop();
         else                     m_anim->play();
-    } else if (key == GLFW_KEY_S) {
+    } else if (key == ivf::Key::S) {
         m_anim->shake(0.4f, 0.5f);
-    } else if (key == GLFW_KEY_L) {
+    } else if (key == ivf::Key::L) {
         m_looping = !m_looping;
         m_anim->setMode(m_looping ? ivf::SplineAnimMode::Loop : ivf::SplineAnimMode::Once);
     }

@@ -194,17 +194,17 @@ public:
         m_grid->setEulerAngles(m_a1, m_a2, m_a3);
     }
 
-    virtual void onKey(int key, int /*scancode*/, int action, int /*mods*/) override
+    virtual void onKey(ivf::Key key, int /*scancode*/, ivf::InputAction action, ivf::Modifiers /*mods*/) override
     {
-        if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
+        if (key == ivf::Key::Escape && action == ivf::InputAction::Press)
         {
             this->close();
         }
-        else if (key == GLFW_KEY_SPACE && action == GLFW_PRESS)
+        else if (key == ivf::Key::Space && action == ivf::InputAction::Press)
         {
             renderContext()->lights()->setUseShadows(!renderContext()->lights()->useShadows());
         }
-        else if (key == GLFW_KEY_D && action == GLFW_PRESS)
+        else if (key == ivf::Key::D && action == ivf::InputAction::Press)
         {
             m_debugShadow++;
             renderContext()->lights()->setDebugShadow(m_debugShadow);

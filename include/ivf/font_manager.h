@@ -59,22 +59,6 @@ private:
     std::map<std::pair<FontFace, int>, GlyphMap> m_glyphs; ///< Glyph textures by face and pixel size.
 
 public:
-    /**
-     * @brief The FontManager of the current RenderContext (RenderContext::current()->fonts()).
-     * @return FontManager* Pointer to the manager.
-     */
-    static FontManager *instance();
-
-    /**
-     * @brief Same as instance(); kept for compatibility.
-     * @return FontManager* Pointer to the manager.
-     */
-    static FontManager *create();
-
-    /**
-     * @brief Deprecated no-op: managers are owned and released by their RenderContext.
-     */
-    static void drop();
 
     /**
      * @brief Load a font face from file and store it with a given name.

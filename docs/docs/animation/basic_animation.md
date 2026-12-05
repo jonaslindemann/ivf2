@@ -62,8 +62,8 @@ void onUpdate() override {
     m_particles->update(static_cast<float>(dt));
 }
 
-void onKey(int key, int, int action, int) override {
-    if (key == GLFW_KEY_SPACE && action == GLFW_PRESS)
+void onKey(ivf::Key key, int, ivf::InputAction action, ivf::Modifiers) override {
+    if (key == ivf::Key::Space && action == ivf::InputAction::Press)
         ivf::TimeController::instance()->togglePause();
 }
 ```

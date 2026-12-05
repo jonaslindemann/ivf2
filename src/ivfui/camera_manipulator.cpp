@@ -1,4 +1,5 @@
 #include <ivfui/camera_manipulator.h>
+#include <ivf/render_context.h>
 
 #include <ivf/transform_manager.h>
 #include <ivf/extent_visitor.h>
@@ -33,7 +34,7 @@ std::shared_ptr<CameraManipulator> ivfui::CameraManipulator::create(GLFWwindow *
 
 void ivfui::CameraManipulator::updateProjectMatrix()
 {
-    auto xfmMgr = TransformManager::instance();
+    auto xfmMgr = RenderContext::currentOrFallback()->transforms();
 
     int width, height;
 
@@ -49,7 +50,7 @@ void ivfui::CameraManipulator::updateProjectMatrix()
 
 void ivfui::CameraManipulator::updateLookAt()
 {
-    auto xfmMgr = TransformManager::instance();
+    auto xfmMgr = RenderContext::currentOrFallback()->transforms();
 
     xfmMgr->enableViewMatrix();
     xfmMgr->identity();
@@ -59,7 +60,7 @@ void ivfui::CameraManipulator::updateLookAt()
 
 void CameraManipulator::update()
 {
-    TransformManager *xfmMgr = TransformManager::instance();
+    TransformManager *xfmMgr = RenderContext::currentOrFallback()->transforms();
 
     int width, height;
 
@@ -75,7 +76,7 @@ void CameraManipulator::update()
         xfmMgr->identity();
         xfmMgr->perspective(static_cast<float>(m_fov), (GLfloat)width / (GLfloat)height, static_cast<float>(m_nearZ), static_cast<float>(m_farZ));
         xfmMgr->enableModelMatrix();
-        LightManager::instance()->apply();
+        RenderContext::currentOrFallback()->lights()->apply();
     }
 
     if (m_firstTime)
@@ -84,7 +85,7 @@ void CameraManipulator::update()
         xfmMgr->identity();
         xfmMgr->lookAt(m_cameraPosition, m_cameraTarget);
         xfmMgr->enableModelMatrix();
-        LightManager::instance()->apply();
+        RenderContext::currentOrFallback()->lights()->apply();
         m_firstTime = false;
     }
 
@@ -141,7 +142,7 @@ void CameraManipulator::update()
         {
             m_headlight->setDirection(glm::normalize(m_cameraTarget - m_cameraNewPos));
         }
-        LightManager::instance()->apply();
+        RenderContext::currentOrFallback()->lights()->apply();
 
         xfmMgr->enableModelMatrix();
     }
@@ -167,7 +168,7 @@ void CameraManipulator::update()
             m_headlight->setDirection(glm::normalize(m_cameraTarget - m_cameraNewPos));
         }
 
-        LightManager::instance()->apply();
+        RenderContext::currentOrFallback()->lights()->apply();
         xfmMgr->enableModelMatrix();
     }
     else if ((m_middleMouseButton) || ((m_rightMouseButton) && (m_shiftKey)))
@@ -195,7 +196,7 @@ void CameraManipulator::update()
         {
             m_headlight->setDirection(glm::normalize(m_cameraTarget - m_cameraNewPos));
         }
-        LightManager::instance()->apply();
+        RenderContext::currentOrFallback()->lights()->apply();
 
         xfmMgr->enableModelMatrix();
     }
@@ -319,7 +320,7 @@ void ivfui::CameraManipulator::setHeadlight(ivf::DirectionalLightPtr dirLight)
     if (m_headlight)
     {
         m_headlight->setDirection(glm::normalize(m_cameraTarget - m_cameraNewPos));
-        LightManager::instance()->apply();
+        RenderContext::currentOrFallback()->lights()->apply();
     }
 }
 
@@ -428,12 +429,12 @@ glm::vec3 ivfui::CameraManipulator::computeMouseRay(int mouseX, int mouseY)
     // Convert NDC to clip space
     glm::vec4 rayClip(rayNDC.x, rayNDC.y, -1.0f, 1.0f);
     // Convert clip space to eye space
-    glm::mat4 projMatrix = TransformManager::instance()->projectionMatrix();
+    glm::mat4 projMatrix = RenderContext::currentOrFallback()->transforms()->projectionMatrix();
     glm::mat4 invProj = glm::inverse(projMatrix);
     glm::vec4 rayEye = invProj * rayClip;
     rayEye = glm::vec4(rayEye.x, rayEye.y, -1.0f, 0.0f); // Set forward direction
     // Convert eye space to world space
-    glm::mat4 viewMatrix = TransformManager::instance()->viewMatrix();
+    glm::mat4 viewMatrix = RenderContext::currentOrFallback()->transforms()->viewMatrix();
     glm::mat4 invView = glm::inverse(viewMatrix);
     glm::vec4 rayWorld = invView * rayEye;
     glm::vec3 rayDir = glm::normalize(glm::vec3(rayWorld));

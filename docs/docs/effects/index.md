@@ -56,7 +56,7 @@ Every added effect gets an index, starting at 0 in the order of `addEffect()` ca
 | `isEffectEnabled(i)` | Whether an effect is active |
 | `disableAllEffects()` | Turn every effect off |
 | `reorderEffect(from, to)` | Move an effect to another position in the chain |
-| `effect(i)` / `getEffectCount()` | Access effects by index |
+| `effect(i)` / `effectCount()` | Access effects by index |
 | `clearEffects()` | Remove all effects |
 
 To change parameters every frame, for example to pulse the bloom with the music, override `onUpdateEffects()`. It is called just before the effects are applied:

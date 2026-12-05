@@ -3,8 +3,8 @@
 All notable changes to ivf2 are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and ivf2 uses
 [semantic versioning](https://semver.org/) (see [CONTRIBUTING.md](CONTRIBUTING.md#versioning-and-releases)).
-While the version is `2.0.0-alpha.*`, the API may still change between pre-releases;
-renamed functions keep a `[[deprecated]]` alias for at least one release.
+The alpha releases changed the API freely; 2.0.0 removed their deprecated functions. From
+2.0.0 on, renamed functions keep a `[[deprecated]]` alias until the next major release.
 
 ## [Unreleased]
 
@@ -121,6 +121,31 @@ renamed functions keep a `[[deprecated]]` alias for at least one release.
 
 ### Changed
 
+- **Breaking:** input events take `ivf::Key`, `ivf::MouseButton`, `ivf::InputAction` and
+  `ivf::Modifiers` (new header `ivf/input.h`) instead of GLFW's integer codes:
+  `onKey(ivf::Key key, int scancode, ivf::InputAction action, ivf::Modifiers mods)`,
+  `onMouseButton(ivf::MouseButton, ivf::InputAction, ivf::Modifiers)`, `onMouseDrag(...,
+  ivf::MouseButton)`, `onDoubleClick()`, `doKey()`/`doMouseButton()`, `Behavior::onClick()`,
+  `ClickCallbackBehavior`, the placement manipulator callbacks and `mouseButton()`,
+  `mouseAction()`, `mouseMods()`. The values are GLFW's. Migrating: `GLFW_KEY_A` ->
+  `ivf::Key::A`, `GLFW_KEY_1` -> `ivf::Key::Digit1`, `GLFW_KEY_KP_ADD` -> `ivf::Key::KeypadAdd`,
+  `GLFW_MOUSE_BUTTON_LEFT` -> `ivf::MouseButton::Left`, `GLFW_PRESS` ->
+  `ivf::InputAction::Press`, `mods & GLFW_MOD_CONTROL` -> `mods.control()`.
+- **Breaking:** the GL-bound managers have no global accessors any more: `ShaderManager`,
+  `LightManager`, `TextureManager`, `FontManager`, `MeshManager`, `SelectionManager`,
+  `TransformManager`, `DebugDraw`, `ShaderWatcher` and `ResourceWatcher` lose `instance()` (and
+  `create()`/`drop()`). Use `renderContext()->shaders()`, `lights()`, ... in a window, or
+  `RenderContext::current()`.
+- **Breaking:** the functions deprecated in the alpha releases are removed: the `get*` aliases
+  (`getTexture()`, `getAmplitude()`, `getFFT()`, `getProperties()`, `getPointLight()`, ...),
+  `ModelLoader::loadModel()`, `SceneSerializer::load()`/`save()`,
+  `ShaderManager::loadProgramFromFiles()`/`loadProgramFromStrings()`/`compileLinkErrors()`,
+  `smLoadProgramFromFiles()`, `smLoadProgramFromStrings()`, `smCompileLinkErrors()` and the
+  `AudioManager::*FileAnalysis()` names of the music stream functions.
+- **Breaking:** virtual functions renamed without the `get` prefix (overrides must be renamed
+  too): `Deformer::getOutput()` -> `output()`, `ProceduralTexture::getPixel()` -> `pixel()`,
+  `EffectListProvider::getEffect()`/`getEffectCount()` -> `effect()`/`effectCount()` (also in
+  `GLFWSceneWindow` and `EffectInspector`).
 - Shader loading and program linking are logged at debug level instead of info, so example
   start-up logs show only what matters (`ivf::setLogLevel(ivf::LogLevel::Debug)` brings them back).
 - The unused Roboto font (`data/fonts/Roboto-Regular.ttf`) is no longer installed. The package

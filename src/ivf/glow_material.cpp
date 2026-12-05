@@ -1,4 +1,5 @@
 #include <ivf/glow_material.h>
+#include <ivf/render_context.h>
 #include <ivf/uniform_blocks.h>
 
 #include <ivf/logger.h>
@@ -66,7 +67,7 @@ GlowMaterial::GlowMaterial(glm::vec3 color, float brightness, BlendMode mode)
 
 std::shared_ptr<GlowMaterial> GlowMaterial::create(glm::vec3 color, float brightness, BlendMode mode)
 {
-    auto shaderMgr = ShaderManager::instance();
+    auto shaderMgr = RenderContext::currentOrFallback()->shaders();
 
     // All glow materials share one program
     auto program = shaderMgr->program(kProgramName);

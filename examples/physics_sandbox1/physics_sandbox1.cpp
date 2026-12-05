@@ -528,16 +528,16 @@ public:
         drawDebug(*m_drag, *debug);
     }
 
-    void onMouseButton(int button, int action, int mods) override
+    void onMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods) override
     {
-        if (button == GLFW_MOUSE_BUTTON_LEFT && !ImGui::GetIO().WantCaptureMouse)
+        if (button == ivf::MouseButton::Left && !ImGui::GetIO().WantCaptureMouse)
         {
-            if (action == GLFW_PRESS && (mods & GLFW_MOD_CONTROL))
+            if (action == ivf::InputAction::Press && mods.control())
                 throwBall();
-            else if (action == GLFW_PRESS && m_drag->grab(cameraRay(mouseX(), mouseY())))
+            else if (action == ivf::InputAction::Press && m_drag->grab(cameraRay(mouseX(), mouseY())))
                 cameraManipulator()->setManipulationBlocked(true); // the mouse drags the body
         }
-        if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_RELEASE && m_drag->isDragging())
+        if (button == ivf::MouseButton::Left && action == ivf::InputAction::Release && m_drag->isDragging())
         {
             m_drag->release();
             cameraManipulator()->setManipulationBlocked(false);
@@ -619,21 +619,21 @@ public:
         ImGui::End();
     }
 
-    void onKey(int key, int scancode, int action, int mods) override
+    void onKey(ivf::Key key, int scancode, ivf::InputAction action, ivf::Modifiers mods) override
     {
-        if (action == GLFW_PRESS)
+        if (action == ivf::InputAction::Press)
         {
-            if (key >= GLFW_KEY_1 && key <= GLFW_KEY_5)
-                loadPreset(static_cast<Preset>(key - GLFW_KEY_1));
-            else if (key == GLFW_KEY_P)
+            if (key >= ivf::Key::Digit1 && key <= ivf::Key::Digit5)
+                loadPreset(static_cast<Preset>(static_cast<int>(key) - static_cast<int>(ivf::Key::Digit1)));
+            else if (key == ivf::Key::P)
                 m_world->setPaused(!m_world->isPaused());
-            else if (key == GLFW_KEY_N)
+            else if (key == ivf::Key::N)
                 m_world->stepOnce();
-            else if (key == GLFW_KEY_R)
+            else if (key == ivf::Key::R)
                 loadPreset(m_preset);
-            else if (key == GLFW_KEY_SPACE)
+            else if (key == ivf::Key::Space)
                 throwBall();
-            else if (key == GLFW_KEY_L)
+            else if (key == ivf::Key::L)
                 m_debugView = !m_debugView;
         }
         GLFWSceneWindow::onKey(key, scancode, action, mods);

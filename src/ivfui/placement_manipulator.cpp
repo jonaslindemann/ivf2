@@ -66,11 +66,11 @@ void PlacementManipulator::updateCursorPosition(double screenX, double screenY)
     }
 }
 
-void PlacementManipulator::handleMouseButton(int button, int action, int mods, double screenX, double screenY)
+void PlacementManipulator::handleMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods, double screenX, double screenY)
 {
     updateCursorPosition(screenX, screenY);
     
-    if (action == GLFW_PRESS) {
+    if (action == ivf::InputAction::Press) {
         if (m_currentMode == PlacementMode::MOVE && !m_selectedNodes.empty()) {
             // Start dragging selected nodes
             m_isDragging = true;
@@ -88,7 +88,7 @@ void PlacementManipulator::handleMouseButton(int button, int action, int mods, d
             }
         }
     }
-    else if (action == GLFW_RELEASE) {
+    else if (action == ivf::InputAction::Release) {
         if (m_isDragging) {
             // Finish dragging
             m_isDragging = false;

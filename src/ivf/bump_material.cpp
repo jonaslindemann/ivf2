@@ -1,4 +1,5 @@
 #include <ivf/bump_material.h>
+#include <ivf/render_context.h>
 
 #include <ivf/light_manager.h>
 #include <ivf/selection_manager.h>
@@ -14,7 +15,7 @@ std::shared_ptr<BumpMaterial> BumpMaterial::create()
 
 void BumpMaterial::apply()
 {
-    ShaderManager::instance()->setCurrentProgram("bump");
+    RenderContext::currentOrFallback()->shaders()->setCurrentProgram("bump");
 
     refreshManagers();
 
@@ -23,31 +24,31 @@ void BumpMaterial::apply()
 
     // Forward the material's useTexture flag to the bump shader directly, because
     // TextureManager's cached uniform IDs belong to the basic program and are stale here.
-    ShaderManager::instance()->currentProgram()->uniformBool("useTexture", useTexture());
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool("useTexture", useTexture());
 
     bindMaps();
 
-    LightManager::instance()->apply();
+    RenderContext::currentOrFallback()->lights()->apply();
 }
 
 void BumpMaterial::unapply()
 {
     unbindMaps();
 
-    ShaderManager::instance()->setCurrentProgram("basic");
+    RenderContext::currentOrFallback()->shaders()->setCurrentProgram("basic");
     refreshManagers();
 }
 
 void BumpMaterial::refreshManagers()
 {
-    TransformManager::instance()->refreshForProgram();
-    LightManager::instance()->refreshForProgram();
-    SelectionManager::instance()->refreshForProgram();
+    RenderContext::currentOrFallback()->transforms()->refreshForProgram();
+    RenderContext::currentOrFallback()->lights()->refreshForProgram();
+    RenderContext::currentOrFallback()->selection()->refreshForProgram();
 }
 
 void BumpMaterial::bindMaps()
 {
-    auto prog = ShaderManager::instance()->currentProgram();
+    auto prog = RenderContext::currentOrFallback()->shaders()->currentProgram();
 
     if (m_normalMap)
     {

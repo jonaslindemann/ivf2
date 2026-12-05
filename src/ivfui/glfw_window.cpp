@@ -1,4 +1,5 @@
 #include <ivfui/glfw_window.h>
+#include <ivf/render_context.h>
 
 #include <ivf/gl_debug.h>
 #include <ivf/image_io.h>
@@ -12,6 +13,18 @@
 #include <string_view>
 #include <filesystem>
 #include <iostream>
+
+// ivf::Key, ivf::MouseButton, ivf::InputAction and ivf::Modifiers use GLFW's values, so the
+// callbacks convert with a cast.
+static_assert(static_cast<int>(ivf::Key::A) == GLFW_KEY_A && static_cast<int>(ivf::Key::Escape) == GLFW_KEY_ESCAPE);
+static_assert(static_cast<int>(ivf::Key::Keypad0) == GLFW_KEY_KP_0 && static_cast<int>(ivf::Key::Menu) == GLFW_KEY_MENU);
+static_assert(static_cast<int>(ivf::Key::F25) == GLFW_KEY_F25 && static_cast<int>(ivf::Key::World2) == GLFW_KEY_WORLD_2);
+static_assert(static_cast<int>(ivf::MouseButton::Middle) == GLFW_MOUSE_BUTTON_MIDDLE &&
+              static_cast<int>(ivf::MouseButton::Button8) == GLFW_MOUSE_BUTTON_8);
+static_assert(static_cast<int>(ivf::InputAction::Repeat) == GLFW_REPEAT && static_cast<int>(ivf::InputAction::Press) == GLFW_PRESS);
+static_assert(ivf::Modifiers::Shift == GLFW_MOD_SHIFT && ivf::Modifiers::Control == GLFW_MOD_CONTROL &&
+              ivf::Modifiers::Alt == GLFW_MOD_ALT && ivf::Modifiers::Super == GLFW_MOD_SUPER &&
+              ivf::Modifiers::CapsLock == GLFW_MOD_CAPS_LOCK && ivf::Modifiers::NumLock == GLFW_MOD_NUM_LOCK);
 #include <vector>
 
 #include <ivf/config.h>
@@ -64,12 +77,10 @@ std::shared_ptr<GLFWWindow> GLFWWindow::create(int width, int height, const std:
 }
 
 GLFWWindow::GLFWWindow(int width, int height, const std::string &title, GLFWmonitor *monitor, GLFWwindow *shared)
-    : m_width(width), m_height(height), m_title(title), m_mouseButton(-1),
-      m_mouseAction(-1), m_mouseMods(-1), m_mouseX(-1), m_mouseY(-1), m_shiftDown(false), m_ctrlDown(false),
+    : m_width(width), m_height(height), m_title(title), m_mouseX(-1), m_mouseY(-1), m_shiftDown(false), m_ctrlDown(false),
       m_altDown(false), m_escQuit(true), m_enabled(true), m_runSetup(true), m_closeNotified(false),
       m_t0(0.0), m_t1(0.0), m_frameTime(0.0), m_lastFrameTime(0.0), m_frameCount(0), m_lastError(0), m_scrollX(0.0),
-      m_scrollY(0.0), m_prevMouseX(-1.0), m_prevMouseY(-1.0), m_isDragging(false), m_lastClickTime(-1.0),
-      m_lastClickButton(-1)
+      m_scrollY(0.0), m_prevMouseX(-1.0), m_prevMouseY(-1.0), m_isDragging(false), m_lastClickTime(-1.0)
 {
     // Core profile; the version is chosen below (stock shaders need GLSL 4.00).
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
@@ -226,17 +237,17 @@ GLFWwindow *GLFWWindow::ref()
     return m_window;
 }
 
-int GLFWWindow::mouseButton() const
+ivf::MouseButton GLFWWindow::mouseButton() const
 {
     return m_mouseButton;
 }
 
-int GLFWWindow::mouseAction() const
+ivf::InputAction GLFWWindow::mouseAction() const
 {
     return m_mouseAction;
 }
 
-int GLFWWindow::mouseMods() const
+ivf::Modifiers GLFWWindow::mouseMods() const
 {
     return m_mouseMods;
 }
@@ -253,9 +264,9 @@ int GLFWWindow::mouseY() const
 
 bool GLFWWindow::isAnyMouseButtonDown()
 {
-    return ((m_mouseButton == GLFW_MOUSE_BUTTON_1) || (m_mouseButton == GLFW_MOUSE_BUTTON_2) ||
-            (m_mouseButton == GLFW_MOUSE_BUTTON_3)) &&
-           (m_mouseAction == GLFW_PRESS);
+    return ((m_mouseButton == ivf::MouseButton::Left) || (m_mouseButton == ivf::MouseButton::Right) ||
+            (m_mouseButton == ivf::MouseButton::Middle)) &&
+           (m_mouseAction == ivf::InputAction::Press);
 }
 
 bool GLFWWindow::isShiftDown()
@@ -497,7 +508,7 @@ void GLFWWindow::draw()
 
     if (m_enabled && (result == 0))
     {
-        if (auto shaderMgr = ivf::ShaderManager::instance(); shaderMgr->currentProgram())
+        if (auto shaderMgr = ivf::RenderContext::currentOrFallback()->shaders(); shaderMgr->currentProgram())
             shaderMgr->apply();
         this->doDraw();
     }
@@ -763,7 +774,7 @@ void ivfui::GLFWWindow::scaleAllSizes(double scale)
     m_uiRenderer->scaleAllSizes(float(scale));
 }
 
-void GLFWWindow::doKey(int key, int scancode, int action, int mods)
+void GLFWWindow::doKey(ivf::Key key, int scancode, ivf::InputAction action, ivf::Modifiers mods)
 {
     m_shiftDown = false;
     m_ctrlDown = false;
@@ -804,16 +815,16 @@ void GLFWWindow::doMousePosition(double x, double y)
         onMouseDrag(x, y, dx, dy, m_mouseButton);
 }
 
-void GLFWWindow::doMouseButton(int button, int action, int mods)
+void GLFWWindow::doMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods)
 {
     if (m_traceInput)
     {
-        if (action == GLFW_PRESS)
+        if (action == ivf::InputAction::Press)
         {
             m_tracePressTime = glfwGetTime();
             glfwGetCursorPos(m_window, &m_tracePressX, &m_tracePressY);
         }
-        ivf::logInfo(std::string("button ") + std::to_string(button) + (action == GLFW_PRESS ? " press" : " release") +
+        ivf::logInfo(std::string("button ") + std::to_string(static_cast<int>(button)) + (action == ivf::InputAction::Press ? " press" : " release") +
                          " (frame " + std::to_string(m_drawnFrames) + ")",
                      "InputTrace");
     }
@@ -822,7 +833,7 @@ void GLFWWindow::doMouseButton(int button, int action, int mods)
     m_mouseAction = action;
     m_mouseMods = mods;
 
-    if (action == GLFW_PRESS) {
+    if (action == ivf::InputAction::Press) {
         m_isDragging = true;
 
         double now = glfwGetTime();
@@ -830,7 +841,7 @@ void GLFWWindow::doMouseButton(int button, int action, int mods)
             onDoubleClick(button, mods);
         m_lastClickTime = now;
         m_lastClickButton = button;
-    } else if (action == GLFW_RELEASE) {
+    } else if (action == ivf::InputAction::Release) {
         m_isDragging = false;
     }
 
@@ -999,13 +1010,13 @@ int GLFWWindow::doSetup()
 void ivfui::GLFWWindow::doPostSetup()
 {}
 
-void GLFWWindow::onKey(int /*key*/, int /*scancode*/, int /*action*/, int /*mods*/)
+void GLFWWindow::onKey(ivf::Key /*key*/, int /*scancode*/, ivf::InputAction /*action*/, ivf::Modifiers /*mods*/)
 {}
 
 void GLFWWindow::onMousePosition(double /*x*/, double /*y*/)
 {}
 
-void GLFWWindow::onMouseButton(int /*button*/, int /*action*/, int /*mods*/)
+void GLFWWindow::onMouseButton(ivf::MouseButton /*button*/, ivf::InputAction /*action*/, ivf::Modifiers /*mods*/)
 {}
 
 void GLFWWindow::onResize(int /*width*/, int /*height*/)
@@ -1041,10 +1052,10 @@ void GLFWWindow::doScroll(double xoffset, double yoffset)
 void ivfui::GLFWWindow::onScroll(double /*xoffset*/, double /*yoffset*/)
 {}
 
-void ivfui::GLFWWindow::onMouseDrag(double /*x*/, double /*y*/, double /*dx*/, double /*dy*/, int /*button*/)
+void ivfui::GLFWWindow::onMouseDrag(double /*x*/, double /*y*/, double /*dx*/, double /*dy*/, ivf::MouseButton /*button*/)
 {}
 
-void ivfui::GLFWWindow::onDoubleClick(int /*button*/, int /*mods*/)
+void ivfui::GLFWWindow::onDoubleClick(ivf::MouseButton /*button*/, ivf::Modifiers /*mods*/)
 {}
 
 int GLFWWindow::onSetup()

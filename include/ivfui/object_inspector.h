@@ -81,7 +81,6 @@ public:
      * @return std::shared_ptr<ivf::PropertyInspectable> Inspected object.
      */
     std::shared_ptr<ivf::PropertyInspectable> currentObject() const;
-    [[deprecated("Use currentObject() instead")]] std::shared_ptr<ivf::PropertyInspectable> getCurrentObject() const { return currentObject(); }
 
 protected:
     /**

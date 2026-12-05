@@ -80,14 +80,12 @@ public:
      * @return const std::vector<Property>& List of properties.
      */
     const std::vector<Property> &properties() const;
-    [[deprecated("Use properties() instead")]] const std::vector<Property> &getProperties() const { return properties(); }
 
     /**
      * @brief Get all properties, ensuring they are initialized.
      * @return const std::vector<Property>& List of properties.
      */
     const std::vector<Property> &properties();
-    [[deprecated("Use properties() instead")]] const std::vector<Property> &getProperties() { return properties(); }
 
     /**
      * @brief Get properties by category.
@@ -95,14 +93,12 @@ public:
      * @return std::vector<Property> Properties in the given category.
      */
     std::vector<Property> propertiesByCategory(const std::string &category) const;
-    [[deprecated("Use propertiesByCategory() instead")]] std::vector<Property> getPropertiesByCategory(const std::string &category) const { return propertiesByCategory(category); }
 
     /**
      * @brief Get all unique property categories.
      * @return std::vector<std::string> List of category names.
      */
     std::vector<std::string> categories() const;
-    [[deprecated("Use categories() instead")]] std::vector<std::string> getCategories() const { return categories(); }
 
     /**
      * @brief Initialize properties for inspection (public wrapper).
@@ -222,7 +218,6 @@ public:
      * @return std::string String representation.
      */
     static std::string valueAsString(const Property &prop);
-    [[deprecated("Use valueAsString() instead")]] static std::string getValueAsString(const Property &prop) { return valueAsString(prop); }
 
     /**
      * @brief Set property value from a string.
@@ -238,7 +233,6 @@ public:
      * @return std::string Type name.
      */
     static std::string propertyType(const Property &prop);
-    [[deprecated("Use propertyType() instead")]] static std::string getPropertyType(const Property &prop) { return propertyType(prop); }
 
     /**
      * @brief Get the name of a vector component.
@@ -247,7 +241,6 @@ public:
      * @return std::string Component name.
      */
     static std::string componentName(const Property &prop, int component);
-    [[deprecated("Use componentName() instead")]] static std::string getComponentName(const Property &prop, int component) { return componentName(prop, component); }
 
     /**
      * @brief Get the value of a vector component as a float.
@@ -256,7 +249,6 @@ public:
      * @return float Component value.
      */
     static float componentValue(const Property &prop, int component);
-    [[deprecated("Use componentValue() instead")]] static float getComponentValue(const Property &prop, int component) { return componentValue(prop, component); }
 
     /**
      * @brief Set the value of a vector component.

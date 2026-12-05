@@ -260,7 +260,7 @@ void ivf::MeshNode::doDraw()
     const bool drawNormals = m_drawMesh == nullptr || m_drawMesh == lastEnabled;
     if (drawNormals && m_showNormals && m_normalVisMesh)
     {
-        ivf::LightManager::instance()->setUseLighting(false); // Disable lighting for normal visualization
+        ivf::RenderContext::currentOrFallback()->lights()->setUseLighting(false); // Disable lighting for normal visualization
         if (m_drawInstances.empty())
             m_normalVisMesh->draw(context);
         else
@@ -273,7 +273,7 @@ void ivf::MeshNode::doDraw()
             }
             context.transforms()->setModelMatrix(model);
         }
-        ivf::LightManager::instance()->setUseLighting(true); // Disable lighting for normal visualization
+        ivf::RenderContext::currentOrFallback()->lights()->setUseLighting(true); // Disable lighting for normal visualization
     }
 }
 

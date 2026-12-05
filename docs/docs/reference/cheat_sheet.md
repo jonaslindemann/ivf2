@@ -163,14 +163,20 @@ Added to a `DeformableMeshNode` or `DeformablePrimitive<T>`. See [Deformers](../
 
 ## Managers
 
+Managers of a window's OpenGL context, reached with `renderContext()->...`:
+
+| Manager | Accessor | Responsible for |
+|---------|----------|-----------------|
+| `ShaderManager` | `shaders()` | Shader programs |
+| `LightManager` | `lights()` | Lights and shadows |
+| `TextureManager` | `textures()` | Texture binding |
+| `FontManager` | `fonts()` | Fonts for `TextNode` |
+| `ResourceWatcher` | `resourceWatcher()` | Hot reload |
+
 Global singletons, reached with `ClassName::instance()`:
 
 | Manager | Responsible for |
 |---------|-----------------|
-| `ShaderManager` | Shader programs |
-| `LightManager` | Lights and shadows |
-| `TextureManager` | Texture binding |
-| `FontManager` | Fonts for `TextNode` |
 | `TweenManager` | Running tweens |
 | `TimeController` | Scene time |
 | `TimerManager` | Timers |

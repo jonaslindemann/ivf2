@@ -34,22 +34,6 @@ private:
     GLint m_selectionRenderingId;   ///< Shader uniform location for selection rendering.
 
 public:
-    /**
-     * @brief The SelectionManager of the current RenderContext (RenderContext::current()->selection()).
-     * @return SelectionManager* Pointer to the manager.
-     */
-    static SelectionManager *instance();
-
-    /**
-     * @brief Same as instance(); kept for compatibility.
-     * @return SelectionManager* Pointer to the manager.
-     */
-    static SelectionManager *create();
-
-    /**
-     * @brief Deprecated no-op: managers are owned and released by their RenderContext.
-     */
-    static void drop();
 
     /**
      * @brief Set the current object ID for selection.

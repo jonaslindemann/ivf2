@@ -37,7 +37,7 @@ void DeformerStack::setInput(std::shared_ptr<Vertices> vertices) {
     }
 }
 
-std::shared_ptr<Vertices> DeformerStack::getOutput() {
+std::shared_ptr<Vertices> DeformerStack::output() {
     return m_outputVertices;
 }
 
@@ -52,7 +52,7 @@ void DeformerStack::apply() {
         if (deformer->enabled()) {
             deformer->setInput(currentVertices);
             deformer->apply();
-            currentVertices = deformer->getOutput();
+            currentVertices = deformer->output();
         }
     }
     

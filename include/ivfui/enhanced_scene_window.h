@@ -63,9 +63,9 @@ public:
 
 protected:
     // Override event handlers to integrate placement functionality
-    virtual void onMouseButton(int button, int action, int mods) override;
+    virtual void onMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods) override;
     virtual void onMousePosition(double x, double y) override;
-    virtual void onKey(int key, int scancode, int action, int mods) override;
+    virtual void onKey(ivf::Key key, int scancode, ivf::InputAction action, ivf::Modifiers mods) override;
     virtual void doResize(int width, int height) override;
 
     // Setup method

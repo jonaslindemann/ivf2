@@ -1,4 +1,5 @@
 #include <ivf/utils.h>
+#include <ivf/render_context.h>
 
 #include <cstdio>
 #include <cstdlib>
@@ -172,7 +173,7 @@ GLenum ivf::checkPrintError(const std::string &context, const std::string &file,
 
 ivf::TransformManager *ivf::xfmMgr()
 {
-    return ivf::TransformManager::instance();
+    return ivf::RenderContext::currentOrFallback()->transforms();
 }
 
 float ivf::random(float a, float b)

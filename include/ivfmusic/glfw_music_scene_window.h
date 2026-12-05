@@ -200,10 +200,10 @@ protected:
     int onSetup() final;
     void onUpdate() final;
     void onDrawUi() final;
-    void onKey(int key, int scancode, int action, int mods) override;
+    void onKey(ivf::Key key, int scancode, ivf::InputAction action, ivf::Modifiers mods) override;
     void onFrameExportStarted() override;
     void doDraw() override;
-    void onMouseDrag(double x, double y, double dx, double dy, int button) override;
+    void onMouseDrag(double x, double y, double dx, double dy, ivf::MouseButton button) override;
     void onScroll(double xoffset, double yoffset) override;
 
 private:

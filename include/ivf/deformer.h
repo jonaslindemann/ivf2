@@ -51,7 +51,7 @@ public:
      * @brief Get the output (deformed) vertices.
      * @return Shared pointer to the deformed Vertices.
      */
-    virtual std::shared_ptr<Vertices> getOutput();
+    virtual std::shared_ptr<Vertices> output();
 
     /**
      * @brief Apply the deformation to the input vertices.

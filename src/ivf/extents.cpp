@@ -1,4 +1,5 @@
 #include <ivf/extents.h>
+#include <ivf/render_context.h>
 
 #include <ivf/light_manager.h>
 
@@ -111,12 +112,12 @@ void ivf::Extents::onPropertyChanged(const std::string &/*name*/)
 void Extents::doPreDraw()
 {
     MeshNode::doPreDraw();
-    LightManager::instance()->saveState();
-    LightManager::instance()->disableLighting();
+    RenderContext::currentOrFallback()->lights()->saveState();
+    RenderContext::currentOrFallback()->lights()->disableLighting();
 }
 
 void Extents::doPostDraw()
 {
-    LightManager::instance()->restoreState();
+    RenderContext::currentOrFallback()->lights()->restoreState();
     MeshNode::doPostDraw();
 }

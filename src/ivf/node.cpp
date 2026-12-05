@@ -198,7 +198,7 @@ std::shared_ptr<Texture> ivf::Node::texture(size_t index)
 
 void ivf::Node::bindTextures()
 {
-    auto program = ShaderManager::instance()->currentProgram();
+    auto program = RenderContext::currentOrFallback()->shaders()->currentProgram();
     
     if (m_useMultiTexturing && m_textures.size() > 1) {
         // Multitexture path - using span for safe access
@@ -261,7 +261,7 @@ void ivf::Node::accept(NodeVisitor *visitor)
 
 void Node::doPreDraw()
 {
-    SelectionManager::instance()->setObjectId(m_objectId);
+    RenderContext::currentOrFallback()->selection()->setObjectId(m_objectId);
 
     if ((m_material != nullptr) && (m_useMaterial))
     {

@@ -11,6 +11,7 @@
 #include <memory>
 #include <vector>
 
+#include <ivf/input.h>
 #include <ivf/nodes.h>
 #include <ivf/transform_node.h>
 #include <ivfui/camera_manipulator.h>
@@ -44,7 +45,7 @@ class PlacementManipulator {
 public:
     // Callback function types
     using OnMoveCallback = std::function<void(float x, float y, float z)>;
-    using OnClickCallback = std::function<void(float x, float y, float z, int button, int action, int mods)>;
+    using OnClickCallback = std::function<void(float x, float y, float z, ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods)>;
     using OnDragCallback = std::function<void(float x, float y, float z, float dx, float dy, float dz)>;
     using OnSelectCallback = std::function<void(ivf::NodePtr node)>;
 
@@ -101,7 +102,7 @@ public:
     
     // Main interaction methods
     void updateCursorPosition(double screenX, double screenY);
-    void handleMouseButton(int button, int action, int mods, double screenX, double screenY);
+    void handleMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods, double screenX, double screenY);
     void handleMouseMove(double screenX, double screenY);
     
     // Node selection and manipulation

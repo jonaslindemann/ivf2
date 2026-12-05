@@ -153,9 +153,9 @@ public:
     }
 
     // Event handlers (to be called from GLFWSceneWindow)
-    void handleMouseButton(int button, int action, int mods);
+    void handleMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods);
     void handleMouseMove(double x, double y);
-    void handleKey(int key, int scancode, int action, int mods);
+    void handleKey(ivf::Key key, int scancode, ivf::InputAction action, ivf::Modifiers mods);
     void handleResize(int width, int height);
 
     // Utility methods
@@ -180,9 +180,9 @@ private:
     void setupPlacementGrid();
     void updateCursorPosition();
     void updatePlacementGrid();
-    void updateInteractionMode(int button, int action, int mods);
+    void updateInteractionMode(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods);
     void updateCameraModeHint();
-    bool shouldHandleInAutoMode(int button, int action, int mods) const;
+    bool shouldHandleInAutoMode(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods) const;
 
     // Plane locking helpers
     void applyCursorPlaneLocking();
@@ -200,7 +200,7 @@ private:
     
     // Internal callbacks
     void onCursorMove(float x, float y, float z);
-    void onCursorClick(float x, float y, float z, int button, int action, int mods);
+    void onCursorClick(float x, float y, float z, ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods);
     void onNodeDrag(float x, float y, float z, float dx, float dy, float dz);
     void onNodeSelect(ivf::NodePtr node);
 };

@@ -57,7 +57,7 @@ static constexpr float FFT_MAX_FREQ         = 16000.0f;
 // Ring-buffer push — buffer is pre-allocated so no resize ever occurs.
 // Audio callback threads write here; main thread reads it.  We use a relaxed
 // atomic for the write-cursor; individual float writes are not guarded by a
-// mutex because the main thread takes a snapshot copy (see getFFT/getAmplitude).
+// mutex because the main thread takes a snapshot copy (see fft()/amplitude()).
 // ---------------------------------------------------------------------------
 [[maybe_unused]] static inline void pushSample(std::vector<float>& buf,
                                std::atomic<size_t>& pos, float sample) noexcept
@@ -538,18 +538,6 @@ bool AudioManager::musicAtEnd() const
 }
 
 // Original names of the music stream functions, kept for compatibility
-bool AudioManager::startFileAnalysis(std::string_view path, bool loop) { return startMusic(path, loop); }
-void AudioManager::stopFileAnalysis() { stopMusic(); }
-bool AudioManager::fileAnalysisRunning() const { return musicRunning(); }
-void AudioManager::pauseFileAnalysis() { pauseMusic(); }
-void AudioManager::resumeFileAnalysis() { resumeMusic(); }
-bool AudioManager::fileAnalysisPaused() const { return musicPaused(); }
-double AudioManager::fileAnalysisPosition() const { return musicPosition(); }
-double AudioManager::fileAnalysisLength() const { return musicLength(); }
-void AudioManager::seekFileAnalysis(double seconds) { seekMusic(seconds); }
-bool AudioManager::fileAnalysisAtEnd() const { return musicAtEnd(); }
-void AudioManager::setFileAnalysisVolume(float volume) { setMusicVolume(volume); }
-float AudioManager::fileAnalysisVolume() const { return musicVolume(); }
 
 std::string AudioManager::lastError() const { return m_impl->lastError; }
 

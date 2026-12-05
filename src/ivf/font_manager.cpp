@@ -12,23 +12,6 @@
 
 using namespace ivf;
 
-// The manager lives in the current RenderContext (see ivf/render_context.h).
-FontManager *FontManager::instance()
-{
-    return RenderContext::currentOrFallback()->fonts();
-}
-
-FontManager *FontManager::create()
-{
-    return instance();
-}
-
-void FontManager::drop()
-{
-    // Managers are released together with their RenderContext.
-}
-
-
 #if IVF2_HAS_FREETYPE
 
 FontManager::FontManager()

@@ -211,18 +211,18 @@ public:
             m_player->update(TimeController::instance()->delta());
     }
 
-    void onKey(int key, int, int action, int) override
+    void onKey(ivf::Key key, int, ivf::InputAction action, ivf::Modifiers) override
     {
-        if (action != GLFW_PRESS || !m_timeline)
+        if (action != ivf::InputAction::Press || !m_timeline)
             return;
 
-        if (key == GLFW_KEY_SPACE) {
+        if (key == ivf::Key::Space) {
             m_timeline->togglePlay();
-        } else if (key == GLFW_KEY_RIGHT) {
+        } else if (key == ivf::Key::Right) {
             m_timeline->nextScene();
-        } else if (key == GLFW_KEY_LEFT) {
+        } else if (key == ivf::Key::Left) {
             m_timeline->previousScene();
-        } else if (key == GLFW_KEY_R) {
+        } else if (key == ivf::Key::R) {
             m_timeline->restart();
         }
     }

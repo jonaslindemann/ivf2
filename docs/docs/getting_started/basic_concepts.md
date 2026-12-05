@@ -58,7 +58,7 @@ int onSetup()
 
 The `ShaderManager` manages the shaders. It provides methods for loading and compiling shaders, as well as for checking for compilation errors. Every window owns a *render context* (`renderContext()`) holding the managers for its OpenGL context, so `renderContext()->shaders()` returns this window's shader manager. The `loadBasicShader()` method compiles the basic shader from the Ivf2 library. It returns an `ivf::Result` that converts to `false` if the shader failed to compile or link; the reason, including the compiler output, is written to the log and is available as `result.error().message` (see [Error Handling](../advanced/error_handling.md)).
 
-In the next step we initialise scene lighting by using the `LightManager` class. The `LightManager` class is used to manage the lights in the scene. It provides methods for adding and removing lights, as well as for updating the lights in the scene. Like the shader manager, it belongs to the window's render context and is accessed with `renderContext()->lights()`. (The older `LightManager::instance()` still works and returns the same object; see [Render Context](../advanced/render_context.md).) The code below shows how to add a light to the scene.
+In the next step we initialise scene lighting by using the `LightManager` class. The `LightManager` class is used to manage the lights in the scene. It provides methods for adding and removing lights, as well as for updating the lights in the scene. Like the shader manager, it belongs to the window's render context and is accessed with `renderContext()->lights()`. (See [Render Context](../advanced/render_context.md).) The code below shows how to add a light to the scene.
 
 ```cpp
     // Setup lighting
@@ -250,6 +250,28 @@ int main()
 ```
 
 The `GLFWApplication` class and `GLFWWindow` class are implemented in the `imgui` library. This library also contains the user interface classes for implementing ImGui windows and menus. 
+
+### Keyboard and mouse input
+
+Input events use the types in `ivf/input.h` rather than GLFW's integer codes: `ivf::Key` (keys named after their position on a US layout: `Key::A`, `Key::Digit1`, `Key::Escape`, `Key::F1`, ...), `ivf::MouseButton` (`Left`, `Right`, `Middle`, ...), `ivf::InputAction` (`Press`, `Release`, `Repeat`) and `ivf::Modifiers` with `shift()`, `control()`, `alt()` and `super()`:
+
+```cpp
+void onKey(ivf::Key key, int scancode, ivf::InputAction action, ivf::Modifiers mods) override
+{
+    if (action != ivf::InputAction::Press)
+        return;
+    if (key == ivf::Key::R && mods.control())
+        resetScene();
+}
+
+void onMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods) override
+{
+    if (button == ivf::MouseButton::Left && action == ivf::InputAction::Press)
+        selectHovered();
+}
+```
+
+For typed characters (which depend on the keyboard layout) override `onChar(unsigned int codepoint)` instead.
 
 ## Resource Management
 

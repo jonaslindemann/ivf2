@@ -1,4 +1,5 @@
 #include <ivf/spot_light.h>
+#include <ivf/render_context.h>
 
 // #include <ivf/light_manager.h>
 #include <ivf/shader_manager.h>
@@ -88,17 +89,17 @@ void ivf::SpotLight::apply()
     ss << lightArrayName() << "[" << index() << "].";
     prefix = ss.str();
 
-    ShaderManager::instance()->currentProgram()->use();
-    ShaderManager::instance()->currentProgram()->uniformVec3(prefix + "diffuseColor", diffuseColor());
-    ShaderManager::instance()->currentProgram()->uniformVec3(prefix + "specularColor", specularColor());
-    ShaderManager::instance()->currentProgram()->uniformVec3(prefix + "ambientColor", ambientColor());
-    ShaderManager::instance()->currentProgram()->uniformVec3(prefix + "position", position());
-    ShaderManager::instance()->currentProgram()->uniformVec3(prefix + "direction", direction());
-    ShaderManager::instance()->currentProgram()->uniformBool(prefix + "enabled", enabled());
-    ShaderManager::instance()->currentProgram()->uniformFloat(prefix + "constant", constAttenuation());
-    ShaderManager::instance()->currentProgram()->uniformFloat(prefix + "linear", linearAttenutation());
-    ShaderManager::instance()->currentProgram()->uniformFloat(prefix + "quadratic", quadraticAttenuation());
-    ShaderManager::instance()->currentProgram()->uniformFloat(prefix + "cutOff", glm::cos(glm::radians(innerCutoff())));
-    ShaderManager::instance()->currentProgram()->uniformFloat(prefix + "outerCutOff",
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->use();
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformVec3(prefix + "diffuseColor", diffuseColor());
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformVec3(prefix + "specularColor", specularColor());
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformVec3(prefix + "ambientColor", ambientColor());
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformVec3(prefix + "position", position());
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformVec3(prefix + "direction", direction());
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool(prefix + "enabled", enabled());
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformFloat(prefix + "constant", constAttenuation());
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformFloat(prefix + "linear", linearAttenutation());
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformFloat(prefix + "quadratic", quadraticAttenuation());
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformFloat(prefix + "cutOff", glm::cos(glm::radians(innerCutoff())));
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformFloat(prefix + "outerCutOff",
                                                               glm::cos(glm::radians(outerCutoff())));
 }

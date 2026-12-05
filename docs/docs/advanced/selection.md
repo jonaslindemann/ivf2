@@ -72,9 +72,9 @@ ivf::Node *m_selected{nullptr};
 void onEnterNode(ivf::Node *node) override { m_hovered = node; }
 void onLeaveNode(ivf::Node *node) override { if (m_hovered == node) m_hovered = nullptr; }
 
-void onMouseButton(int button, int action, int mods) override
+void onMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods) override
 {
-    if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS && m_hovered)
+    if (button == ivf::MouseButton::Left && action == ivf::InputAction::Press && m_hovered)
     {
         if (m_selected)
             m_selected->setMaterial(m_normalMat);
@@ -112,9 +112,9 @@ A drag shorter than a few pixels counts as a click and doesn't trigger a box sel
 ```cpp
 #include <ivf/picking.h>
 
-void onMouseButton(int button, int action, int mods) override
+void onMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods) override
 {
-    if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
+    if (button == ivf::MouseButton::Left && action == ivf::InputAction::Press)
         if (auto hit = pick(mouseX(), mouseY()))
         {
             marker->setPos(hit.position);              // on the surface

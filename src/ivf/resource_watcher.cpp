@@ -26,12 +26,6 @@ bool readTimes(const std::vector<std::string> &files, std::vector<std::filesyste
 
 } // namespace
 
-// The watcher lives in the current RenderContext (see ivf/render_context.h).
-ResourceWatcher *ResourceWatcher::instance()
-{
-    return RenderContext::currentOrFallback()->resourceWatcher();
-}
-
 ResourceWatcher::WatchId ResourceWatcher::watch(std::vector<std::string> files, ReloadFunction reload, std::string name)
 {
     Entry entry;

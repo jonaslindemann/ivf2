@@ -46,7 +46,7 @@ void PlacementMixin::initialize()
     // Set up callbacks
     m_placementManip->setOnMoveCallback([this](float x, float y, float z) { this->onCursorMove(x, y, z); });
 
-    m_placementManip->setOnClickCallback([this](float x, float y, float z, int button, int action, int mods) {
+    m_placementManip->setOnClickCallback([this](float x, float y, float z, ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods) {
         this->onCursorClick(x, y, z, button, action, mods);
     });
 
@@ -255,7 +255,7 @@ const std::vector<ivf::NodePtr> &PlacementMixin::selectedNodes() const
     return m_placementManip ? m_placementManip->selectedNodes() : empty;
 }
 
-void PlacementMixin::handleMouseButton(int button, int action, int mods)
+void PlacementMixin::handleMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods)
 {
     if (!m_placementActive || !m_placementManip)
         return;
@@ -350,7 +350,7 @@ void PlacementMixin::handleMouseMove(double x, double y)
     }
 }
 
-void PlacementMixin::handleKey(int key, int /*scancode*/, int action, int mods)
+void PlacementMixin::handleKey(ivf::Key key, int /*scancode*/, ivf::InputAction action, ivf::Modifiers mods)
 {
     if (!m_placementActive)
         return;
@@ -361,10 +361,10 @@ void PlacementMixin::handleKey(int key, int /*scancode*/, int action, int mods)
         return;
     }
 
-    if (action == GLFW_PRESS || action == GLFW_REPEAT)
+    if (action == ivf::InputAction::Press || action == ivf::InputAction::Repeat)
     {
         // Switch interaction modes
-        if (key == GLFW_KEY_TAB && !(mods & GLFW_MOD_SHIFT))
+        if (key == ivf::Key::Tab && !mods.shift())
         {
             // Tab: cycle through interaction modes
             switch (m_interactionMode)
@@ -381,60 +381,60 @@ void PlacementMixin::handleKey(int key, int /*scancode*/, int action, int mods)
             }
         }
         // Quick mode switches
-        else if (key == GLFW_KEY_1 && (mods & GLFW_MOD_ALT))
+        else if (key == ivf::Key::Digit1 && mods.alt())
         {
             setInteractionMode(InteractionMode::AUTO);
         }
-        else if (key == GLFW_KEY_2 && (mods & GLFW_MOD_ALT))
+        else if (key == ivf::Key::Digit2 && mods.alt())
         {
             setInteractionMode(InteractionMode::CAMERA);
         }
-        else if (key == GLFW_KEY_3 && (mods & GLFW_MOD_ALT))
+        else if (key == ivf::Key::Digit3 && mods.alt())
         {
             setInteractionMode(InteractionMode::PLACEMENT);
         }
 
         // Switch planes with modifier keys
-        else if (key == GLFW_KEY_X && (mods & GLFW_MOD_SHIFT))
+        else if (key == ivf::Key::X && mods.shift())
         {
             setPlane(PlacementPlane::YZ); // X plane (YZ visible)
         }
-        else if (key == GLFW_KEY_Y && (mods & GLFW_MOD_SHIFT))
+        else if (key == ivf::Key::Y && mods.shift())
         {
             setPlane(PlacementPlane::XZ); // Y plane (XZ visible) - default
         }
-        else if (key == GLFW_KEY_Z && (mods & GLFW_MOD_SHIFT))
+        else if (key == ivf::Key::Z && mods.shift())
         {
             setPlane(PlacementPlane::XY); // Z plane (XY visible)
         }
 
         // Toggle grid snapping
-        else if (key == GLFW_KEY_G && (mods & GLFW_MOD_CONTROL))
+        else if (key == ivf::Key::G && mods.control())
         {
             bool currentSnap = m_placementManip->gridSnappingEnabled();
             m_placementManip->setGridSnapping(!currentSnap, m_placementManip->gridSize());
         }
 
         // Toggle placement grid visibility
-        else if (key == GLFW_KEY_G && !(mods & GLFW_MOD_CONTROL))
+        else if (key == ivf::Key::G && !mods.control())
         {
             setPlacementGridVisible(!m_showPlacementGrid);
         }
 
         // Toggle cursor visibility
-        else if (key == GLFW_KEY_C && !(mods & GLFW_MOD_CONTROL))
+        else if (key == ivf::Key::C && !mods.control())
         {
             setCursorVisible(!m_showCursor);
         }
 
         // Toggle plane locking
-        else if (key == GLFW_KEY_L && !(mods & GLFW_MOD_CONTROL))
+        else if (key == ivf::Key::L && !mods.control())
         {
             setPlaneLocked(!m_planeLocked);
         }
 
         // Switch modes
-        else if (key == GLFW_KEY_M && !(mods & GLFW_MOD_CONTROL)) // Ctrl+M toggles the main menu
+        else if (key == ivf::Key::M && !mods.control()) // Ctrl+M toggles the main menu
         {
             PlacementMode current = currentMode();
             PlacementMode next = (current == PlacementMode::CREATE) ? PlacementMode::MOVE : PlacementMode::CREATE;
@@ -442,7 +442,7 @@ void PlacementMixin::handleKey(int key, int /*scancode*/, int action, int mods)
         }
 
         // Escape to deactivate or clear selection
-        else if (key == GLFW_KEY_ESCAPE)
+        else if (key == ivf::Key::Escape)
         {
             if (!selectedNodes().empty())
             {
@@ -590,16 +590,16 @@ void PlacementMixin::onCursorMove(float /*x*/, float /*y*/, float /*z*/)
     updateCursorPosition();
 }
 
-void PlacementMixin::onCursorClick(float /*x*/, float /*y*/, float /*z*/, int button, int action, int /*mods*/)
+void PlacementMixin::onCursorClick(float /*x*/, float /*y*/, float /*z*/, ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers /*mods*/)
 {
-    if (action != GLFW_PRESS)
+    if (action != ivf::InputAction::Press)
         return;
 
     // Don't create nodes if ImGui is capturing mouse input
     if (isImGuiCapturingMouse())
         return;
 
-    if (button == GLFW_MOUSE_BUTTON_LEFT)
+    if (button == ivf::MouseButton::Left)
     {
         if (currentMode() == PlacementMode::CREATE)
         {
@@ -682,7 +682,7 @@ ivf::GridPlane PlacementMixin::currentGridPlane() const
     return m_placementGrid ? m_placementGrid->plane() : ivf::GridPlane::Full3D;
 }
 
-void PlacementMixin::updateInteractionMode(int button, int action, int mods)
+void PlacementMixin::updateInteractionMode(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods)
 {
     if (m_interactionMode != InteractionMode::AUTO)
         return;
@@ -690,13 +690,13 @@ void PlacementMixin::updateInteractionMode(int button, int action, int mods)
     // In AUTO mode, determine interaction based on context
     bool hasSelection = !selectedNodes().empty();
     bool isCreateMode = (currentMode() == PlacementMode::CREATE);
-    bool isLeftClick = (button == GLFW_MOUSE_BUTTON_LEFT);
-    bool hasModifiers = (mods & (GLFW_MOD_SHIFT | GLFW_MOD_CONTROL | GLFW_MOD_ALT)) != 0;
+    bool isLeftClick = (button == ivf::MouseButton::Left);
+    bool hasModifiers = (mods.shift() || mods.control() || mods.alt());
 
     // Determine if this should be placement or camera operation
     m_shouldBlockCamera = false;
 
-    if (action == GLFW_PRESS)
+    if (action == ivf::InputAction::Press)
     {
         if (isLeftClick && isCreateMode && !hasModifiers)
         {
@@ -714,25 +714,25 @@ void PlacementMixin::updateInteractionMode(int button, int action, int mods)
             m_shouldBlockCamera = false; // Let camera handle modified clicks
         }
     }
-    else if (action == GLFW_RELEASE)
+    else if (action == ivf::InputAction::Release)
     {
         // On release, check if we should continue blocking
         m_shouldBlockCamera = hasSelection && (currentMode() == PlacementMode::MOVE);
     }
 }
 
-bool PlacementMixin::shouldHandleInAutoMode(int button, int /*action*/, int mods) const
+bool PlacementMixin::shouldHandleInAutoMode(ivf::MouseButton button, ivf::InputAction /*action*/, ivf::Modifiers mods) const
 {
     bool hasSelection = !selectedNodes().empty();
     bool isCreateMode = (currentMode() == PlacementMode::CREATE);
-    bool isLeftClick = (button == GLFW_MOUSE_BUTTON_LEFT);
-    bool hasModifiers = (mods & (GLFW_MOD_SHIFT | GLFW_MOD_CONTROL | GLFW_MOD_ALT)) != 0;
+    bool isLeftClick = (button == ivf::MouseButton::Left);
+    bool hasModifiers = (mods.shift() || mods.control() || mods.alt());
 
     // Handle placement for:
     // - Left clicks in create mode without modifiers
     // - Any interaction when nodes are selected
     // - Middle mouse is reserved for camera zoom, don't interfere
-    if (button == GLFW_MOUSE_BUTTON_MIDDLE)
+    if (button == ivf::MouseButton::Middle)
     {
         return false;
     }

@@ -87,14 +87,12 @@ public:
      * @return Const reference to the NodeMap.
      */
     const NodeMap &map() const;
-    [[deprecated("Use map() instead")]] const NodeMap &getMap() const { return map(); }
 
     /**
      * @brief Get a copy of the internal map.
      * @return A copy of the NodeMap.
      */
     NodeMap mapCopy() const;
-    [[deprecated("Use mapCopy() instead")]] NodeMap getMapCopy() const { return mapCopy(); }
 };
 
 } // namespace ivf

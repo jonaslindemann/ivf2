@@ -320,14 +320,14 @@ public:
      * @brief Get the number of effects in the list.
      * @return int Number of effects.
      */
-    virtual int getEffectCount() const override;
+    virtual int effectCount() const override;
 
     /**
      * @brief Get an effect by index.
      * @param index Effect index.
      * @return std::shared_ptr<ivf::Effect> Effect at the given index, or nullptr if invalid.
      */
-    virtual std::shared_ptr<ivf::Effect> getEffect(int index) const override;
+    virtual std::shared_ptr<ivf::Effect> effect(int index) const override;
 
     /**
      * @brief Enable a specific effect by index.
@@ -365,15 +365,6 @@ public:
      * @return bool True if reordering was successful.
      */
     virtual bool reorderEffect(int fromIndex, int toIndex) override;
-
-    // Legacy effect interface methods (for backward compatibility)
-
-    /**
-     * @brief Get a specific effect by index (legacy method).
-     * @param index Effect index.
-     * @return ivf::EffectPtr Shared pointer to the effect.
-     */
-    ivf::EffectPtr effect(int index);
 
     /**
      * @brief Get the clear color of the scene.
@@ -810,10 +801,10 @@ protected:
      */
     void doChar(unsigned int codepoint) override;
 
-    virtual void doKey(int key, int scancode, int action, int mods) override;
+    virtual void doKey(ivf::Key key, int scancode, ivf::InputAction action, ivf::Modifiers mods) override;
 
     virtual void doMousePosition(double x, double y) override;
-    virtual void doMouseButton(int button, int action, int mods) override;
+    virtual void doMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods) override;
 };
 
 /**

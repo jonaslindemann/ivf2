@@ -25,8 +25,8 @@ namespace ivf {
  *     m_wave->setTime(t);
  *     m_particles->update(dt);
  * }
- * void onKey(int key, int, int action, int) {
- *     if (key == GLFW_KEY_SPACE && action == GLFW_PRESS)
+ * void onKey(ivf::Key key, int, ivf::InputAction action, ivf::Modifiers) {
+ *     if (key == ivf::Key::Space && action == ivf::InputAction::Press)
  *         ivf::TimeController::instance()->togglePause();
  * }
  * @endcode

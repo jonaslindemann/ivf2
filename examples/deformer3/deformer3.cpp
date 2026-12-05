@@ -178,37 +178,37 @@ public:
         m_defSphere->applyDeformers();
     }
 
-    virtual void onKey(int key, int /*scancode*/, int action, int mods) override
+    virtual void onKey(ivf::Key key, int /*scancode*/, ivf::InputAction action, ivf::Modifiers mods) override
     {
-        if (key == GLFW_KEY_1)
+        if (key == ivf::Key::Digit1)
         {
             m_objectInspector->setObject(m_defSphere);
         }
-        else if (key == GLFW_KEY_2)
+        else if (key == ivf::Key::Digit2)
         {
             m_objectInspector->setObject(m_defPlane);
         }
-        else if (key == GLFW_KEY_3)
+        else if (key == ivf::Key::Digit3)
         {
             m_objectInspector->setObject(m_defCylinder);
         }
 
-        if ((key == GLFW_KEY_1) && mods == GLFW_MOD_SHIFT)
+        if ((key == ivf::Key::Digit1) && mods == ivf::Modifiers(ivf::Modifiers::Shift))
         {
             m_objectInspector->setObject(m_uniformNoise);
         }
-        else if ((key == GLFW_KEY_2) && mods == GLFW_MOD_SHIFT)
+        else if ((key == ivf::Key::Digit2) && mods == ivf::Modifiers(ivf::Modifiers::Shift))
         {
             m_objectInspector->setObject(m_gaussianNoise);
         }
-        else if ((key == GLFW_KEY_3) && mods == GLFW_MOD_SHIFT)
+        else if ((key == ivf::Key::Digit3) && mods == ivf::Modifiers(ivf::Modifiers::Shift))
         {
             m_objectInspector->setObject(m_perlinNoise);
         }
 
-        if (key == GLFW_KEY_W && action == GLFW_PRESS)
+        if (key == ivf::Key::W && action == ivf::InputAction::Press)
         {}
-        else if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
+        else if (key == ivf::Key::Escape && action == ivf::InputAction::Press)
         {
             this->close();
         }

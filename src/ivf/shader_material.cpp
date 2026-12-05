@@ -1,4 +1,5 @@
 #include <ivf/shader_material.h>
+#include <ivf/render_context.h>
 
 #include <ivf/light_manager.h>
 #include <ivf/logger.h>
@@ -70,10 +71,10 @@ std::shared_ptr<ShaderMaterial> ShaderMaterial::createFromFiles(const std::strin
                                                                 const std::string &fragPath, const std::string &name,
                                                                 bool watch)
 {
-    auto program = ShaderManager::instance()->compileProgramFromFiles(vertPath, fragPath, name, false);
+    auto program = RenderContext::currentOrFallback()->shaders()->compileProgramFromFiles(vertPath, fragPath, name, false);
     auto material = checkedMaterial(program);
     if (material && watch)
-        ShaderWatcher::instance()->watch(*program, vertPath, fragPath);
+        RenderContext::currentOrFallback()->shaderWatcher()->watch(*program, vertPath, fragPath);
     return material;
 }
 
@@ -81,7 +82,7 @@ std::shared_ptr<ShaderMaterial> ShaderMaterial::createFromStrings(const std::str
                                                                   const std::string &fragSource,
                                                                   const std::string &name)
 {
-    return checkedMaterial(ShaderManager::instance()->compileProgramFromStrings(vertSource, fragSource, name, false));
+    return checkedMaterial(RenderContext::currentOrFallback()->shaders()->compileProgramFromStrings(vertSource, fragSource, name, false));
 }
 
 void ShaderMaterial::setProgram(ProgramPtr program)
@@ -158,7 +159,7 @@ void ShaderMaterial::apply()
         return;
     }
 
-    auto shaderMgr = ShaderManager::instance();
+    auto shaderMgr = RenderContext::currentOrFallback()->shaders();
     m_previousPrograms.push_back(shaderMgr->currentProgram());
     if (shaderMgr->programLocked())
         return; // shadow pass: drawn with the depth program, the uniforms belong to m_program
@@ -171,7 +172,7 @@ void ShaderMaterial::apply()
     Material::apply();
 
     if (useLighting())
-        LightManager::instance()->apply();
+        RenderContext::currentOrFallback()->lights()->apply();
 
     for (const auto &[name, value] : m_globalUniforms)
         if (m_uniforms.find(name) == m_uniforms.end())
@@ -195,16 +196,16 @@ void ShaderMaterial::unapply()
 
     if (previous)
     {
-        ShaderManager::instance()->setCurrentProgram(previous);
+        RenderContext::currentOrFallback()->shaders()->setCurrentProgram(previous);
         refreshManagers();
     }
 }
 
 void ShaderMaterial::refreshManagers()
 {
-    TransformManager::instance()->refreshForProgram();
-    LightManager::instance()->refreshForProgram();
-    SelectionManager::instance()->refreshForProgram();
+    RenderContext::currentOrFallback()->transforms()->refreshForProgram();
+    RenderContext::currentOrFallback()->lights()->refreshForProgram();
+    RenderContext::currentOrFallback()->selection()->refreshForProgram();
 }
 
 void ShaderMaterial::bindTextures()

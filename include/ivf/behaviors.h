@@ -111,25 +111,27 @@ private:
  * btn->addBehavior(std::make_shared<ClickCallbackBehavior>([]{ doSomething(); }));
  * // Or filter by button:
  * btn->addBehavior(std::make_shared<ClickCallbackBehavior>(
- *     []{ doSomething(); }, GLFW_MOUSE_BUTTON_LEFT));
+ *     []{ doSomething(); }, ivf::MouseButton::Left));
  * @endcode
  */
 class ClickCallbackBehavior : public Behavior {
 public:
-    explicit ClickCallbackBehavior(std::function<void()> callback, int buttonFilter = -1)
+    /** @param buttonFilter Only clicks with this button; MouseButton::None for any button. */
+    explicit ClickCallbackBehavior(std::function<void()> callback,
+                                   ivf::MouseButton buttonFilter = ivf::MouseButton::None)
         : m_callback(std::move(callback)), m_button(buttonFilter)
     {}
 
     void onUpdate(Node* /*owner*/, float /*dt*/) override {}
-    void onClick(Node* /*owner*/, int button) override
+    void onClick(Node* /*owner*/, ivf::MouseButton button) override
     {
-        if (m_button < 0 || button == m_button)
+        if (m_button == ivf::MouseButton::None || button == m_button)
             if (m_callback) m_callback();
     }
 
 private:
     std::function<void()> m_callback;
-    int m_button;
+    ivf::MouseButton m_button;
 };
 
 // ---- FollowSplineBehavior --------------------------------------------------

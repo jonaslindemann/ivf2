@@ -136,7 +136,7 @@ cmake --build build --parallel
 
 The `IVF2_WITH_*` options switch optional dependencies. Each also selects the matching vcpkg
 feature, so a disabled library is not downloaded or built. With a feature off, its classes still
-exist but log an error and do nothing (`ModelLoader::loadModel` throws). Check what a build
+exist but log an error and do nothing (`ModelLoader::load` returns an error). Check what a build
 supports with the macros in the generated `<ivf/config.h>` (`IVF2_HAS_ASSIMP`, ...) or with
 `find_package(ivf2 REQUIRED COMPONENTS Assimp FreeType Audio Midi Music)`. The `minimal`
 preset turns all of them off.

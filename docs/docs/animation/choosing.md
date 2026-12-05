@@ -46,9 +46,9 @@ A tween animates one value from its current state to a target over a duration, w
 
 glm::vec3 m_cubePos{0.0f};
 
-void onKey(int key, int, int action, int) override
+void onKey(ivf::Key key, int, ivf::InputAction action, ivf::Modifiers) override
 {
-    if (key == GLFW_KEY_SPACE && action == GLFW_PRESS)
+    if (key == ivf::Key::Space && action == ivf::InputAction::Press)
         ivf::TweenManager::instance()->to(m_cubePos, glm::vec3(3.0f, 1.0f, 0.0f), 1.2f, ivf::Easing::CubicInOut);
 }
 

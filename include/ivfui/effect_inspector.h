@@ -33,14 +33,14 @@ public:
      * @brief Get the number of effects in the list.
      * @return int Number of effects.
      */
-    virtual int getEffectCount() const = 0;
+    virtual int effectCount() const = 0;
 
     /**
      * @brief Get an effect by index.
      * @param index Effect index.
      * @return std::shared_ptr<ivf::Effect> Effect at the given index, or nullptr if invalid.
      */
-    virtual std::shared_ptr<ivf::Effect> getEffect(int index) const = 0;
+    virtual std::shared_ptr<ivf::Effect> effect(int index) const = 0;
 
     /**
      * @brief Enable a specific effect by index.
@@ -302,14 +302,14 @@ private:
      * @brief Get the number of effects from the provider.
      * @return int Number of effects.
      */
-    int getEffectCount() const;
+    int effectCount() const;
 
     /**
      * @brief Get an effect by index from the provider.
      * @param index Effect index.
      * @return std::shared_ptr<ivf::Effect> Effect at the given index.
      */
-    std::shared_ptr<ivf::Effect> getEffect(int index) const;
+    std::shared_ptr<ivf::Effect> effect(int index) const;
 };
 
 /**

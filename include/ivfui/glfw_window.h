@@ -16,6 +16,7 @@
 
 #include <vector>
 
+#include <ivf/input.h>
 #include <ivf/render_context.h>
 
 #include <ivfui/frame_writer.h>
@@ -63,9 +64,9 @@ private:
     GLFWwindow *m_window;       ///< Native GLFW window handle.
     int m_width, m_height;      ///< Window dimensions.
     std::string m_title;        ///< Window title.
-    int m_mouseButton;          ///< Last mouse button event.
-    int m_mouseAction;          ///< Last mouse action event.
-    int m_mouseMods;            ///< Last mouse modifier flags.
+    ivf::MouseButton m_mouseButton{ivf::MouseButton::None}; ///< Last mouse button event.
+    ivf::InputAction m_mouseAction{ivf::InputAction::Release}; ///< Last mouse action event.
+    ivf::Modifiers m_mouseMods;  ///< Last mouse modifier keys.
     int m_mouseX;               ///< Last mouse X position.
     int m_mouseY;               ///< Last mouse Y position.
     bool m_shiftDown;           ///< Shift key state.
@@ -119,7 +120,7 @@ private:
 
     // Double-click detection
     double m_lastClickTime;     ///< glfwGetTime() of the most recent button press.
-    int m_lastClickButton;      ///< Button code of the most recent click.
+    ivf::MouseButton m_lastClickButton{ivf::MouseButton::None}; ///< Button of the most recent click.
     static constexpr double k_doubleClickInterval = 0.3; ///< Max seconds between two clicks.
 
     // GPU frame timing (GL_TIME_ELAPSED queries, read back a few frames later)
@@ -318,22 +319,19 @@ public:
     GLFWwindow *ref();
 
     /**
-     * @brief Get the last mouse button event.
-     * @return int Mouse button code.
+     * @brief The button of the last mouse button event (MouseButton::None before the first).
      */
-    int mouseButton() const;
+    ivf::MouseButton mouseButton() const;
 
     /**
-     * @brief Get the last mouse action event.
-     * @return int Mouse action code.
+     * @brief The action of the last mouse button event.
      */
-    int mouseAction() const;
+    ivf::InputAction mouseAction() const;
 
     /**
-     * @brief Get the last mouse modifier flags.
-     * @return int Modifier flags.
+     * @brief The modifier keys of the last mouse button event.
      */
-    int mouseMods() const;
+    ivf::Modifiers mouseMods() const;
 
     /**
      * @brief Get the last mouse X position.
@@ -541,7 +539,7 @@ public:
      * @param action Key action.
      * @param mods Modifier flags.
      */
-    virtual void doKey(int key, int scancode, int action, int mods);
+    virtual void doKey(ivf::Key key, int scancode, ivf::InputAction action, ivf::Modifiers mods);
 
     /**
      * @brief Handle a typed character (Unicode code point, after the keyboard layout).
@@ -571,7 +569,7 @@ public:
      * @param action Mouse action code.
      * @param mods Modifier flags.
      */
-    virtual void doMouseButton(int button, int action, int mods);
+    virtual void doMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods);
 
     /**
      * @brief Handle window resize events (override for custom behavior).
@@ -630,12 +628,12 @@ public:
      * Mouse drag event — fired every frame the mouse moves while a button is held.
      * dx/dy are the pixel deltas since the last position event.
      */
-    virtual void onMouseDrag(double x, double y, double dx, double dy, int button);
+    virtual void onMouseDrag(double x, double y, double dx, double dy, ivf::MouseButton button);
 
     /** Double-click event — fired when the same button is clicked twice within k_doubleClickInterval seconds. */
-    virtual void onDoubleClick(int button, int mods);
+    virtual void onDoubleClick(ivf::MouseButton button, ivf::Modifiers mods);
 
-    virtual void onKey(int key, int scancode, int action, int mods);
+    virtual void onKey(ivf::Key key, int scancode, ivf::InputAction action, ivf::Modifiers mods);
 
     /**
      * @brief Called for each typed character (Unicode code point); see doChar().
@@ -655,7 +653,7 @@ public:
      * @param action Mouse action code.
      * @param mods Modifier flags.
      */
-    virtual void onMouseButton(int button, int action, int mods);
+    virtual void onMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods);
 
     /**
      * @brief Window resize event callback (calls doResize by default).

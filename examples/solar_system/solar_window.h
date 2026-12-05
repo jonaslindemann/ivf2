@@ -66,7 +66,7 @@ public:
 
     int onSetup() override;
     void onUpdate() override;
-    void onKey(int key, int scancode, int action, int mods) override;
+    void onKey(ivf::Key key, int scancode, ivf::InputAction action, ivf::Modifiers mods) override;
 
     void onClearPlanets();
     void onClearSuns();

@@ -41,11 +41,11 @@ void PathCameraManipulator::move(glm::vec3 delta)
     m_idle = 0.0;
 }
 
-void PathCameraManipulator::handleMouseDrag(double dx, double dy, int button)
+void PathCameraManipulator::handleMouseDrag(double dx, double dy, ivf::MouseButton button)
 {
-    if (button == GLFW_MOUSE_BUTTON_LEFT)
+    if (button == ivf::MouseButton::Left)
         look(float(dx), float(dy));
-    else if (button == GLFW_MOUSE_BUTTON_RIGHT)
+    else if (button == ivf::MouseButton::Right)
         move(glm::vec3(float(dx), float(-dy), 0.0f) * m_settings.moveSpeed);
 }
 

@@ -110,23 +110,6 @@ public:
     [[nodiscard]] const LightsBlock &lightsBlock() const;
 
     /**
-     * @brief The LightManager of the current RenderContext (RenderContext::current()->lights()).
-     * @return LightManager* Pointer to the manager.
-     */
-    static LightManager *instance();
-
-    /**
-     * @brief Same as instance(); kept for compatibility.
-     * @return LightManager* Pointer to the manager.
-     */
-    static LightManager *create();
-
-    /**
-     * @brief Deprecated no-op: managers are owned and released by their RenderContext.
-     */
-    static void drop();
-
-    /**
      * @brief Add a new point light to the scene.
      * @return PointLightPtr Shared pointer to the new point light.
      */
@@ -150,7 +133,6 @@ public:
      * @return PointLightPtr Shared pointer to the point light.
      */
     PointLightPtr pointLight(int idx);
-    [[deprecated("Use pointLight() instead")]] PointLightPtr getPointLight(int idx) { return pointLight(idx); }
 
     /**
      * @brief Get a directional light by index.
@@ -158,7 +140,6 @@ public:
      * @return DirectionalLightPtr Shared pointer to the directional light.
      */
     DirectionalLightPtr directionalLight(int idx);
-    [[deprecated("Use directionalLight() instead")]] DirectionalLightPtr getDirectionalLight(int idx) { return directionalLight(idx); }
 
     /**
      * @brief Get a spot light by index.
@@ -166,7 +147,6 @@ public:
      * @return SpotLightPtr Shared pointer to the spot light.
      */
     SpotLightPtr spotLight(int idx);
-    [[deprecated("Use spotLight() instead")]] SpotLightPtr getSpotLight(int idx) { return spotLight(idx); }
 
     /**
      * @brief Get the number of point lights in the scene.

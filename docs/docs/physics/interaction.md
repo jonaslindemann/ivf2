@@ -27,14 +27,14 @@ class SandboxWindow : public ivfui::GLFWSceneWindow {
         // ...
     }
 
-    void onMouseButton(int button, int action, int mods) override
+    void onMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods) override
     {
-        if (button == GLFW_MOUSE_BUTTON_LEFT)
+        if (button == ivf::MouseButton::Left)
         {
-            if (action == GLFW_PRESS && !ImGui::GetIO().WantCaptureMouse &&
+            if (action == ivf::InputAction::Press && !ImGui::GetIO().WantCaptureMouse &&
                 m_drag->grab(cameraRay(mouseX(), mouseY())))
                 cameraManipulator()->setManipulationBlocked(true);   // the mouse moves the body, not the camera
-            else if (action == GLFW_RELEASE && m_drag->isDragging())
+            else if (action == ivf::InputAction::Release && m_drag->isDragging())
             {
                 m_drag->release();
                 cameraManipulator()->setManipulationBlocked(false);

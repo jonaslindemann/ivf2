@@ -137,7 +137,7 @@ void CheckerboardTexture::setColors(const glm::vec4 &color1, const glm::vec4 &co
     m_needsRegeneration = true;
 }
 
-glm::vec4 CheckerboardTexture::getPixel(float u, float v)
+glm::vec4 CheckerboardTexture::pixel(float u, float v)
 {
     float checker = ProcUtils::checkerboard(u * m_width, v * m_height, static_cast<float>(m_checkerSize));
     return (checker > 0.5f) ? m_color1 : m_color2;
@@ -149,7 +149,7 @@ void CheckerboardTexture::generate()
         for (int x = 0; x < m_width; x++) {
             float u = static_cast<float>(x) / m_width;
             float v = static_cast<float>(y) / m_height;
-            setPixel(x, y, getPixel(u, v));
+            setPixel(x, y, pixel(u, v));
         }
     }
 }
@@ -207,7 +207,7 @@ void PerlinNoiseTexture::setColorRange(const glm::vec4 &colorLow, const glm::vec
     m_needsRegeneration = true;
 }
 
-glm::vec4 PerlinNoiseTexture::getPixel(float u, float v)
+glm::vec4 PerlinNoiseTexture::pixel(float u, float v)
 {
     float noise = ProcUtils::fbm(u * m_scale, v * m_scale, m_octaves, m_persistence, m_lacunarity);
     float t = (noise + 1.0f) * 0.5f; // Map from [-1, 1] to [0, 1]
@@ -220,7 +220,7 @@ void PerlinNoiseTexture::generate()
         for (int x = 0; x < m_width; x++) {
             float u = static_cast<float>(x) / m_width;
             float v = static_cast<float>(y) / m_height;
-            setPixel(x, y, getPixel(u, v));
+            setPixel(x, y, pixel(u, v));
         }
     }
 }
@@ -268,7 +268,7 @@ void GradientTexture::setCenter(const glm::vec2 &center)
     m_needsRegeneration = true;
 }
 
-glm::vec4 GradientTexture::getPixel(float u, float v)
+glm::vec4 GradientTexture::pixel(float u, float v)
 {
     float t = 0.0f;
     
@@ -287,7 +287,7 @@ void GradientTexture::generate()
         for (int x = 0; x < m_width; x++) {
             float u = static_cast<float>(x) / m_width;
             float v = static_cast<float>(y) / m_height;
-            setPixel(x, y, getPixel(u, v));
+            setPixel(x, y, pixel(u, v));
         }
     }
 }
@@ -329,7 +329,7 @@ void MarbleTexture::setColors(const glm::vec4 &color1, const glm::vec4 &color2)
     m_needsRegeneration = true;
 }
 
-glm::vec4 MarbleTexture::getPixel(float u, float v)
+glm::vec4 MarbleTexture::pixel(float u, float v)
 {
     float marble = ProcUtils::marble(u, v, m_scale, m_octaves);
     return ProcUtils::mixColors(m_color1, m_color2, marble);
@@ -341,7 +341,7 @@ void MarbleTexture::generate()
         for (int x = 0; x < m_width; x++) {
             float u = static_cast<float>(x) / m_width;
             float v = static_cast<float>(y) / m_height;
-            setPixel(x, y, getPixel(u, v));
+            setPixel(x, y, pixel(u, v));
         }
     }
 }
@@ -383,7 +383,7 @@ void WoodTexture::setColors(const glm::vec4 &color1, const glm::vec4 &color2)
     m_needsRegeneration = true;
 }
 
-glm::vec4 WoodTexture::getPixel(float u, float v)
+glm::vec4 WoodTexture::pixel(float u, float v)
 {
     // Center the coordinates
     float x = (u - 0.5f) * 2.0f;
@@ -399,7 +399,7 @@ void WoodTexture::generate()
         for (int x = 0; x < m_width; x++) {
             float u = static_cast<float>(x) / m_width;
             float v = static_cast<float>(y) / m_height;
-            setPixel(x, y, getPixel(u, v));
+            setPixel(x, y, pixel(u, v));
         }
     }
 }

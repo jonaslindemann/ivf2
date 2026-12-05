@@ -1,4 +1,5 @@
 #include <ivf/material.h>
+#include <ivf/render_context.h>
 
 #include <ivf/light_manager.h>
 
@@ -17,11 +18,11 @@ std::shared_ptr<Material> ivf::Material::create(MaterialProps props)
 
 void ivf::Material::apply()
 {
-    LightManager::instance()->setUseLighting(m_useLighting);
-    LightManager::instance()->setUseVertexColors(m_useVertexColor);
-    LightManager::instance()->setDiffuseColor(m_diffuseColor);
-    LightManager::instance()->setAmbientColor(m_ambientColor);
-    LightManager::instance()->setSpecularColor(m_specularColor);
-    LightManager::instance()->setShininess(m_shininess);
-    LightManager::instance()->setAlpha(m_alpha);
+    RenderContext::currentOrFallback()->lights()->setUseLighting(m_useLighting);
+    RenderContext::currentOrFallback()->lights()->setUseVertexColors(m_useVertexColor);
+    RenderContext::currentOrFallback()->lights()->setDiffuseColor(m_diffuseColor);
+    RenderContext::currentOrFallback()->lights()->setAmbientColor(m_ambientColor);
+    RenderContext::currentOrFallback()->lights()->setSpecularColor(m_specularColor);
+    RenderContext::currentOrFallback()->lights()->setShininess(m_shininess);
+    RenderContext::currentOrFallback()->lights()->setAlpha(m_alpha);
 }

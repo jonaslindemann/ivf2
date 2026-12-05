@@ -143,17 +143,17 @@ public:
         }
     }
 
-    void onKey(int key, int scancode, int action, int mods) override
+    void onKey(ivf::Key key, int scancode, ivf::InputAction action, ivf::Modifiers mods) override
     {
         GLFWSceneWindow::onKey(key, scancode, action, mods);
-        if (action != GLFW_PRESS || isExporting())
+        if (action != ivf::InputAction::Press || isExporting())
             return;
-        if (key == GLFW_KEY_E)
+        if (key == ivf::Key::E)
         {
             m_status = "Exporting...";
             exportFrames("export", 30, 120, false);
         }
-        else if (key == GLFW_KEY_S)
+        else if (key == ivf::Key::S)
         {
             saveScreenshot("screenshot.png");
             m_status = "Saved screenshot.png";

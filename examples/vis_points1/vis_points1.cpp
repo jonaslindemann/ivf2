@@ -148,12 +148,12 @@ public:
         m_cloud->setOpacity(m_opacity);
     }
 
-    void onMouseButton(int button, int action, int /*mods*/) override
+    void onMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers /*mods*/) override
     {
         // Click (without dragging the camera) picks the point under the mouse
-        if (button != GLFW_MOUSE_BUTTON_LEFT)
+        if (button != ivf::MouseButton::Left)
             return;
-        if (action == GLFW_PRESS)
+        if (action == ivf::InputAction::Press)
         {
             m_pressX = mouseX();
             m_pressY = mouseY();

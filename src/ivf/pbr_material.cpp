@@ -51,13 +51,13 @@ std::shared_ptr<PBRMaterial> PBRMaterial::create()
 void PBRMaterial::apply()
 {
     // Switch to the PBR shader program
-    ShaderManager::instance()->setCurrentProgram("pbr");
+    RenderContext::currentOrFallback()->shaders()->setCurrentProgram("pbr");
 
     // Re-cache all manager uniform IDs for the PBR program and upload current matrices
     refreshManagers();
 
     // Upload PBR scalar uniforms
-    auto prog = ShaderManager::instance()->currentProgram();
+    auto prog = RenderContext::currentOrFallback()->shaders()->currentProgram();
     prog->uniformVec4("pbr.albedo",    m_albedo);
     prog->uniformFloat("pbr.roughness", m_roughness);
     prog->uniformFloat("pbr.metallic",  m_metallic);
@@ -68,7 +68,7 @@ void PBRMaterial::apply()
     bindMaps();
 
     // Apply lights through the now-refreshed LightManager
-    LightManager::instance()->apply();
+    RenderContext::currentOrFallback()->lights()->apply();
 }
 
 void PBRMaterial::unapply()
@@ -76,15 +76,15 @@ void PBRMaterial::unapply()
     unbindMaps();
 
     // Restore the "basic" shader and re-cache manager IDs for the basic program
-    ShaderManager::instance()->setCurrentProgram("basic");
+    RenderContext::currentOrFallback()->shaders()->setCurrentProgram("basic");
     refreshManagers();
 }
 
 void PBRMaterial::refreshManagers()
 {
-    TransformManager::instance()->refreshForProgram();
-    LightManager::instance()->refreshForProgram();
-    SelectionManager::instance()->refreshForProgram();
+    RenderContext::currentOrFallback()->transforms()->refreshForProgram();
+    RenderContext::currentOrFallback()->lights()->refreshForProgram();
+    RenderContext::currentOrFallback()->selection()->refreshForProgram();
 }
 
 RenderLayer PBRMaterial::renderLayer() const
@@ -94,7 +94,7 @@ RenderLayer PBRMaterial::renderLayer() const
 
 void PBRMaterial::bindMaps()
 {
-    auto prog = ShaderManager::instance()->currentProgram();
+    auto prog = RenderContext::currentOrFallback()->shaders()->currentProgram();
 
     if (m_albedoMap) {
         m_albedoMap->setTexUnit(0);

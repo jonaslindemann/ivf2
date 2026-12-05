@@ -22,8 +22,8 @@ public:
         return 0;
     }
 
-    virtual void onKey(int key, int scancode, int action, int mods) override {
-        if (key == GLFW_KEY_E && action == GLFW_PRESS) {
+    virtual void onKey(ivf::Key key, int scancode, ivf::InputAction action, ivf::Modifiers mods) override {
+        if (key == ivf::Key::E && action == ivf::InputAction::Press) {
             // Toggle effect inspector with 'E' key
             this->showEffectInspector();
         }

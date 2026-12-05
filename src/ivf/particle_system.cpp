@@ -322,7 +322,7 @@ void ParticleSystem::doDraw()
                     GLsizeiptr(idx * sizeof(InstanceData)),
                     m_instanceData.data());
 
-    auto& xfm = *TransformManager::instance();
+    auto& xfm = *RenderContext::currentOrFallback()->transforms();
     glm::mat4 vp = xfm.projectionMatrix() * xfm.viewMatrix();
 
     glUseProgram(m_program);
@@ -360,7 +360,7 @@ void ParticleSystem::doDraw()
     if (m_texture) m_texture->unbind();
 
     // Restore the scene's basic shader so subsequent drawing uses the correct program.
-    ShaderManager::instance()->currentProgram()->use();
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->use();
 }
 
 } // namespace ivf

@@ -388,14 +388,6 @@ static Result<std::shared_ptr<CompositeNode>> loadWithAssimp(const std::string &
 
 #endif // IVF2_HAS_ASSIMP
 
-std::shared_ptr<CompositeNode> ModelLoader::loadModel(const std::string &path)
-{
-    auto model = load(path);
-    if (!model)
-        throw std::runtime_error(model.error().message);
-    return *model;
-}
-
 Result<std::shared_ptr<CompositeNode>> ModelLoader::load(const std::string &path)
 {
     // glTF has its own loader (materials, skins and animations); assimp reads the rest

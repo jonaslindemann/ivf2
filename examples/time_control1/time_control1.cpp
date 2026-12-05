@@ -111,18 +111,18 @@ public:
         }
     }
 
-    void onKey(int key, int /*scancode*/, int action, int /*mods*/) override
+    void onKey(ivf::Key key, int /*scancode*/, ivf::InputAction action, ivf::Modifiers /*mods*/) override
     {
-        if (action != GLFW_PRESS)
+        if (action != ivf::InputAction::Press)
             return;
         auto *tc = TimeController::instance();
-        if (key == GLFW_KEY_SPACE)
+        if (key == ivf::Key::Space)
             tc->togglePause();
-        else if (key == GLFW_KEY_EQUAL || key == GLFW_KEY_KP_ADD)
+        else if (key == ivf::Key::Equal || key == ivf::Key::KeypadAdd)
             tc->setScale(std::min(4.0f, tc->scale() + 0.1f));
-        else if (key == GLFW_KEY_MINUS || key == GLFW_KEY_KP_SUBTRACT)
+        else if (key == ivf::Key::Minus || key == ivf::Key::KeypadSubtract)
             tc->setScale(std::max(0.0f, tc->scale() - 0.1f));
-        else if (key == GLFW_KEY_R)
+        else if (key == ivf::Key::R)
             tc->reset();
     }
 

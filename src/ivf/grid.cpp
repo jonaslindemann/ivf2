@@ -1,4 +1,5 @@
 #include <ivf/grid.h>
+#include <ivf/render_context.h>
 
 #include <ivf/light_manager.h>
 
@@ -586,8 +587,8 @@ float ivf::Grid::markerSize() const
 
 void Grid::doPreDraw()
 {
-    LightManager::instance()->saveState();
-    LightManager::instance()->disableLighting();
+    RenderContext::currentOrFallback()->lights()->saveState();
+    RenderContext::currentOrFallback()->lights()->disableLighting();
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_ONE, GL_ONE);
@@ -595,6 +596,6 @@ void Grid::doPreDraw()
 
 void Grid::doPostDraw()
 {
-    LightManager::instance()->restoreState();
+    RenderContext::currentOrFallback()->lights()->restoreState();
     glDisable(GL_BLEND);
 }

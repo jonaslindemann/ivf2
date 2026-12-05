@@ -336,14 +336,14 @@ public:
         m_brokenWelds = 0;
     }
 
-    void onMouseButton(int button, int action, int mods) override
+    void onMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods) override
     {
-        if (button == GLFW_MOUSE_BUTTON_LEFT)
+        if (button == ivf::MouseButton::Left)
         {
-            if (action == GLFW_PRESS && !ImGui::GetIO().WantCaptureMouse &&
+            if (action == ivf::InputAction::Press && !ImGui::GetIO().WantCaptureMouse &&
                 m_drag->grab(cameraRay(mouseX(), mouseY())))
                 cameraManipulator()->setManipulationBlocked(true);
-            else if (action == GLFW_RELEASE && m_drag->isDragging())
+            else if (action == ivf::InputAction::Release && m_drag->isDragging())
             {
                 m_drag->release();
                 cameraManipulator()->setManipulationBlocked(false);
@@ -389,17 +389,17 @@ public:
         ImGui::End();
     }
 
-    void onKey(int key, int scancode, int action, int mods) override
+    void onKey(ivf::Key key, int scancode, ivf::InputAction action, ivf::Modifiers mods) override
     {
-        if (action == GLFW_PRESS)
+        if (action == ivf::InputAction::Press)
         {
-            if (key == GLFW_KEY_P)
+            if (key == ivf::Key::P)
                 m_world->setPaused(!m_world->isPaused());
-            else if (key == GLFW_KEY_R)
+            else if (key == ivf::Key::R)
                 resetScene();
-            else if (key == GLFW_KEY_SPACE)
+            else if (key == ivf::Key::Space)
                 throwBall();
-            else if (key == GLFW_KEY_L)
+            else if (key == ivf::Key::L)
                 m_debugView = !m_debugView;
         }
         GLFWSceneWindow::onKey(key, scancode, action, mods);

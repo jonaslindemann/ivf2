@@ -460,7 +460,7 @@ void GPUProceduralTexture::regenerate()
     glViewport(oldViewport[0], oldViewport[1], oldViewport[2], oldViewport[3]);
     
     // Restore the stock shader
-    ShaderManager::instance()->setCurrentProgram("basic");
+    RenderContext::current()->shaders()->setCurrentProgram("basic");
     
     m_needsRegeneration = false;
     

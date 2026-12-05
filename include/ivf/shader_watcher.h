@@ -5,12 +5,12 @@
  * @brief Hot-reload support for file-based GLSL shader programs.
  *
  * @code
- * auto prog = ShaderManager::instance()->compileProgramFromFiles("vs.glsl", "fs.glsl", "myShader");
+ * auto prog = renderContext()->shaders()->compileProgramFromFiles("vs.glsl", "fs.glsl", "myShader");
  * if (prog)
- *     ShaderWatcher::instance()->watch(*prog, "vs.glsl", "fs.glsl");
+ *     renderContext()->shaderWatcher()->watch(*prog, "vs.glsl", "fs.glsl");
  *
  * // In update loop (GLFWSceneWindow calls this automatically):
- * ShaderWatcher::instance()->update(dt);
+ * renderContext()->shaderWatcher()->update(dt);
  * @endcode
  *
  * On a file change, the watcher recompiles both shaders in place. If compilation
@@ -36,7 +36,6 @@ class ShaderWatcher {
     friend class RenderContext; // owns and creates the manager
 
 public:
-    static ShaderWatcher* instance();
 
     /**
      * @brief Register a program for hot-reload.

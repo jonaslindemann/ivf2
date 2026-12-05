@@ -32,12 +32,12 @@ One line. The panel appears automatically and manages itself.
 The panel and keyboard controls operate on the same `TimeController` singleton, so they stay in sync automatically:
 
 ```cpp
-void onKey(int key, int, int action, int) override
+void onKey(ivf::Key key, int, ivf::InputAction action, ivf::Modifiers) override
 {
-    if (action != GLFW_PRESS) return;
+    if (action != ivf::InputAction::Press) return;
     auto *tc = ivf::TimeController::instance();
-    if (key == GLFW_KEY_SPACE) tc->togglePause();
-    if (key == GLFW_KEY_R)     tc->reset();
+    if (key == ivf::Key::Space) tc->togglePause();
+    if (key == ivf::Key::R)     tc->reset();
 }
 ```
 

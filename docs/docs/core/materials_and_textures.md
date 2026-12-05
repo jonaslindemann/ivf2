@@ -74,10 +74,10 @@ box->setPos(glm::vec3(3.0, 0.0, 0.0));
 
 There are some propoerties the control how the texture is applied to the node. The `setWrapT()` and `setWrapS()` methods control how the texture is wrapped around the node. The `setMinFilter()` and `setMagFilter()` methods control how the texture is filtered when it is scaled. 
 
-How textures are applied globally is controlled by the `TextureManager` class. This class is a singleton and controls how the textures are applied.
+How textures are applied is controlled by the `TextureManager` of the window's render context.
 
 ```cpp
-auto texMgr = TextureManager::getInstance();
+auto texMgr = renderContext()->textures();
 texMgr->setTextureBlendMode(TextureBlendMode::Normal);
 texMgr->setUseTextures(true);
 texMgr->setBlendFactor(0.5);

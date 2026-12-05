@@ -20,7 +20,7 @@ The `Material` also uses the `LightManager` to determine how to render objects w
 The basic shader model in Ivf2 supports 8 light of each type. The lights are added to the `LightManager` and can be updated dynamically. The following code shows an example of how to create and add a directional light:
 
 ```cpp
-auto lightMgr = LightManager::getInstance();
+auto lightMgr = renderContext()->lights();
 auto pointLight = lightMgr->addPointLight();
 ```
 

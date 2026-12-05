@@ -19,7 +19,7 @@ void Deformer::setInput(std::shared_ptr<Vertices> vertices)
     }
 }
 
-std::shared_ptr<Vertices> Deformer::getOutput()
+std::shared_ptr<Vertices> Deformer::output()
 {
     return m_deformedVertices;
 }

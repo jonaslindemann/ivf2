@@ -6,8 +6,8 @@
  * Every GLFWWindow owns an OpenGL context and an ivf::RenderContext holding the
  * managers for that context (shaders, lights, textures, ...). The window makes
  * its context current before calling onSetup/onUpdate/onDraw and before input
- * callbacks, so renderContext()->lights() - and the classic
- * LightManager::instance() - always refer to the window being processed.
+ * callbacks, so renderContext()->lights() always refers to the window being
+ * processed.
  *
  * Changing the light in one window does not affect the other.
  *

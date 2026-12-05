@@ -240,37 +240,6 @@ public:
     /** @brief Get the output volume of the music. */
     float musicVolume() const;
 
-    // ---- Music stream, original names ----------------------------------------
-    //
-    // The music stream was first introduced for file-based audio reactivity.
-    // These names are kept for compatibility and behave exactly like the
-    // music functions above.
-
-    /** @brief Same as startMusic(). */
-    bool startFileAnalysis(std::string_view path, bool loop = true);
-    /** @brief Same as stopMusic(). */
-    void stopFileAnalysis();
-    /** @brief Same as musicRunning(). */
-    bool fileAnalysisRunning() const;
-    /** @brief Same as pauseMusic(). */
-    void pauseFileAnalysis();
-    /** @brief Same as resumeMusic(). */
-    void resumeFileAnalysis();
-    /** @brief Same as musicPaused(). */
-    bool fileAnalysisPaused() const;
-    /** @brief Same as musicPosition(). */
-    double fileAnalysisPosition() const;
-    /** @brief Same as musicLength(). */
-    double fileAnalysisLength() const;
-    /** @brief Same as seekMusic(). */
-    void seekFileAnalysis(double seconds);
-    /** @brief Same as musicAtEnd(). */
-    bool fileAnalysisAtEnd() const;
-    /** @brief Same as setMusicVolume(). */
-    void setFileAnalysisVolume(float volume);
-    /** @brief Same as musicVolume(). */
-    float fileAnalysisVolume() const;
-
     /**
      * @brief Return a human-readable description of the last error from
      * startMusic() or startCapture().
@@ -295,7 +264,6 @@ public:
      * @return Amplitude in [0, 1].
      */
     float amplitude();
-    [[deprecated("Use amplitude() instead")]] float getAmplitude() { return amplitude(); }
 
     /**
      * @brief Compute a frequency spectrum of the most recent analysis samples.
@@ -310,7 +278,6 @@ public:
      * @return Vector of @p bands magnitudes.
      */
     std::vector<float> fft(int bands = 32);
-    [[deprecated("Use fft() instead")]] std::vector<float> getFFT(int bands = 32) { return fft(bands); }
 
     /**
      * @brief Per-frame update. Call once per frame from your window's onUpdate().

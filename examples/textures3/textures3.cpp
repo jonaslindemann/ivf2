@@ -366,9 +366,9 @@ public:
 
     }
 
-    void onKey(int key, int /*scancode*/, int action, int /*mods*/) override
+    void onKey(ivf::Key key, int /*scancode*/, ivf::InputAction action, ivf::Modifiers /*mods*/) override
     {
-        if (key == GLFW_KEY_F1 && action == GLFW_PRESS)
+        if (key == ivf::Key::F1 && action == ivf::InputAction::Press)
             m_showControlPanel = !m_showControlPanel;
     }
 };

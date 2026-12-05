@@ -15,7 +15,7 @@
  *     m_pathCamera->applyTo(cameraManipulator(), path);
  * }
  *
- * void onMouseDrag(double x, double y, double dx, double dy, int button) override
+ * void onMouseDrag(double x, double y, double dx, double dy, ivf::MouseButton button) override
  * {
  *     m_pathCamera->handleMouseDrag(dx, dy, button);
  * }
@@ -32,6 +32,7 @@
  *   Wheel    — float forward / backward along the view direction
  */
 
+#include <ivf/input.h>
 #include <ivf/scene_timeline.h>
 
 #include <glm/glm.hpp>
@@ -89,7 +90,7 @@ public:
      * @param dx, dy Mouse movement in pixels.
      * @param button GLFW mouse button.
      */
-    void handleMouseDrag(double dx, double dy, int button);
+    void handleMouseDrag(double dx, double dy, ivf::MouseButton button);
 
     /** @brief Forward a scroll step: floats forward or backward. */
     void handleScroll(double yoffset);

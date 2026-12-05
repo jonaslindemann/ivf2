@@ -324,12 +324,3 @@ Result<CompositeNodePtr> SceneSerializer::loadFile(std::string_view path)
     return composite;
 }
 
-bool SceneSerializer::save(CompositeNodePtr root, std::string_view path)
-{
-    return saveFile(std::move(root), path).has_value();
-}
-
-CompositeNodePtr SceneSerializer::load(std::string_view path)
-{
-    return loadFile(path).value_or(nullptr);
-}

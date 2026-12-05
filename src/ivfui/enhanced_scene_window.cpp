@@ -98,7 +98,7 @@ void EnhancedSceneWindow::setNodeMovedCallback(PlacementMixin::NodeMovedCallback
     }
 }
 
-void EnhancedSceneWindow::onMouseButton(int button, int action, int mods)
+void EnhancedSceneWindow::onMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods)
 {
     // First let the placement mixin handle the event (it will check ImGui capture internally)
     if (m_placementMixin && m_placementEnabled)
@@ -122,7 +122,7 @@ void EnhancedSceneWindow::onMousePosition(double x, double y)
     GLFWSceneWindow::onMousePosition(x, y);
 }
 
-void EnhancedSceneWindow::onKey(int key, int scancode, int action, int mods)
+void EnhancedSceneWindow::onKey(ivf::Key key, int scancode, ivf::InputAction action, ivf::Modifiers mods)
 {
     // Handle placement-specific keys first
     if (m_placementMixin && m_placementEnabled)
@@ -131,7 +131,7 @@ void EnhancedSceneWindow::onKey(int key, int scancode, int action, int mods)
     }
 
     // Handle toggle placement mode
-    if (key == GLFW_KEY_P && action == GLFW_PRESS && (mods & GLFW_MOD_CONTROL))
+    if (key == ivf::Key::P && action == ivf::InputAction::Press && mods.control())
     {
         enablePlacement(!m_placementEnabled);
         ivf::logDebug(ivf::logStr("Placement mode ", (m_placementEnabled ? "enabled" : "disabled")), "EnhancedSceneWindow");

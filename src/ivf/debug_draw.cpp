@@ -21,13 +21,6 @@ DebugDraw::~DebugDraw()
         glDeleteProgram(m_program);
 }
 
-// The manager lives in the current RenderContext (see ivf/render_context.h).
-DebugDraw *DebugDraw::instance()
-{
-    return RenderContext::currentOrFallback()->debugDraw();
-}
-
-
 // ---- Inline shaders --------------------------------------------------------
 
 static const char* k_vertSrc = R"(

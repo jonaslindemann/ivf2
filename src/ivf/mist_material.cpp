@@ -1,4 +1,5 @@
 #include <ivf/mist_material.h>
+#include <ivf/render_context.h>
 #include <ivf/uniform_blocks.h>
 
 #include <ivf/logger.h>
@@ -61,7 +62,7 @@ MistMaterial::MistMaterial(glm::vec3 color, float opacity, float radius)
 
 std::shared_ptr<MistMaterial> MistMaterial::create(glm::vec3 color, float opacity, float radius)
 {
-    auto shaderMgr = ShaderManager::instance();
+    auto shaderMgr = RenderContext::currentOrFallback()->shaders();
 
     // All mist materials share one program
     auto program = shaderMgr->program(kProgramName);

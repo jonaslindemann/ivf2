@@ -1,4 +1,5 @@
 #include <ivfui/fly_camera_manipulator.h>
+#include <ivf/render_context.h>
 
 #include <ivf/transform_manager.h>
 #include <ivf/light_manager.h>
@@ -59,7 +60,7 @@ void FlyCameraManipulator::updateVectors()
 
 void FlyCameraManipulator::updateProjection()
 {
-    auto* xfm = TransformManager::instance();
+    auto* xfm = RenderContext::currentOrFallback()->transforms();
     xfm->enableProjectionMatrix();
     xfm->identity();
     xfm->perspective(static_cast<float>(m_fov), float(m_width) / float(m_height), static_cast<float>(m_nearZ), static_cast<float>(m_farZ));
@@ -68,7 +69,7 @@ void FlyCameraManipulator::updateProjection()
 
 void FlyCameraManipulator::updateView()
 {
-    auto* xfm = TransformManager::instance();
+    auto* xfm = RenderContext::currentOrFallback()->transforms();
     xfm->enableViewMatrix();
     xfm->identity();
     xfm->lookAt(m_pos, m_pos + m_forward);
@@ -86,7 +87,7 @@ void FlyCameraManipulator::update(double dt)
 
     if (m_firstTime || sizeChanged) {
         updateProjection();
-        LightManager::instance()->apply();
+        RenderContext::currentOrFallback()->lights()->apply();
         if (m_firstTime) {
             updateView();
             m_firstTime = false;

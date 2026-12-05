@@ -98,7 +98,7 @@ void Skybox::doDraw()
     if (!m_cubemap) return;
     if (!m_gpuReady) initGPU();
 
-    auto& xfm = *TransformManager::instance();
+    auto& xfm = *RenderContext::currentOrFallback()->transforms();
 
     // Remove translation from view matrix (keep only rotation)
     glm::mat4 view = glm::mat4(glm::mat3(xfm.viewMatrix()));
@@ -129,7 +129,7 @@ void Skybox::doDraw()
 
     m_cubemap->unbind();
 
-    auto currentProgram = ShaderManager::instance()->currentProgram();
+    auto currentProgram = RenderContext::currentOrFallback()->shaders()->currentProgram();
     if (currentProgram)
         currentProgram->use();
 

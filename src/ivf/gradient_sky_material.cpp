@@ -1,4 +1,5 @@
 #include <ivf/gradient_sky_material.h>
+#include <ivf/render_context.h>
 #include <ivf/uniform_blocks.h>
 
 #include <ivf/logger.h>
@@ -97,7 +98,7 @@ GradientSkyMaterial::GradientSkyMaterial(glm::vec3 zenithColor, glm::vec3 horizo
 
 std::shared_ptr<GradientSkyMaterial> GradientSkyMaterial::create(glm::vec3 zenithColor, glm::vec3 horizonColor)
 {
-    auto shaderMgr = ShaderManager::instance();
+    auto shaderMgr = RenderContext::currentOrFallback()->shaders();
 
     // All sky materials share one program
     auto program = shaderMgr->program(kProgramName);

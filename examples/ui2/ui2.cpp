@@ -433,21 +433,21 @@ public:
         }
     }
 
-    void onKey(int key, int /*scancode*/, int action, int /*mods*/)
+    void onKey(ivf::Key key, int /*scancode*/, ivf::InputAction action, ivf::Modifiers /*mods*/)
     {
-        if ((key == GLFW_KEY_1) && (action == GLFW_PRESS))
+        if ((key == ivf::Key::Digit1) && (action == ivf::InputAction::Press))
             m_window1 = !m_window1;
 
-        if ((key == GLFW_KEY_2) && (action == GLFW_PRESS))
+        if ((key == ivf::Key::Digit2) && (action == ivf::InputAction::Press))
             m_window2 = !m_window2;
 
-        if ((key == GLFW_KEY_3) && (action == GLFW_PRESS))
+        if ((key == ivf::Key::Digit3) && (action == ivf::InputAction::Press))
             m_window3 = !m_window3; 
 
-        if ((key == GLFW_KEY_4) && (action == GLFW_PRESS))
+        if ((key == ivf::Key::Digit4) && (action == ivf::InputAction::Press))
             m_window4 = !m_window4;
 
-        if ((key == GLFW_KEY_5) && (action == GLFW_PRESS))
+        if ((key == ivf::Key::Digit5) && (action == ivf::InputAction::Press))
             m_window5 = !m_window5;
     }
 

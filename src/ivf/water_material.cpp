@@ -1,4 +1,5 @@
 #include <ivf/water_material.h>
+#include <ivf/render_context.h>
 #include <ivf/uniform_blocks.h>
 
 #include <ivf/logger.h>
@@ -102,7 +103,7 @@ WaterMaterial::WaterMaterial(PlanarReflectionPtr reflection) : m_reflection(refl
 
 std::shared_ptr<WaterMaterial> WaterMaterial::create(PlanarReflectionPtr reflection)
 {
-    auto shaderMgr = ShaderManager::instance();
+    auto shaderMgr = RenderContext::currentOrFallback()->shaders();
 
     // All water materials share one program
     auto program = shaderMgr->program(kProgramName);

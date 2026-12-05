@@ -104,9 +104,9 @@ public:
         m_ps->update(static_cast<float>(dt));
     }
 
-    void onKey(int key, int /*sc*/, int action, int /*mods*/) override
+    void onKey(ivf::Key key, int /*sc*/, ivf::InputAction action, ivf::Modifiers /*mods*/) override
     {
-        if (action == GLFW_PRESS && key == GLFW_KEY_SPACE)
+        if (action == ivf::InputAction::Press && key == ivf::Key::Space)
             TimeController::instance()->togglePause();
     }
 

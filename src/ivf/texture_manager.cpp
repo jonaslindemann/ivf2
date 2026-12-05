@@ -7,46 +7,31 @@
 using namespace ivf;
 
 // The manager lives in the current RenderContext (see ivf/render_context.h).
-TextureManager *TextureManager::instance()
-{
-    return RenderContext::currentOrFallback()->textures();
-}
-
-TextureManager *TextureManager::create()
-{
-    return instance();
-}
-
-void TextureManager::drop()
-{
-    // Managers are released together with their RenderContext.
-}
-
 TextureManager::TextureManager()
     : m_textureBlendMode(TextureBlendMode::Normal), m_textureBlendModeId(-1), m_blendFactor(1.0), m_blendFactorId(-1),
       m_useTexture(true), m_useTextureId(-1), m_globalMultitexturingEnabled(true)
 {
-    m_textureBlendModeId = ShaderManager::instance()->currentProgram()->uniformLoc("blendMode");
-    m_blendFactorId = ShaderManager::instance()->currentProgram()->uniformLoc("blendFactor");
-    m_useTextureId = ShaderManager::instance()->currentProgram()->uniformLoc("useTexture");
+    m_textureBlendModeId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("blendMode");
+    m_blendFactorId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("blendFactor");
+    m_useTextureId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("useTexture");
 }
 
 void ivf::TextureManager::setTextureBlendMode(TextureBlendMode blendMode)
 {
     m_textureBlendMode = blendMode;
-    ShaderManager::instance()->currentProgram()->uniformInt(m_textureBlendModeId, (GLint)m_textureBlendMode);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformInt(m_textureBlendModeId, (GLint)m_textureBlendMode);
 }
 
 void ivf::TextureManager::setBlendFactor(float blendFactor)
 {
     m_blendFactor = blendFactor;
-    ShaderManager::instance()->currentProgram()->uniformFloat(m_blendFactorId, m_blendFactor);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformFloat(m_blendFactorId, m_blendFactor);
 }
 
 void TextureManager::setUseTexture(bool flag)
 {
     m_useTexture = flag;
-    ShaderManager::instance()->currentProgram()->uniformBool(m_useTextureId, m_useTexture);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool(m_useTextureId, m_useTexture);
 }
 
 TextureBlendMode ivf::TextureManager::textureBlendMode() const
@@ -76,9 +61,9 @@ bool ivf::TextureManager::globalMultitexturingEnabled() const
 
 void ivf::TextureManager::apply()
 {
-    ShaderManager::instance()->currentProgram()->uniformInt(m_textureBlendModeId, (GLint)m_textureBlendMode);
-    ShaderManager::instance()->currentProgram()->uniformFloat(m_blendFactorId, m_blendFactor);
-    ShaderManager::instance()->currentProgram()->uniformBool(m_useTextureId, m_useTexture);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformInt(m_textureBlendModeId, (GLint)m_textureBlendMode);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformFloat(m_blendFactorId, m_blendFactor);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool(m_useTextureId, m_useTexture);
 }
 
 void TextureManager::saveState()

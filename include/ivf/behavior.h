@@ -4,6 +4,8 @@
 #include <vector>
 #include <functional>
 
+#include <ivf/input.h>
+
 namespace ivf {
 
 class Node;
@@ -44,8 +46,8 @@ public:
     /** Called when the mouse cursor leaves the node's screen area. */
     virtual void onMouseLeave(Node* /*owner*/) {}
 
-    /** Called when the node is clicked. button: GLFW_MOUSE_BUTTON_*. */
-    virtual void onClick(Node* /*owner*/, int /*button*/) {}
+    /** Called when the node is clicked with @p button. */
+    virtual void onClick(Node* /*owner*/, ivf::MouseButton /*button*/) {}
 
     [[nodiscard]] bool started() const { return m_started; }
     void markStarted() { m_started = true; }
@@ -102,7 +104,7 @@ public:
         for (auto& b : m_behaviors) b->onMouseLeave(owner);
     }
 
-    void notifyClick(Node* owner, int button)
+    void notifyClick(Node* owner, ivf::MouseButton button)
     {
         for (auto& b : m_behaviors) b->onClick(owner, button);
     }

@@ -1,4 +1,5 @@
 #include <ivf/buffer_selection.h>
+#include <ivf/render_context.h>
 #include <ivf/node_visitor.h>
 #include <ivf/selection_manager.h>
 
@@ -121,7 +122,7 @@ Node *BufferSelection::nodeAtPixel(int x, int y)
 
 void BufferSelection::begin()
 {
-    SelectionManager::instance()->setSelectionRendering(true);
+    RenderContext::currentOrFallback()->selection()->setSelectionRendering(true);
     glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glEnable(GL_DEPTH_TEST);
@@ -175,5 +176,5 @@ void BufferSelection::end()
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glBindTexture(GL_TEXTURE_2D, 0);
     glBindRenderbuffer(GL_RENDERBUFFER, 0);
-    SelectionManager::instance()->setSelectionRendering(false);
+    RenderContext::currentOrFallback()->selection()->setSelectionRendering(false);
 }

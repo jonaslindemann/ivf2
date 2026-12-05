@@ -17,38 +17,22 @@
 
 using namespace ivf;
 
-// The manager lives in the current RenderContext (see ivf/render_context.h).
-LightManager *LightManager::instance()
-{
-    return RenderContext::currentOrFallback()->lights();
-}
-
-LightManager *LightManager::create()
-{
-    return instance();
-}
-
-void LightManager::drop()
-{
-    // Managers are released together with their RenderContext.
-}
-
 LightManager::LightManager()
     : m_useLighting(true), m_useVertexColors(false), m_savedState(false), m_useLightingId(-1), m_useVertexColorsId(-1),
       m_useTextureId(-1), m_pointLightCountId(-1), m_directionalLightCountId(-1), m_spotLightCountId(-1),
       m_diffuseColorId(-1), m_specularColorId(-1), m_ambientColorId(-1), m_shininessId(-1), m_alphaId(-1)
 {
-    m_useLightingId = ShaderManager::instance()->currentProgram()->uniformLoc("useLighting");
-    m_useVertexColorsId = ShaderManager::instance()->currentProgram()->uniformLoc("useVertexColors");
-    m_pointLightCountId = ShaderManager::instance()->currentProgram()->uniformLoc("pointLightCount");
-    m_directionalLightCountId = ShaderManager::instance()->currentProgram()->uniformLoc("dirLightCount");
-    m_spotLightCountId = ShaderManager::instance()->currentProgram()->uniformLoc("spotLightCount");
+    m_useLightingId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("useLighting");
+    m_useVertexColorsId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("useVertexColors");
+    m_pointLightCountId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("pointLightCount");
+    m_directionalLightCountId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("dirLightCount");
+    m_spotLightCountId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("spotLightCount");
 
-    m_diffuseColorId = ShaderManager::instance()->currentProgram()->uniformLoc("material.diffuseColor");
-    m_specularColorId = ShaderManager::instance()->currentProgram()->uniformLoc("material.specularColor");
-    m_ambientColorId = ShaderManager::instance()->currentProgram()->uniformLoc("material.ambientColor");
-    m_shininessId = ShaderManager::instance()->currentProgram()->uniformLoc("material.shininess");
-    m_alphaId = ShaderManager::instance()->currentProgram()->uniformLoc("material.alpha");
+    m_diffuseColorId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("material.diffuseColor");
+    m_specularColorId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("material.specularColor");
+    m_ambientColorId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("material.ambientColor");
+    m_shininessId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("material.shininess");
+    m_alphaId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("material.alpha");
 
     this->setupDefaultColors();
 }
@@ -168,14 +152,14 @@ void LightManager::setUseLighting(bool flag)
 {
     m_useLighting = flag;
 
-    ShaderManager::instance()->currentProgram()->uniformBool(m_useLightingId, m_useLighting);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool(m_useLightingId, m_useLighting);
 }
 
 void ivf::LightManager::setUseVertexColors(bool flag)
 {
     m_useVertexColors = flag;
 
-    ShaderManager::instance()->currentProgram()->uniformBool(m_useVertexColorsId, m_useVertexColors);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool(m_useVertexColorsId, m_useVertexColors);
 }
 
 bool LightManager::useLighting() const
@@ -354,7 +338,7 @@ void ivf::LightManager::apply()
 
     syncLightsBlock();
 
-    auto program = ShaderManager::instance()->currentProgram();
+    auto program = RenderContext::currentOrFallback()->shaders()->currentProgram();
     if (!program)
         return;
 
@@ -680,57 +664,57 @@ void ivf::LightManager::setDiffuseColor(glm::vec3 color)
     colorAlpha.r = color.r;
     colorAlpha.g = color.g;
     colorAlpha.b = color.b;
-    ShaderManager::instance()->currentProgram()->uniformVec3(m_diffuseColorId, colorAlpha);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformVec3(m_diffuseColorId, colorAlpha);
 }
 
 void ivf::LightManager::setDiffuseColor(glm::vec4 color)
 {
-    ShaderManager::instance()->currentProgram()->uniformVec3(m_diffuseColorId, glm::vec3(color.r, color.g, color.b));
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformVec3(m_diffuseColorId, glm::vec3(color.r, color.g, color.b));
 }
 
 void ivf::LightManager::setDiffuseColor(GLfloat red, GLfloat green, GLfloat blue, GLfloat /*alpha*/)
 {
-    ShaderManager::instance()->currentProgram()->uniformVec3(m_diffuseColorId, glm::vec3(red, green, blue));
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformVec3(m_diffuseColorId, glm::vec3(red, green, blue));
 }
 
 void ivf::LightManager::setSpecularColor(glm::vec3 color)
 {
-    ShaderManager::instance()->currentProgram()->uniformVec3(m_specularColorId, color);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformVec3(m_specularColorId, color);
 }
 
 void ivf::LightManager::setSpecularColor(glm::vec4 color)
 {
-    ShaderManager::instance()->currentProgram()->uniformVec3(m_specularColorId, glm::vec3(color.r, color.g, color.b));
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformVec3(m_specularColorId, glm::vec3(color.r, color.g, color.b));
 }
 
 void ivf::LightManager::setSpecularColor(GLfloat red, GLfloat green, GLfloat blue, GLfloat /*alpha*/)
 {
-    ShaderManager::instance()->currentProgram()->uniformVec3(m_specularColorId, glm::vec3(red, green, blue));
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformVec3(m_specularColorId, glm::vec3(red, green, blue));
 }
 
 void ivf::LightManager::setAmbientColor(glm::vec3 color)
 {
-    ShaderManager::instance()->currentProgram()->uniformVec3(m_ambientColorId, color);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformVec3(m_ambientColorId, color);
 }
 
 void ivf::LightManager::setAmbientColor(glm::vec4 color)
 {
-    ShaderManager::instance()->currentProgram()->uniformVec3(m_ambientColorId, glm::vec3(color.r, color.g, color.b));
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformVec3(m_ambientColorId, glm::vec3(color.r, color.g, color.b));
 }
 
 void ivf::LightManager::setAmbientColor(GLfloat red, GLfloat green, GLfloat blue, GLfloat /*alpha*/)
 {
-    ShaderManager::instance()->currentProgram()->uniformVec3(m_ambientColorId, glm::vec3(red, green, blue));
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformVec3(m_ambientColorId, glm::vec3(red, green, blue));
 }
 
 void ivf::LightManager::setShininess(float shininess)
 {
-    ShaderManager::instance()->currentProgram()->uniformFloat(m_shininessId, shininess);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformFloat(m_shininessId, shininess);
 }
 
 void ivf::LightManager::setAlpha(float alpha)
 {
-    ShaderManager::instance()->currentProgram()->uniformFloat(m_alphaId, alpha);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformFloat(m_alphaId, alpha);
 }
 
 void ivf::LightManager::setUseShadows(bool flag)
@@ -758,7 +742,7 @@ bool ivf::LightManager::autoCalcBBox() const
 void ivf::LightManager::setDebugShadow(int value)
 {
     m_debugShadow = value;
-    ShaderManager::instance()->currentProgram()->uniformInt("debugShadow", value);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformInt("debugShadow", value);
 }
 
 int ivf::LightManager::debugShadow() const
@@ -800,7 +784,7 @@ void LightManager::restoreState()
 
 void LightManager::refreshForProgram()
 {
-    auto prog = ShaderManager::instance()->currentProgram();
+    auto prog = RenderContext::currentOrFallback()->shaders()->currentProgram();
     m_useLightingId = prog->uniformLoc("useLighting");
     m_useVertexColorsId = prog->uniformLoc("useVertexColors");
     m_pointLightCountId = prog->uniformLoc("pointLightCount");

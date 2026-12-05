@@ -292,20 +292,20 @@ void SolarWindow::onUpdate()
     updateSuns();
 }
 
-void SolarWindow::onKey(int key, int scancode, int action, int mods)
+void SolarWindow::onKey(ivf::Key key, int scancode, ivf::InputAction action, ivf::Modifiers mods)
 {
-    if (action == GLFW_PRESS)
+    if (action == ivf::InputAction::Press)
     {
-        if (key == GLFW_KEY_P)
+        if (key == ivf::Key::P)
         {
             if (m_solarSystem->isRunning())
                 m_solarSystem->pause();
             else
                 m_solarSystem->run();
         }
-        else if (key == GLFW_KEY_R && !(mods & GLFW_MOD_CONTROL))
+        else if (key == ivf::Key::R && !mods.control())
             m_settings.resetRequested = true;
-        else if (key == GLFW_KEY_L)
+        else if (key == ivf::Key::L)
             m_settings.trails = !m_settings.trails;
     }
     GLFWSceneWindow::onKey(key, scancode, action, mods);

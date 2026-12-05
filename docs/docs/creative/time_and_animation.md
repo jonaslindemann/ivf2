@@ -59,18 +59,18 @@ ivf::TimeController::instance()->setScale(3.0f);
 ### Keyboard Scrubbing
 
 ```cpp
-void onKey(int key, int, int action, int) override
+void onKey(ivf::Key key, int, ivf::InputAction action, ivf::Modifiers) override
 {
-    if (action != GLFW_PRESS) return;
+    if (action != ivf::InputAction::Press) return;
     auto *tc = ivf::TimeController::instance();
 
-    if (key == GLFW_KEY_SPACE)
+    if (key == ivf::Key::Space)
         tc->togglePause();
-    else if (key == GLFW_KEY_EQUAL)
+    else if (key == ivf::Key::Equal)
         tc->setScale(std::min(4.0f, tc->scale() + 0.1f));
-    else if (key == GLFW_KEY_MINUS)
+    else if (key == ivf::Key::Minus)
         tc->setScale(std::max(0.0f, tc->scale() - 0.1f));
-    else if (key == GLFW_KEY_R)
+    else if (key == ivf::Key::R)
         tc->reset();
 }
 ```

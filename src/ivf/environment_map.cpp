@@ -232,7 +232,7 @@ void main()
 // Programs are compiled once per render context and kept by its shader manager
 ProgramPtr iblProgram(const std::string &name, const std::string &fragmentSource)
 {
-    auto *shaders = ShaderManager::instance();
+    auto *shaders = RenderContext::currentOrFallback()->shaders();
     if (auto program = shaders->program(name))
         return program;
     return shaders->compileProgramFromStrings(kVertexSource, fragmentSource, name, false).value_or(nullptr);

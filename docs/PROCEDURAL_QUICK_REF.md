@@ -216,12 +216,12 @@ protected:
             for (int x = 0; x < m_width; x++) {
                 float u = float(x) / m_width;
                 float v = float(y) / m_height;
-                setPixel(x, y, getPixel(u, v));
+                setPixel(x, y, pixel(u, v));
             }
         }
     }
     
-    glm::vec4 getPixel(float u, float v) override {
+    glm::vec4 pixel(float u, float v) override {
         // Your custom procedural logic here
         return glm::vec4(u, v, 0.0f, 1.0f);
     }

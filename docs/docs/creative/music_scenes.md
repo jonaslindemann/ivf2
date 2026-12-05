@@ -408,7 +408,7 @@ void onUpdate() override
     m_pathCamera->applyTo(cameraManipulator(), myPath(elapsedTime()));
 }
 
-void onMouseDrag(double x, double y, double dx, double dy, int button) override
+void onMouseDrag(double x, double y, double dx, double dy, ivf::MouseButton button) override
 {
     GLFWSceneWindow::onMouseDrag(x, y, dx, dy, button);
     m_pathCamera->handleMouseDrag(dx, dy, button);

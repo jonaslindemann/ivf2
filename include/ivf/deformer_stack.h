@@ -64,7 +64,7 @@ public:
      * @brief Get the output vertices after all deformers have been applied.
      * @return std::shared_ptr<Vertices> Output vertices.
      */
-    std::shared_ptr<Vertices> getOutput();
+    std::shared_ptr<Vertices> output();
 
     /**
      * @brief Apply all deformers in sequence to the input vertices.

@@ -129,16 +129,16 @@ public:
             m_exampleWindow2->hide();
     }
 
-    void onKey(int key, int /*scancode*/, int action, int /*mods*/)
+    void onKey(ivf::Key key, int /*scancode*/, ivf::InputAction action, ivf::Modifiers /*mods*/)
     {
         // Handle key events
 
-        if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
+        if (key == ivf::Key::Escape && action == ivf::InputAction::Press)
         {
             this->close();
         }
 
-        if (key == GLFW_KEY_F1 && action == GLFW_PRESS)
+        if (key == ivf::Key::F1 && action == ivf::InputAction::Press)
         {
             m_showDemoWindow = !m_showDemoWindow;
         }

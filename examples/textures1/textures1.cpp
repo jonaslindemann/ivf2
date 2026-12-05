@@ -125,27 +125,27 @@ public:
         return 0;
     }
 
-    void onKey(int key, int /*scancode*/, int action, int /*mods*/) override
+    void onKey(ivf::Key key, int /*scancode*/, ivf::InputAction action, ivf::Modifiers /*mods*/) override
     {
         // Handle key events for closing the window, toggling the demo window, and changing texture blend modes.
 
-        if (key == GLFW_KEY_F1 && action == GLFW_PRESS)
+        if (key == ivf::Key::F1 && action == ivf::InputAction::Press)
             m_showDemoWindow = !m_showDemoWindow;
 
-        if (key == '1' && action == GLFW_PRESS)
+        if (key == ivf::Key::Digit1 && action == ivf::InputAction::Press)
             m_texMgr->setTextureBlendMode(TextureBlendMode::Normal);
-        if (key == '2' && action == GLFW_PRESS)
+        if (key == ivf::Key::Digit2 && action == ivf::InputAction::Press)
             m_texMgr->setTextureBlendMode(TextureBlendMode::Multiply);
-        if (key == '3' && action == GLFW_PRESS)
+        if (key == ivf::Key::Digit3 && action == ivf::InputAction::Press)
             m_texMgr->setTextureBlendMode(TextureBlendMode::Add);
-        if (key == '4' && action == GLFW_PRESS)
+        if (key == ivf::Key::Digit4 && action == ivf::InputAction::Press)
             m_texMgr->setTextureBlendMode(TextureBlendMode::Screen);
-        if (key == '5' && action == GLFW_PRESS)
+        if (key == ivf::Key::Digit5 && action == ivf::InputAction::Press)
             m_texMgr->setTextureBlendMode(TextureBlendMode::Overlay);
-        if (key == '6' && action == GLFW_PRESS)
+        if (key == ivf::Key::Digit6 && action == ivf::InputAction::Press)
             m_texMgr->setTextureBlendMode(TextureBlendMode::Decal);
 
-        if (key == GLFW_KEY_T && action == GLFW_PRESS)
+        if (key == ivf::Key::T && action == ivf::InputAction::Press)
         {
             if (m_texMgr->useTexture())
                 m_texMgr->setUseTexture(false);
@@ -155,7 +155,7 @@ public:
             m_lightMgr->apply();
         }
 
-        if (key == GLFW_KEY_UP && action == GLFW_PRESS)
+        if (key == ivf::Key::Up && action == ivf::InputAction::Press)
         {
             m_blendFactor += 0.1f;
             if (m_blendFactor > 1.0)
@@ -163,7 +163,7 @@ public:
             m_texMgr->setBlendFactor(m_blendFactor);
         }
 
-        if (key == GLFW_KEY_DOWN && action == GLFW_PRESS)
+        if (key == ivf::Key::Down && action == ivf::InputAction::Press)
         {
             m_blendFactor -= 0.1f;
             if (m_blendFactor < 0.0)

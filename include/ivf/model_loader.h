@@ -36,13 +36,6 @@ public:
      */
     [[nodiscard]] static Result<std::shared_ptr<CompositeNode>> load(const std::string &path);
 
-    /**
-     * @brief Load a model file; throws on failure.
-     * @deprecated Use load(), which returns a Result instead of throwing.
-     * @throws std::runtime_error if the file cannot be loaded.
-     */
-    [[deprecated("use ModelLoader::load(), which returns a Result")]]
-    static std::shared_ptr<CompositeNode> loadModel(const std::string &path);
 };
 
 } // namespace ivf

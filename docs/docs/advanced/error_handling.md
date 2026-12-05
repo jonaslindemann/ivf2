@@ -105,11 +105,11 @@ material->setProgram(*program);
 
 A failed program is not registered with the shader manager and does not replace an earlier program with the same name. Effects build their programs with `Effect::compileProgram()`, which returns `nullptr` on failure; `GLFWSceneWindow::addEffect()` skips such an effect.
 
-### Deprecated
+### Removed in 2.0
 
-These still work but are marked `[[deprecated]]` and will be removed in a later release:
+These older functions were deprecated in the alpha releases and are gone in 2.0:
 
-| Deprecated | Use instead |
+| Removed | Use instead |
 |------------|-------------|
 | `ModelLoader::loadModel(path)` - throws on failure | `ModelLoader::load(path)` |
 | `SceneSerializer::load(path)` - `nullptr` on failure | `SceneSerializer::loadFile(path)` |
@@ -119,4 +119,3 @@ These still work but are marked `[[deprecated]]` and will be removed in a later 
 | `ShaderManager::compileLinkErrors()` - flag for the last program | the `Result` of the function that built the program |
 | `smLoadProgramFromFiles`, `smLoadProgramFromStrings`, `smCompileLinkErrors` | the `ShaderManager` functions above |
 
-The deprecated `loadProgramFrom*()` functions used to return an unusable program when compiling failed; they now return `nullptr`.

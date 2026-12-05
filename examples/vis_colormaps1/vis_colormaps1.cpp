@@ -173,12 +173,12 @@ public:
         m_colorBar->setPlacement(static_cast<ivfvis::ColorBarPlacement>(m_placement));
     }
 
-    void onMouseButton(int button, int action, int /*mods*/) override
+    void onMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers /*mods*/) override
     {
         // Click (without dragging the camera) selects the surface whose colormap the bar shows
-        if (button != GLFW_MOUSE_BUTTON_LEFT)
+        if (button != ivf::MouseButton::Left)
             return;
-        if (action == GLFW_PRESS)
+        if (action == ivf::InputAction::Press)
         {
             m_pressX = mouseX();
             m_pressY = mouseY();

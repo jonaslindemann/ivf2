@@ -46,9 +46,6 @@ public:
     using WatchId = std::uint64_t;
     using ReloadFunction = std::function<bool()>;
 
-    /** @brief The watcher of the current RenderContext. */
-    static ResourceWatcher *instance();
-
     /**
      * @brief Watch @p files and call @p reload when one of them changes.
      * @param reload Reloads the resource; returns false if that failed (the old state is kept).

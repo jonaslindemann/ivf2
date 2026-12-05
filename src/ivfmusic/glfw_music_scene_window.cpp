@@ -544,7 +544,7 @@ void GLFWMusicSceneWindow::updateCamera(double dt)
     m_pathCamera->applyTo(cameraManipulator(), *path);
 }
 
-void GLFWMusicSceneWindow::onMouseDrag(double x, double y, double dx, double dy, int button)
+void GLFWMusicSceneWindow::onMouseDrag(double x, double y, double dx, double dy, ivf::MouseButton button)
 {
     GLFWSceneWindow::onMouseDrag(x, y, dx, dy, button);
     if (m_freeCamera || ImGui::GetIO().WantCaptureMouse)
@@ -789,68 +789,68 @@ void GLFWMusicSceneWindow::toggleMute()
     }
 }
 
-void GLFWMusicSceneWindow::onKey(int key, int scancode, int action, int mods)
+void GLFWMusicSceneWindow::onKey(ivf::Key key, int scancode, ivf::InputAction action, ivf::Modifiers mods)
 {
     GLFWSceneWindow::onKey(key, scancode, action, mods);
-    if (action != GLFW_PRESS && action != GLFW_REPEAT)
+    if (action != ivf::InputAction::Press && action != ivf::InputAction::Repeat)
         return;
     if (!m_config.exportDir.empty())
         return; // transport and camera keys would change the exported frames
 
-    const bool shift = (mods & GLFW_MOD_SHIFT) != 0;
+    const bool shift = mods.shift();
     const double barLength = m_transport.timeAtBar(1.0) - m_transport.timeAtBar(0.0);
 
     switch (key)
     {
-    case GLFW_KEY_P:
-        if (action == GLFW_PRESS)
+    case ivf::Key::P:
+        if (action == ivf::InputAction::Press)
             m_transport.togglePlay();
         break;
-    case GLFW_KEY_LEFT:
+    case ivf::Key::Left:
         seekBy(shift ? -barLength : -5.0);
         break;
-    case GLFW_KEY_RIGHT:
+    case ivf::Key::Right:
         seekBy(shift ? barLength : 5.0);
         break;
-    case GLFW_KEY_HOME:
+    case ivf::Key::Home:
         m_transport.seek(0.0);
         break;
-    case GLFW_KEY_M:
-        if (action == GLFW_PRESS)
+    case ivf::Key::M:
+        if (action == ivf::InputAction::Press)
             toggleMute();
         break;
-    case GLFW_KEY_F1:
-        if (action == GLFW_PRESS && !m_config.presentationMode)
+    case ivf::Key::F1:
+        if (action == ivf::InputAction::Press && !m_config.presentationMode)
             m_showOverlay = !m_showOverlay;
         break;
-    case GLFW_KEY_F2:
-        if (action == GLFW_PRESS && !m_config.presentationMode)
+    case ivf::Key::F2:
+        if (action == ivf::InputAction::Press && !m_config.presentationMode)
             m_showScoreMonitor = !m_showScoreMonitor;
         break;
-    case GLFW_KEY_F3:
-        if (action == GLFW_PRESS && !m_config.presentationMode)
+    case ivf::Key::F3:
+        if (action == ivf::InputAction::Press && !m_config.presentationMode)
             m_showAutomationPanel = !m_showAutomationPanel;
         break;
-    case GLFW_KEY_F4:
-        if (action == GLFW_PRESS && !m_config.presentationMode)
+    case ivf::Key::F4:
+        if (action == ivf::InputAction::Press && !m_config.presentationMode)
         {
             m_freeCamera = !m_freeCamera;
             m_pathCamera->reset();
             cameraManipulator()->setManipulationBlocked(!m_freeCamera);
         }
         break;
-    case GLFW_KEY_F5:
-        if (action == GLFW_PRESS && !m_config.presentationMode)
+    case ivf::Key::F5:
+        if (action == ivf::InputAction::Press && !m_config.presentationMode)
             m_showLivePanel = !m_showLivePanel;
         break;
-    case GLFW_KEY_F6:
-        if (action == GLFW_PRESS)
+    case ivf::Key::F6:
+        if (action == ivf::InputAction::Press)
             setRecording(!recording());
         break;
-    case GLFW_KEY_PAGE_UP:
+    case ivf::Key::PageUp:
         seekToMarker(-1);
         break;
-    case GLFW_KEY_PAGE_DOWN:
+    case ivf::Key::PageDown:
         seekToMarker(1);
         break;
     default:

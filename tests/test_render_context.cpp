@@ -30,14 +30,13 @@ IVF_TEST(create_without_loader_and_make_current)
     IVF_CHECK(RenderContext::current() == nullptr);
 }
 
-IVF_TEST(singleton_accessors_forward_to_current_context)
+IVF_TEST(current_or_fallback_is_the_current_context)
 {
     auto ctx = RenderContext::create(nullptr);
     ctx->makeCurrent();
 
-    IVF_CHECK(ivf::ShaderManager::instance() == ctx->shaders());
-    IVF_CHECK(ivf::ShaderManager::create() == ctx->shaders());
-    IVF_CHECK(ivf::MeshManager::instance() == ctx->meshes());
+    IVF_CHECK(RenderContext::currentOrFallback() == ctx.get());
+    IVF_CHECK(RenderContext::currentOrFallback()->meshes() == ctx->meshes());
 
     RenderContext::clearCurrent();
 }
@@ -50,9 +49,9 @@ IVF_TEST(contexts_have_separate_managers)
     IVF_CHECK(a->shaders() != b->shaders());
 
     a->makeCurrent();
-    IVF_CHECK(ivf::MeshManager::instance() == a->meshes());
+    IVF_CHECK(RenderContext::current()->meshes() == a->meshes());
     b->makeCurrent();
-    IVF_CHECK(ivf::MeshManager::instance() == b->meshes());
+    IVF_CHECK(RenderContext::current()->meshes() == b->meshes());
 
     // State changes stay in their own context.
     a->meshes()->setDefaultMeshUsage(GL_DYNAMIC_DRAW);

@@ -39,7 +39,7 @@ protected:
      * @param v Vertical coordinate in [0, 1].
      * @return glm::vec4 RGBA color at the given coordinates.
      */
-    virtual glm::vec4 getPixel(float u, float v) = 0;
+    virtual glm::vec4 pixel(float u, float v) = 0;
 
     /**
      * @brief Set a pixel in the data buffer.
@@ -124,7 +124,7 @@ private:
 
 protected:
     void generate() override;
-    glm::vec4 getPixel(float u, float v) override;
+    glm::vec4 pixel(float u, float v) override;
 
 public:
     /**
@@ -173,7 +173,7 @@ private:
 
 protected:
     void generate() override;
-    glm::vec4 getPixel(float u, float v) override;
+    glm::vec4 pixel(float u, float v) override;
 
 public:
     /**
@@ -245,7 +245,7 @@ private:
 
 protected:
     void generate() override;
-    glm::vec4 getPixel(float u, float v) override;
+    glm::vec4 pixel(float u, float v) override;
 
 public:
     /**
@@ -304,7 +304,7 @@ private:
 
 protected:
     void generate() override;
-    glm::vec4 getPixel(float u, float v) override;
+    glm::vec4 pixel(float u, float v) override;
 
 public:
     /**
@@ -357,7 +357,7 @@ private:
 
 protected:
     void generate() override;
-    glm::vec4 getPixel(float u, float v) override;
+    glm::vec4 pixel(float u, float v) override;
 
 public:
     /**

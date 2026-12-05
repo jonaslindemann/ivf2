@@ -45,7 +45,8 @@ static void key_callback(GLFWwindow *window, int key, int scancode, int action, 
             win->close();
     }
 
-    win->doKey(key, scancode, action, mods);
+    // ivf::Key, ivf::InputAction and ivf::Modifiers use GLFW's values (checked in glfw_window.cpp)
+    win->doKey(static_cast<ivf::Key>(key), scancode, static_cast<ivf::InputAction>(action), ivf::Modifiers(mods));
 }
 
 static void mouse_callback(GLFWwindow *window, int button, int action, int mods)
@@ -54,7 +55,8 @@ static void mouse_callback(GLFWwindow *window, int button, int action, int mods)
     if (!win || win->inStartup()) // not set up yet (or setup failed): the startup screen shows
         return;
     win->makeCurrent(); // managers and GL calls in user callbacks refer to this window
-    win->doMouseButton(button, action, mods);
+    win->doMouseButton(static_cast<ivf::MouseButton>(button), static_cast<ivf::InputAction>(action),
+                       ivf::Modifiers(mods));
 }
 
 static void mouse_pos_callback(GLFWwindow *window, double x, double y)

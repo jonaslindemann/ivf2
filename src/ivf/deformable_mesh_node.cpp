@@ -51,7 +51,7 @@ void DeformableMeshNode::applyDeformers()
         m_deformerStack->setInput(m_originalVertices);
         m_deformerStack->apply();
 
-        auto deformedVertices = m_deformerStack->getOutput();
+        auto deformedVertices = m_deformerStack->output();
         if (deformedVertices)
         {
             // Update mesh vertices

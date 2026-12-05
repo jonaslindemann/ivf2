@@ -1,4 +1,5 @@
 #include <ivf/cursor.h>
+#include <ivf/render_context.h>
 
 #include <ivf/light_manager.h>
 #include <algorithm>
@@ -301,13 +302,13 @@ void Cursor::doPreDraw()
 {
     MeshNode::doPreDraw();
     // Disable lighting for cursor rendering to ensure colors are visible
-    LightManager::instance()->saveState();
-    LightManager::instance()->disableLighting();
+    RenderContext::currentOrFallback()->lights()->saveState();
+    RenderContext::currentOrFallback()->lights()->disableLighting();
 }
 
 void Cursor::doPostDraw()
 {
     // Restore lighting state
-    LightManager::instance()->restoreState();
+    RenderContext::currentOrFallback()->lights()->restoreState();
     MeshNode::doPostDraw();
 }

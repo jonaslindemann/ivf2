@@ -1,4 +1,5 @@
 #include <ivf/camera.h>
+#include <ivf/render_context.h>
 
 #include <ivf/transform_manager.h>
 
@@ -16,7 +17,7 @@ void ivf::Camera::updateProjectMatrix()
     if (m_width <= 0 || m_height <= 0)
         return;
 
-    auto xfmMgr = TransformManager::instance();
+    auto xfmMgr = RenderContext::currentOrFallback()->transforms();
 
     glViewport(0, 0, m_width, m_height);
 
@@ -28,7 +29,7 @@ void ivf::Camera::updateProjectMatrix()
 
 void ivf::Camera::updateLookAt()
 {
-    auto xfmMgr = TransformManager::instance();
+    auto xfmMgr = RenderContext::currentOrFallback()->transforms();
 
     xfmMgr->enableViewMatrix();
     xfmMgr->identity();

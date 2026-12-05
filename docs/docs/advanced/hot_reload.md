@@ -72,7 +72,7 @@ watcher->watch({"data/level.json", "data/items.json"}, [this] {
 - `setOnReload(callback)` reports every reload with the resource's name and whether it worked, for example for a status line. `reloadCount()` counts the successful ones.
 - `reloadNow(id)` reloads at once, `unwatch(id)` and `clear()` stop watching, `setEnabled(false)` pauses the watcher.
 
-Each window has its own watcher (`RenderContext::resourceWatcher()`, or `ResourceWatcher::instance()` for the current context), because the reloaded textures and programs belong to that window's OpenGL context.
+Each window has its own watcher (`renderContext()->resourceWatcher()`), because the reloaded textures and programs belong to that window's OpenGL context.
 
 ## Example
 

@@ -11,14 +11,6 @@
 
 namespace ivf {
 
-// The manager lives in the current RenderContext (see ivf/render_context.h).
-ShaderWatcher *ShaderWatcher::instance()
-{
-    return RenderContext::currentOrFallback()->shaderWatcher();
-}
-
-
-
 void ShaderWatcher::watch(ProgramPtr program, std::string vertPath, std::string fragPath)
 {
     // Don't double-register the same program
@@ -29,7 +21,7 @@ void ShaderWatcher::watch(ProgramPtr program, std::string vertPath, std::string 
     entry.program  = program;
     entry.vertPath = std::move(vertPath);
     entry.fragPath = std::move(fragPath);
-    entry.watchId = ResourceWatcher::instance()->watch(
+    entry.watchId = RenderContext::currentOrFallback()->resourceWatcher()->watch(
         {entry.vertPath, entry.fragPath}, [entry] { return tryReload(entry); },
         entry.vertPath + " / " + entry.fragPath);
     m_entries.push_back(std::move(entry));
@@ -39,7 +31,7 @@ void ShaderWatcher::unwatch(ProgramPtr program)
 {
     for (auto& e : m_entries)
         if (e.program == program)
-            ResourceWatcher::instance()->unwatch(e.watchId);
+            RenderContext::currentOrFallback()->resourceWatcher()->unwatch(e.watchId);
     m_entries.erase(
         std::remove_if(m_entries.begin(), m_entries.end(),
                        [&](const Entry& e){ return e.program == program; }),
@@ -49,13 +41,13 @@ void ShaderWatcher::unwatch(ProgramPtr program)
 void ShaderWatcher::clear()
 {
     for (auto& e : m_entries)
-        ResourceWatcher::instance()->unwatch(e.watchId);
+        RenderContext::currentOrFallback()->resourceWatcher()->unwatch(e.watchId);
     m_entries.clear();
 }
 
 void ShaderWatcher::update(float dt, float checkInterval)
 {
-    ResourceWatcher::instance()->update(dt, checkInterval);
+    RenderContext::currentOrFallback()->resourceWatcher()->update(dt, checkInterval);
 }
 
 bool ShaderWatcher::tryReload(const Entry& e)

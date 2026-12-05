@@ -142,13 +142,13 @@ public:
         m_deformableCube->applyDeformers();
     }
 
-    virtual void onKey(int key, int /*scancode*/, int action, int /*mods*/) override
+    virtual void onKey(ivf::Key key, int /*scancode*/, ivf::InputAction action, ivf::Modifiers /*mods*/) override
     {
-        if (key == GLFW_KEY_W && action == GLFW_PRESS)
+        if (key == ivf::Key::W && action == ivf::InputAction::Press)
         {
             m_deformableCube->primitive()->mesh()->setWireframe(!m_deformableCube->primitive()->mesh()->wireframe());
         }
-        else if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
+        else if (key == ivf::Key::Escape && action == ivf::InputAction::Press)
         {
             this->close();
         }

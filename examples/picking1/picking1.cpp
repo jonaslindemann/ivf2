@@ -207,10 +207,10 @@ public:
         }
     }
 
-    void onMouseButton(int button, int action, int mods) override
+    void onMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods) override
     {
         // Ctrl + click: a marker on the surface
-        if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS && (mods & GLFW_MOD_CONTROL) && m_hit)
+        if (button == ivf::MouseButton::Left && action == ivf::InputAction::Press && mods.control() && m_hit)
             addMarker(m_hit);
     }
 

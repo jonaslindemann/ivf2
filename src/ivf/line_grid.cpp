@@ -1,4 +1,5 @@
 #include <ivf/line_grid.h>
+#include <ivf/render_context.h>
 
 #include <ivf/light_manager.h>
 
@@ -175,11 +176,11 @@ void ivf::LineGrid::doSetup()
 
 void LineGrid::doPreDraw()
 {
-    LightManager::instance()->saveState();
-    LightManager::instance()->disableLighting();
+    RenderContext::currentOrFallback()->lights()->saveState();
+    RenderContext::currentOrFallback()->lights()->disableLighting();
 }
 
 void LineGrid::doPostDraw()
 {
-    LightManager::instance()->restoreState();
+    RenderContext::currentOrFallback()->lights()->restoreState();
 }

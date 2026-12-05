@@ -50,23 +50,6 @@ public:
     virtual ~ShaderManager();
 
     /**
-     * @brief The ShaderManager of the current RenderContext (RenderContext::current()->shaders()).
-     * @return ShaderManager* Pointer to the manager.
-     */
-    static ShaderManager *instance();
-
-    /**
-     * @brief Same as instance(); kept for compatibility.
-     * @return ShaderManager* Pointer to the manager.
-     */
-    static ShaderManager *create();
-
-    /**
-     * @brief Deprecated no-op: managers are owned and released by their RenderContext.
-     */
-    static void drop();
-
-    /**
      * @brief Compile and link a shader program from vertex and fragment shader files.
      *
      * On success the program is registered under @p name (replacing an earlier one).
@@ -99,22 +82,6 @@ public:
     [[nodiscard]] Result<ProgramPtr> compileProgramFromStrings(const std::string &vertexSource,
                                                                const std::string &fragmentSource,
                                                                const std::string &name, bool makeCurrent = true);
-
-    /**
-     * @brief Deprecated: use compileProgramFromFiles(), which reports why it failed.
-     * @return The program, or nullptr if it could not be built (the reason is logged).
-     */
-    [[deprecated("Use compileProgramFromFiles(), which returns an ivf::Result")]] ProgramPtr loadProgramFromFiles(
-        const std::string &vertexShader, const std::string &fragmentShader, const std::string &name,
-        bool makeCurrent = true);
-
-    /**
-     * @brief Deprecated: use compileProgramFromStrings(), which reports why it failed.
-     * @return The program, or nullptr if it could not be built (the reason is logged).
-     */
-    [[deprecated("Use compileProgramFromStrings(), which returns an ivf::Result")]] ProgramPtr loadProgramFromStrings(
-        const std::string &vertexShaderSource, const std::string &fragmentShaderSource, const std::string &name,
-        bool makeCurrent = true);
 
     /**
      * @brief Load the basic default shader program, registered as "basic", and make it current.
@@ -196,13 +163,6 @@ public:
      */
     void applyProgram(const std::string &name);
 
-    /**
-     * @brief Deprecated: check the Result returned when the program is built instead.
-     * @return bool True if the most recently built program had compile or link errors.
-     */
-    [[deprecated("Check the ivf::Result returned by compileProgramFrom*() or load*Shader()")]] bool
-    compileLinkErrors();
-
 private:
     Result<ProgramPtr> buildProgram(std::shared_ptr<VertexShader> vertexShader,
                                     std::shared_ptr<FragmentShader> fragmentShader, const std::string &name,
@@ -214,20 +174,6 @@ private:
  * @brief Pointer type for ShaderManager singleton.
  */
 typedef ShaderManager *ShaderManagerPtr;
-
-/**
- * @brief Deprecated: use ShaderManager::compileProgramFromFiles().
- */
-[[deprecated("Use ShaderManager::compileProgramFromFiles(), which returns an ivf::Result")]] ProgramPtr
-smLoadProgramFromFiles(const std::string &vertexShader, const std::string &fragmentShader, const std::string &name,
-                       bool makeCurrent = true);
-
-/**
- * @brief Deprecated: use ShaderManager::compileProgramFromStrings().
- */
-[[deprecated("Use ShaderManager::compileProgramFromStrings(), which returns an ivf::Result")]] ProgramPtr
-smLoadProgramFromStrings(const std::string &vertexShaderSource, const std::string &fragmentShaderSource,
-                         const std::string &name, bool makeCurrent = true);
 
 /**
  * @brief Load a basic default shader program using the global ShaderManager.
@@ -268,10 +214,5 @@ void smApply();
  * @brief Apply a specific shader program by name using the global ShaderManager.
  */
 void smApplyProgram(const std::string &name);
-
-/**
- * @brief Deprecated: check the Result returned when the program is built instead.
- */
-[[deprecated("Check the ivf::Result returned by compileProgramFrom*() or load*Shader()")]] bool smCompileLinkErrors();
 
 }; // namespace ivf

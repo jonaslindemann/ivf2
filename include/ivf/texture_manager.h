@@ -53,22 +53,6 @@ private:
     TextureManager();                  ///< Private constructor for singleton pattern.
 
 public:
-    /**
-     * @brief The TextureManager of the current RenderContext (RenderContext::current()->textures()).
-     * @return TextureManager* Pointer to the manager.
-     */
-    static TextureManager *instance();
-
-    /**
-     * @brief Same as instance(); kept for compatibility.
-     * @return TextureManager* Pointer to the manager.
-     */
-    static TextureManager *create();
-
-    /**
-     * @brief Deprecated no-op: managers are owned and released by their RenderContext.
-     */
-    static void drop();
 
     /**
      * @brief Set the current texture blend mode.

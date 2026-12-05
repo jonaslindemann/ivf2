@@ -69,19 +69,25 @@ All drawable entities inherit from `Node`. The hierarchy is:
     - `TextNode` — text rendering
   - `CompositeNode` — groups child nodes (Composite pattern)
 
-### Manager Singletons
+### Managers
 
-Global state is managed via singleton managers, accessed through static `instance()`:
+GL-bound managers belong to the window's `ivf::RenderContext` and are reached through it
+(`renderContext()->shaders()`, `lights()`, `textures()`, `fonts()`, ...); they have no global
+`instance()`. Non-GL globals (`Logger`, `TimeController`, `TweenManager`, `TimerManager`,
+`AudioManager`) are singletons with `instance()`.
 
 - `ShaderManager` — GLSL program lifecycle
 - `LightManager` — point/directional/spot lights (max defined in shaders)
 - `TextureManager` — texture loading and binding
 - `FontManager` — FreeType font loading
 
+Input events take `ivf::Key`, `ivf::MouseButton`, `ivf::InputAction` and `ivf::Modifiers`
+(`ivf/input.h`) rather than GLFW codes.
+
 ### Key Patterns
 
 - **Factory methods**: All major classes use `ClassName::create(...)` returning `std::shared_ptr<ClassName>`. Never use raw `new`.
-- **Naming**: getters are named after the property and are `const` where they only read (`texture()`, `material() const`), setters `setX()`; a `get` prefix only for functions that return through reference parameters (`getColor(r, g, b, a)`). Factories are `[[nodiscard]]`; strings are passed as `const std::string &` or `std::string_view`. Renamed APIs keep a `[[deprecated]]` alias.
+- **Naming**: getters are named after the property and are `const` where they only read (`texture()`, `material() const`), setters `setX()`; a `get` prefix only for functions that return through reference parameters (`getColor(r, g, b, a)`). Factories are `[[nodiscard]]`; strings are passed as `const std::string &` or `std::string_view`. Renamed APIs keep a `[[deprecated]]` alias (from 2.0 on, until the next major release).
 - **Smart pointers**: `std::shared_ptr` throughout. Type aliases follow the pattern `using NodePtr = std::shared_ptr<Node>`.
 - **Property inspection**: `PropertyInspectable` interface enables runtime editor integration.
 - **Visitor pattern**: `NodeVisitor` for scene traversal.
@@ -117,7 +123,7 @@ Custom shaders on nodes use `ShaderMaterial`; `BlendShaderMaterial` adds additiv
 
 ### Animation and Time
 
-`ivf::Easing` (in `tween.h`, with `easingName()`/`EasingCount`) is shared by `Tween` and `ivfmusic::Automation`. Use `Automation` for seekable, song-synchronised parameters, `SceneTimeline` for sequencing scenes, `Tween` for event-driven transitions. `AudioManager`'s music stream (`startMusic`, `seekMusic`, `musicPosition`, ...) plays one file with transport control and feeds the analyser; the older `*FileAnalysis` names are aliases.
+`ivf::Easing` (in `tween.h`, with `easingName()`/`EasingCount`) is shared by `Tween` and `ivfmusic::Automation`. Use `Automation` for seekable, song-synchronised parameters, `SceneTimeline` for sequencing scenes, `Tween` for event-driven transitions. `AudioManager`'s music stream (`startMusic`, `seekMusic`, `musicPosition`, ...) plays one file with transport control and feeds the analyser.
 
 ### Deformers
 

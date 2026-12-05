@@ -344,39 +344,39 @@ public:
 
     }
 
-    void onKey(int key, int /*scancode*/, int action, int /*mods*/) override
+    void onKey(ivf::Key key, int /*scancode*/, ivf::InputAction action, ivf::Modifiers /*mods*/) override
     {
         // Handle key events for closing the window and toggling UI
 
-        if (key == GLFW_KEY_F1 && action == GLFW_PRESS)
+        if (key == ivf::Key::F1 && action == ivf::InputAction::Press)
             m_showControlPanel = !m_showControlPanel;
 
         // Quick preset blend modes for experimentation
-        if (action == GLFW_PRESS) {
+        if (action == ivf::InputAction::Press) {
             bool changed = false;
             
             switch(key) {
-                case '1': // Normal for all
+                case ivf::Key::Digit1: // Normal for all
                     m_blendMode1 = m_blendMode2 = m_blendMode3 = 0;
                     changed = true;
                     break;
-                case '2': // Multiply for all
+                case ivf::Key::Digit2: // Multiply for all
                     m_blendMode1 = m_blendMode2 = m_blendMode3 = 1;
                     changed = true;
                     break;
-                case '3': // Add for all
+                case ivf::Key::Digit3: // Add for all
                     m_blendMode1 = m_blendMode2 = m_blendMode3 = 2;
                     changed = true;
                     break;
-                case '4': // Screen for all
+                case ivf::Key::Digit4: // Screen for all
                     m_blendMode1 = m_blendMode2 = m_blendMode3 = 3;
                     changed = true;
                     break;
-                case '5': // Overlay for all
+                case ivf::Key::Digit5: // Overlay for all
                     m_blendMode1 = m_blendMode2 = m_blendMode3 = 4;
                     changed = true;
                     break;
-                case '6': // Decal for all
+                case ivf::Key::Digit6: // Decal for all
                     m_blendMode1 = m_blendMode2 = m_blendMode3 = 5;
                     changed = true;
                     break;

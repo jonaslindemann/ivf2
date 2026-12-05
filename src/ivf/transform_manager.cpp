@@ -14,29 +14,14 @@ using namespace ivf;
 using namespace std;
 
 // The manager lives in the current RenderContext (see ivf/render_context.h).
-TransformManager *TransformManager::instance()
-{
-    return RenderContext::currentOrFallback()->transforms();
-}
-
-TransformManager *TransformManager::create()
-{
-    return instance();
-}
-
-void TransformManager::drop()
-{
-    // Managers are released together with their RenderContext.
-}
-
 TransformManager::TransformManager()
     : m_modelMatrix(1.0), m_viewMatrix(1.0), m_projectionMatrix(1.0), m_modelId(-1), m_viewId(-1), m_projectionId(-1),
       m_viewPosId(-1)
 {
-    m_modelId = ShaderManager::instance()->currentProgram()->uniformLoc("model");
-    m_viewId = ShaderManager::instance()->currentProgram()->uniformLoc("view");
-    m_projectionId = ShaderManager::instance()->currentProgram()->uniformLoc("projection");
-    m_viewPosId = ShaderManager::instance()->currentProgram()->uniformLoc("viewPos");
+    m_modelId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("model");
+    m_viewId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("view");
+    m_projectionId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("projection");
+    m_viewPosId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("viewPos");
 
     updateShaderMvpMatrix();
 }
@@ -96,7 +81,7 @@ void display_4x4(string tag, glm::mat4 m4)
 void TransformManager::updateShaderMvpMatrix()
 {
     // Plain uniforms for programs without the IvfCamera block (their locations are -1 otherwise).
-    auto program = ShaderManager::instance()->currentProgram();
+    auto program = RenderContext::currentOrFallback()->shaders()->currentProgram();
     program->uniformMatrix4(m_modelId, m_modelMatrix);
     program->uniformMatrix4(m_viewId, m_viewMatrix);
     program->uniformMatrix4(m_projectionId, m_projectionMatrix);
@@ -106,7 +91,7 @@ void TransformManager::updateShaderMvpMatrix()
 
 void TransformManager::uploadView()
 {
-    auto program = ShaderManager::instance()->currentProgram();
+    auto program = RenderContext::currentOrFallback()->shaders()->currentProgram();
     program->uniformMatrix4(m_viewId, m_viewMatrix);
     program->uniformVec3(m_viewPosId, m_viewPos);
     syncCameraBlock();
@@ -114,7 +99,7 @@ void TransformManager::uploadView()
 
 void TransformManager::uploadProjection()
 {
-    ShaderManager::instance()->currentProgram()->uniformMatrix4(m_projectionId, m_projectionMatrix);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformMatrix4(m_projectionId, m_projectionMatrix);
     syncCameraBlock();
 }
 
@@ -174,7 +159,7 @@ void TransformManager::popMatrix()
         {
             m_modelMatrix = m_modelStack.back();
             m_modelStack.pop_back();
-            ShaderManager::instance()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
+            RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
         }
     }
     else if (m_matrixMode == MatrixMode::PROJECTION)
@@ -244,14 +229,14 @@ glm::mat4 TransformManager::scaleMatrix(glm::vec3 s)
 void TransformManager::setModelMatrix(const glm::mat4 &m)
 {
     m_modelMatrix = m;
-    ShaderManager::instance()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
 }
 
 void TransformManager::translate3f(float tx, float ty, float tz)
 {
     glm::mat4 m = translationMatrix(glm::vec3(tx, ty, tz));
     m_modelMatrix = m_modelMatrix * m;
-    ShaderManager::instance()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
 }
 
 void ivf::TransformManager::translate(glm::vec3 pos)
@@ -263,28 +248,28 @@ void TransformManager::translate2f(float tx, float ty)
 {
     glm::mat4 m = glm::translate(glm::mat4(1.0), glm::vec3(tx, ty, 0.0));
     m_modelMatrix = m_modelMatrix * m;
-    ShaderManager::instance()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
 }
 
 void TransformManager::rotate(float rx, float ry, float rz, float angle)
 {
     glm::mat4 m = glm::rotate(glm::mat4(1.0), angle, glm::vec3(rx, ry, rz));
     m_modelMatrix = m_modelMatrix * m;
-    ShaderManager::instance()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
 }
 
 void ivf::TransformManager::rotateDeg(float rx, float ry, float rz, float angle)
 {
     glm::mat4 m = axisRotationMatrixDeg(glm::vec3(rx, ry, rz), angle);
     m_modelMatrix = m_modelMatrix * m;
-    ShaderManager::instance()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
 }
 
 void ivf::TransformManager::rotateDeg(glm::vec3 axis, float angle)
 {
     glm::mat4 m = glm::rotate(glm::mat4(1.0), glm::radians(angle), axis);
     m_modelMatrix = m_modelMatrix * m;
-    ShaderManager::instance()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
 }
 
 void ivf::TransformManager::rotate(float ax, float ay, float az)
@@ -293,14 +278,14 @@ void ivf::TransformManager::rotate(float ax, float ay, float az)
     m = m * glm::rotate(glm::mat4(1.0), ay, glm::vec3(0.0, 1.0, 0.0));
     m = m * glm::rotate(glm::mat4(1.0), az, glm::vec3(0.0, 0.0, 1.0));
     m_modelMatrix = m_modelMatrix * m;
-    ShaderManager::instance()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
 }
 
 void ivf::TransformManager::rotateDeg(float ax, float ay, float az)
 {
     glm::mat4 m = eulerRotationMatrixDeg(ax, ay, az);
     m_modelMatrix = m_modelMatrix * m;
-    ShaderManager::instance()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
 }
 
 void ivf::TransformManager::rotateToVector(glm::vec3 v)
@@ -310,27 +295,27 @@ void ivf::TransformManager::rotateToVector(glm::vec3 v)
         return;
 
     m_modelMatrix = m_modelMatrix * m;
-    ShaderManager::instance()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
 }
 
 void ivf::TransformManager::scale(float sx, float sy, float sz)
 {
     glm::mat4 m = scaleMatrix(glm::vec3(sx, sy, sz));
     m_modelMatrix = m_modelMatrix * m;
-    ShaderManager::instance()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
 }
 
 void ivf::TransformManager::multMatrix(glm::mat4 m)
 {
     m_modelMatrix = m_modelMatrix * m;
-    ShaderManager::instance()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
 }
 
 void ivf::TransformManager::alignWithAxisAngle(glm::vec3 axis, float angle)
 {
     glm::mat4 m = glm::rotate(glm::mat4(1.0), angle, axis);
     m_modelMatrix = m_modelMatrix * m;
-    ShaderManager::instance()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
 }
 
 void TransformManager::lookAt(float xe, float ye, float ze, float xc, float yc, float zc, float xu, float yu, float zu)
@@ -395,7 +380,7 @@ void TransformManager::identity()
     if (m_matrixMode == MatrixMode::MODEL)
     {
         m_modelMatrix = m;
-        ShaderManager::instance()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
+        RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
     }
     else if (m_matrixMode == MatrixMode::PROJECTION)
     {
@@ -411,7 +396,7 @@ void TransformManager::identity()
 
 void TransformManager::refreshForProgram()
 {
-    auto prog = ShaderManager::instance()->currentProgram();
+    auto prog = RenderContext::currentOrFallback()->shaders()->currentProgram();
     m_modelId = prog->uniformLoc("model");
     m_viewId = prog->uniformLoc("view");
     m_projectionId = prog->uniformLoc("projection");

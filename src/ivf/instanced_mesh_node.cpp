@@ -1,4 +1,5 @@
 #include <ivf/instanced_mesh_node.h>
+#include <ivf/render_context.h>
 
 #include <ivf/shader_manager.h>
 
@@ -144,7 +145,7 @@ void InstancedMeshNode::doDraw()
     if (m_dirty || m_instanceBuffer == 0)
         uploadInstances();
 
-    auto program = ShaderManager::instance()->currentProgram();
+    auto program = RenderContext::currentOrFallback()->shaders()->currentProgram();
     program->uniformBool("useInstancing", true);
 
     const auto count = static_cast<GLsizei>(m_instances.size());

@@ -132,7 +132,7 @@ void Billboard::doDraw()
 {
     if (!m_gpuReady) initGPU();
 
-    auto& xfm = *TransformManager::instance();
+    auto& xfm = *RenderContext::currentOrFallback()->transforms();
     glm::mat4 vp = xfm.projectionMatrix() * xfm.viewMatrix();
 
     glUseProgram(m_program);

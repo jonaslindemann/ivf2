@@ -22,23 +22,6 @@
 using namespace ivf;
 using namespace std;
 
-// The manager lives in the current RenderContext (see ivf/render_context.h).
-ShaderManager *ShaderManager::instance()
-{
-    return RenderContext::currentOrFallback()->shaders();
-}
-
-ShaderManager *ShaderManager::create()
-{
-    return instance();
-}
-
-void ShaderManager::drop()
-{
-    // Managers are released together with their RenderContext.
-}
-
-
 namespace {
 
 constexpr GLuint kDefaultCubemapUnit = 15;
@@ -173,19 +156,6 @@ Result<ProgramPtr> ShaderManager::compileProgramFromStrings(const std::string &v
     fragmentShader->setSource(fragmentSource);
 
     return buildProgram(vertexShader, fragmentShader, name, makeCurrent);
-}
-
-ProgramPtr ShaderManager::loadProgramFromFiles(const std::string &vertexShader, const std::string &fragmentShader,
-                                               const std::string &name, bool makeCurrent)
-{
-    return compileProgramFromFiles(vertexShader, fragmentShader, name, makeCurrent).value_or(nullptr);
-}
-
-ProgramPtr ShaderManager::loadProgramFromStrings(const std::string &vertexShaderSource,
-                                                 const std::string &fragmentShaderSource, const std::string &name,
-                                                 bool makeCurrent)
-{
-    return compileProgramFromStrings(vertexShaderSource, fragmentShaderSource, name, makeCurrent).value_or(nullptr);
 }
 
 Result<ProgramPtr> ivf::ShaderManager::loadBasicShader()
@@ -341,81 +311,42 @@ void ivf::ShaderManager::applyProgram(const std::string &name)
     this->apply();
 }
 
-bool ivf::ShaderManager::compileLinkErrors()
-{
-    return m_linkErrors || m_vertexCompileErrors || m_fragCompileErrors;
-}
-
-ProgramPtr ivf::smLoadProgramFromFiles(const std::string &vertexShader, const std::string &fragmentShader,
-                                       const std::string &name, bool makeCurrent)
-{
-    return ShaderManager::instance()
-        ->compileProgramFromFiles(vertexShader, fragmentShader, name, makeCurrent)
-        .value_or(nullptr);
-}
-
-ProgramPtr ivf::smLoadProgramFromStrings(const std::string &vertexShaderSource, const std::string &fragmentShaderSource,
-                                         const std::string &name, bool makeCurrent)
-{
-    return ShaderManager::instance()
-        ->compileProgramFromStrings(vertexShaderSource, fragmentShaderSource, name, makeCurrent)
-        .value_or(nullptr);
-}
-
 Result<ProgramPtr> ivf::smLoadBasicShader()
 {
-    return ShaderManager::instance()->loadBasicShader();
+    return RenderContext::currentOrFallback()->shaders()->loadBasicShader();
 }
 
 Result<ProgramPtr> ivf::smLoadPBRShader()
 {
-    return ShaderManager::instance()->loadPBRShader();
+    return RenderContext::currentOrFallback()->shaders()->loadPBRShader();
 }
 
 Result<ProgramPtr> ivf::smLoadBumpShader()
 {
-    return ShaderManager::instance()->loadBumpShader();
+    return RenderContext::currentOrFallback()->shaders()->loadBumpShader();
 }
 
 Result<ProgramPtr> ivf::smLoadRenderToTextureShader()
 {
-    return ShaderManager::instance()->loadRenderToTextureShader();
+    return RenderContext::currentOrFallback()->shaders()->loadRenderToTextureShader();
 }
 
 ProgramPtr ivf::smCurrentProgram()
 {
-    return ShaderManager::instance()->currentProgram();
+    return RenderContext::currentOrFallback()->shaders()->currentProgram();
 }
 
 bool ivf::smSetCurrentProgram(const std::string &name)
 {
-    return ShaderManager::instance()->setCurrentProgram(name);
+    return RenderContext::currentOrFallback()->shaders()->setCurrentProgram(name);
 }
 
 void ivf::smApply()
 {
-    return ShaderManager::instance()->apply();
+    return RenderContext::currentOrFallback()->shaders()->apply();
 }
 
 void ivf::smApplyProgram(const std::string &name)
 {
-    return ShaderManager::instance()->applyProgram(name);
+    return RenderContext::currentOrFallback()->shaders()->applyProgram(name);
 }
-
-// Deprecated wrapper calling a deprecated member.
-#if defined(_MSC_VER)
-#pragma warning(push)
-#pragma warning(disable : 4996)
-#else
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-#endif
-bool ivf::smCompileLinkErrors()
-{
-    return ShaderManager::instance()->compileLinkErrors();
-}
-#if defined(_MSC_VER)
-#pragma warning(pop)
-#else
-#pragma GCC diagnostic pop
-#endif

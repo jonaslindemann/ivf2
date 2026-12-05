@@ -61,9 +61,8 @@ using GLLoadProc = void *(*)(const char *name);
  * ctx.reset();                   // while the GL context is still current
  * @endcode
  *
- * The managers are created on first use. The classic singleton accessors
- * (ShaderManager::instance(), LightManager::instance(), ...) forward to the
- * context that is current on the calling thread.
+ * The managers are created on first use and belong to this context: reach them through
+ * the context (renderContext()->lights() in a window, ctx->shaders(), ...).
  */
 class RenderContext {
 public:
@@ -292,7 +291,7 @@ public:
     /**
      * @brief The current context, or a process-wide fallback context if none is current.
      *
-     * Used by the singleton accessors for backwards compatibility. The fallback is
+     * Used by library code that has no context passed to it (materials, nodes). The fallback is
      * created once, with a logged warning; code should normally run while a context
      * owned by a window (or other host) is current.
      */

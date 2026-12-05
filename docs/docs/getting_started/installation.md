@@ -129,7 +129,7 @@ preset turns all of them off.
 
 Multi-config generators (Visual Studio, Xcode, Ninja Multi-Config) build several configurations into one tree and add a `<Config>` level, e.g. `build/vs/bin/Debug/` and `build/vs/bin/Release/`.
 
-Library files are named after their target with an `ivf2_` prefix (`ivf2_ivf.lib`, `libivf2_ivfui.a`), so they cannot clash with other packages in a shared library directory; debug builds add a `d` (`ivf2_ivfd.lib`). Link the CMake targets (`ivf2::ivf2`, `ivf2::ivf`, ...), not the file names.
+Library files are named `ivf2_` plus the library's short name, so they cannot clash with other packages in a shared library directory: `ivf2_core` (target `ivf2::ivf`), `ivf2_ui` (`ivf2::ivfui`), `ivf2_math`, `ivf2_music`, `ivf2_vis`, `ivf2_physics` and `ivf2_generator` (`ivf2::ivfgenerator`), for example `ivf2_core.lib` or `libivf2_ui.a`; debug builds add a `d` (`ivf2_cored.lib`). Link the CMake targets (`ivf2::ivf2`, `ivf2::ivf`, ...), not the file names.
 
 Shaders and fonts from `data/shaders/` and `data/fonts/`, and the example assets from `examples/assets/`, are copied next to the examples by CMake so they work out of the box.
 

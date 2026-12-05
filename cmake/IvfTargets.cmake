@@ -10,11 +10,18 @@ set(IVF2_INSTALL_INCLUDEDIR "${CMAKE_INSTALL_INCLUDEDIR}/ivf2")
 # Creates a static library <name> with the alias ivf2::<name>, the common
 # include directories, C++23, position independent code and the shared
 # compiler settings. The target is registered for export. The library file is
-# named ivf2_<name> (ivf2_ivf.lib, libivf2_generator.a, debug: ivf2_ivfd.lib),
-# so it cannot clash with other packages' libraries (the original ivf++ also
-# has ivf and ivfmath) in a shared lib directory such as vcpkg's.
+# named ivf2_<short name>: the target name without its "ivf" prefix, "core" for
+# ivf itself (ivf -> ivf2_core.lib, ivfmath -> libivf2_math.a, debug:
+# ivf2_cored.lib), so it cannot clash with other packages' libraries (the
+# original ivf++ also has ivf and ivfmath) in a shared lib directory such as
+# vcpkg's.
 function(ivf2_add_library name)
     cmake_parse_arguments(ARG "" "FOLDER;PCH" "SOURCES" ${ARGN})
+
+    string(REGEX REPLACE "^ivf" "" _short "${name}")
+    if(_short STREQUAL "")
+        set(_short "core")
+    endif()
 
     add_library(${name} STATIC ${ARG_SOURCES})
     add_library(ivf2::${name} ALIAS ${name})
@@ -43,7 +50,7 @@ function(ivf2_add_library name)
     set_target_properties(${name} PROPERTIES
         FOLDER "${ARG_FOLDER}"
         POSITION_INDEPENDENT_CODE ON
-        OUTPUT_NAME "ivf2_${name}"
+        OUTPUT_NAME "ivf2_${_short}"
         DEBUG_POSTFIX "${CMAKE_DEBUG_POSTFIX}"
         EXPORT_NAME ${name})
 

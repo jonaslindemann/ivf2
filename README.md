@@ -155,7 +155,7 @@ into one tree and add a `<Config>` level: `build/vs/bin/Debug/`, `build/vs/bin/R
   - `ivfmath` - spline and keyframe math
   - `ivfmusic` - music-driven scenes
   - `ivfgenerator` - meshes of the optional generator library (`IVF2_WITH_GENERATOR`, LGPL)
-  - Library files are named `ivf2_<target>` (`ivf2_ivf.lib`, `libivf2_ivfui.a`); debug builds add a `d` (`ivf2_ivfd.lib`)
+  - Library files are `ivf2_core` (ivf), `ivf2_ui`, `ivf2_math`, `ivf2_music`, `ivf2_vis`, `ivf2_physics` and `ivf2_generator` (`ivf2_core.lib`, `libivf2_ui.a`); debug builds add a `d` (`ivf2_cored.lib`)
 
 # Using ivf2 in your own projects
 
@@ -270,8 +270,8 @@ copied next to the executable.
 
 ## Library naming (Debug vs Release)
 
-- Library files carry an `ivf2_` prefix: `ivf2_ivf.lib`, `ivf2_ivfui.lib`, etc. (targets stay `ivf2::ivf`, `ivf2::ivfui`)
-- Debug builds append 'd': `ivf2_ivfd.lib`, `ivf2_ivfuid.lib`, etc.
+- Library files are named `ivf2_core.lib` (target `ivf2::ivf`), `ivf2_ui.lib` (`ivf2::ivfui`), `ivf2_math.lib` (`ivf2::ivfmath`), etc.
+- Debug builds append 'd': `ivf2_cored.lib`, `ivf2_uid.lib`, etc.
 - The unified `ivf2::ivf2` target handles this automatically - no need to specify different libraries for different configurations.
 
 # License

@@ -46,8 +46,17 @@ public:
     void triangle(std::uint32_t a, std::uint32_t b, std::uint32_t c)
     {
         const glm::vec3 &pa = m_mesh.positions[a];
-        const glm::vec3 g = glm::cross(m_mesh.positions[b] - pa, m_mesh.positions[c] - pa);
-        if (glm::dot(g, g) <= 1e-30f)
+        const glm::vec3 &pb = m_mesh.positions[b];
+        const glm::vec3 &pc = m_mesh.positions[c];
+        // Degenerate (poles, apexes): coinciding corners, or corners on one line. Not a test of
+        // the cross product against zero: with fused multiply-add (e.g. AppleClang on ARM)
+        // cross(v, v) is not exactly zero.
+        if (pa == pb || pb == pc || pa == pc)
+            return;
+        const glm::vec3 e1 = pb - pa;
+        const glm::vec3 e2 = pc - pa;
+        const glm::vec3 g = glm::cross(e1, e2);
+        if (glm::length(g) <= 1e-6f * glm::length(e1) * glm::length(e2))
             return;
         const glm::vec3 n = m_mesh.normals[a] + m_mesh.normals[b] + m_mesh.normals[c];
         if (glm::dot(g, n) < 0.0f)

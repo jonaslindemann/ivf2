@@ -22,9 +22,12 @@ bool woundOutwards(const ivf::MeshData &m)
 {
     for (const auto &t : m.indices)
     {
-        const glm::vec3 g =
-            glm::cross(m.positions[t[1]] - m.positions[t[0]], m.positions[t[2]] - m.positions[t[0]]);
-        if (glm::length(g) < 1e-9f)
+        const glm::vec3 e1 = m.positions[t[1]] - m.positions[t[0]];
+        const glm::vec3 e2 = m.positions[t[2]] - m.positions[t[0]];
+        const glm::vec3 g = glm::cross(e1, e2);
+        // generator keeps degenerate triangles at poles; skip them (relative test: with fused
+        // multiply-add their cross product is not exactly zero)
+        if (glm::length(g) <= 1e-6f * glm::length(e1) * glm::length(e2))
             continue;
         if (glm::dot(g, m.normals[t[0]] + m.normals[t[1]] + m.normals[t[2]]) <= 0.0f)
             return false;

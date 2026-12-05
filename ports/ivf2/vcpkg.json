@@ -4,7 +4,7 @@
   "description": "Interactive Visualisation Framework 2: a C++23 scene graph library for OpenGL, with creative coding, scientific visualisation, physics and music-driven scenes",
   "homepage": "https://github.com/jonaslindemann/ivf2",
   "license": "MIT AND OFL-1.1 AND Apache-2.0",
-  "supports": "!uwp & !emscripten",
+  "supports": "!uwp & !emscripten & !android",
   "dependencies": [
     "cgltf",
     {

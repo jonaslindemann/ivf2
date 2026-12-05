@@ -1,0 +1,130 @@
+# vcpkg port: installs ivf2 with all features from its port (ports/ivf2/) and builds the package
+# consumer test (tests/package/) against the installed package, on Windows, Linux and macOS.
+#
+# The port normally downloads a release archive from GitHub; here a copy of it builds the
+# checked-out source instead, so pull requests test their own changes to the port and the build.
+# vcpkg runs in classic mode (no manifest), as for a user who runs "vcpkg install ivf2".
+#
+# Called by build.yml with the full matrix (pull requests, nightly, manual runs, releases); can
+# also be started by itself ("Run workflow").
+
+name: Port
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  port:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "Port (Windows)", os: windows-2025, cache-id: windows-2025 }
+          - { name: "Port (Linux)", os: ubuntu-24.04, cache-id: ubuntu-24.04 }
+          - { name: "Port (macOS)", os: macos-15, cache-id: macos-15 }
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install system packages (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build pkg-config autoconf automake libtool \
+            libgl1-mesa-dev libglu1-mesa-dev libopengl-dev \
+            xorg-dev libxinerama-dev libxcursor-dev libxi-dev libxrandr-dev \
+            libwayland-dev libxkbcommon-dev wayland-protocols extra-cmake-modules \
+            libasound2-dev
+
+      - name: Install system packages (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ninja pkg-config autoconf automake libtool || true
+
+      # vcpkg at the baseline of vcpkg.json, as in build.yml
+      - name: Set up vcpkg
+        run: |
+          tmp="$RUNNER_TEMP"; ws="$GITHUB_WORKSPACE"
+          if [ "$RUNNER_OS" = "Windows" ]; then tmp=$(cygpath -m "$tmp"); ws=$(cygpath -m "$ws"); fi
+
+          baseline=$(jq -r '."builtin-baseline"' vcpkg.json)
+          echo "vcpkg baseline: $baseline"
+          git clone --quiet https://github.com/microsoft/vcpkg.git "$tmp/vcpkg"
+          git -C "$tmp/vcpkg" checkout --quiet "$baseline"
+          cd "$tmp/vcpkg"
+          if [ "$RUNNER_OS" = "Windows" ]; then ./bootstrap-vcpkg.bat -disableMetrics; else ./bootstrap-vcpkg.sh -disableMetrics; fi
+          mkdir -p "$tmp/vcpkg-cache"
+
+          echo "TMP_DIR=$tmp" >> "$GITHUB_ENV"
+          echo "WORKSPACE_DIR=$ws" >> "$GITHUB_ENV"
+          echo "VCPKG_ROOT=$tmp/vcpkg" >> "$GITHUB_ENV"
+          echo "VCPKG_DEFAULT_BINARY_CACHE=$tmp/vcpkg-cache" >> "$GITHUB_ENV"
+
+      # Dependencies built before (falls back to build.yml's cache of the same platform)
+      - name: Restore vcpkg binary cache
+        id: vcpkg-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: vcpkg-port-${{ matrix.cache-id }}-${{ hashFiles('vcpkg.json', 'ports/**', 'overlay-ports/**') }}
+          restore-keys: |
+            vcpkg-port-${{ matrix.cache-id }}-
+            vcpkg-${{ matrix.cache-id }}-
+
+      # A copy of the port whose source is this checkout instead of the release archive. The
+      # commit in the portfile gives each commit its own package ABI, so ivf2 itself never comes
+      # from the binary cache.
+      - name: Port for the checked-out source
+        run: |
+          mkdir -p "$TMP_DIR/ports"
+          cp -r ports/ivf2 "$TMP_DIR/ports/ivf2"
+          SRC="$WORKSPACE_DIR" SHA="$GITHUB_SHA" perl -0pi -e \
+            's/vcpkg_from_github\(.*?\r?\n\)\r?\n/# Source: checkout of $ENV{SHA}\nset(SOURCE_PATH "$ENV{SRC}")\n/s' \
+            "$TMP_DIR/ports/ivf2/portfile.cmake"
+          grep -q 'set(SOURCE_PATH' "$TMP_DIR/ports/ivf2/portfile.cmake" || { echo "portfile not patched"; exit 1; }
+          head -12 "$TMP_DIR/ports/ivf2/portfile.cmake"
+
+      # Classic mode: run outside the checkout, whose vcpkg.json would select manifest mode
+      - name: Install the port (all features)
+        working-directory: ${{ runner.temp }}
+        run: |
+          "$VCPKG_ROOT/vcpkg" install "ivf2[*]" \
+            --overlay-ports="$TMP_DIR/ports" --overlay-ports="$WORKSPACE_DIR/overlay-ports"
+          "$VCPKG_ROOT/vcpkg" list ivf2
+
+      - name: Save vcpkg binary cache
+        if: always() && steps.vcpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: ${{ steps.vcpkg-cache.outputs.cache-primary-key }}
+
+      - name: Package consumer test
+        run: |
+          cmake -S tests/package -B "$TMP_DIR/package-build" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_MANIFEST_MODE=OFF
+          cmake --build "$TMP_DIR/package-build" --config Release --parallel
+
+      - name: Upload vcpkg logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vcpkg-port-logs-${{ matrix.cache-id }}
+          path: |
+            ${{ runner.temp }}/vcpkg/buildtrees/**/*.log
+          if-no-files-found: ignore
+          retention-days: 7

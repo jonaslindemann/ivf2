@@ -9,7 +9,8 @@
 #   release.yml (version tag) full matrix; the release is created only if it passes
 #
 # The full matrix also builds the examples for the browser and smoke tests them in headless
-# Chrome (web.yml, job "Web"); docs.yml does the same before publishing them.
+# Chrome (web.yml, job "Web"); docs.yml does the same before publishing them. It also installs
+# the vcpkg port with all features and builds a project against it (port.yml, job "Port").
 #
 # A commit message containing [skip ci] skips the build altogether.
 
@@ -103,6 +104,13 @@ jobs:
     needs: plan
     if: needs.plan.outputs.web == 'true'
     uses: ./.github/workflows/web.yml
+
+  # The vcpkg port on Windows, Linux and macOS (port.yml), with the full matrix only
+  port:
+    name: Port
+    needs: plan
+    if: needs.plan.outputs.web == 'true'
+    uses: ./.github/workflows/port.yml
 
   build:
     name: ${{ matrix.name }}

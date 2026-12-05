@@ -33,9 +33,11 @@ Latest release: **2.0.0-alpha.3** (26 November 2026): phases 2 and 3.1 (see `CHA
 `ivf2_<target>`; `IVF2_WITH_RENOISE`; licences stated (`THIRD_PARTY_NOTICES.md`); the
 primitives' meshes from ivf2's own builders (`ivf/geometry_builders.h`, MIT) and the LGPL
 generator library moved out to a fork (https://github.com/jonaslindemann/generator), used by the optional `ivfgenerator` (`IVF2_WITH_GENERATOR`). The port is in
-`ports/ivf2/` (overlay; features for the optional parts, tested with `--head` on Windows). Open:
-2.0.0-beta.1 (then the port's SHA512), a CI job for the port, C++23 support in vcpkg's CI and
-submitting the port to the vcpkg registry.
+`ports/ivf2/` (overlay; features for the optional parts), installed with all features and used
+by `tests/package` on Windows, Linux and macOS in CI (`port.yml`). Before the beta: shader
+loading logged at debug level, the unused Roboto font removed, vcpkg baseline of December 2026.
+Open: 2.0.0-beta.1 (then the port's SHA512), C++23 support in vcpkg's CI and submitting the
+port to the vcpkg registry.
 
 ## Where ivf2 stands
 

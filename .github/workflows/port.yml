@@ -43,7 +43,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            ninja-build pkg-config autoconf automake libtool \
+            ninja-build pkg-config autoconf autoconf-archive automake libtool \
             libgl1-mesa-dev libglu1-mesa-dev libopengl-dev \
             xorg-dev libxinerama-dev libxcursor-dev libxi-dev libxrandr-dev \
             libwayland-dev libxkbcommon-dev wayland-protocols extra-cmake-modules \
@@ -51,7 +51,7 @@ jobs:
 
       - name: Install system packages (macOS)
         if: runner.os == 'macOS'
-        run: brew install ninja pkg-config autoconf automake libtool || true
+        run: brew install ninja pkg-config autoconf autoconf-archive automake libtool || true
 
       # vcpkg at the baseline of vcpkg.json, as in build.yml
       - name: Set up vcpkg

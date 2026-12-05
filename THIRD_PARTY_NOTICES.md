@@ -5,14 +5,15 @@ components below, which are distributed with it under their own licences. The fu
 texts are in [LICENSES/](LICENSES/).
 
 In SPDX terms, the distribution as a whole is `MIT AND OFL-1.1 AND Apache-2.0`: the libraries
-are MIT, the installed fonts OFL-1.1 and Apache-2.0.
+are MIT except for the turbo colour table in ivfvis (Apache-2.0), and the installed Gidolinya font
+is OFL-1.1.
 
 | Component | Where | Licence | Built into |
 |-----------|-------|---------|------------|
 | ivf2 | everything not listed below | MIT | all libraries |
 | Gidole font, Andreas Larsen | `data/fonts/Gidole-Regular.ttf`, embedded in `include/ivfui/ui_font.h` | MIT or OFL-1.1 (dual licensed; ivf2 uses it under MIT) | installed runtime data; ImGui font |
 | Gidolinya font, Andreas Larsen | `data/fonts/Gidolinya-Regular.otf` | OFL-1.1 (`data/fonts/License.txt`) | installed runtime data |
-| Roboto font, Google | `data/fonts/Roboto-Regular.ttf` | Apache-2.0 | installed runtime data |
+| turbo colormap, Google LLC | colour table in `src/ivfvis/colormap_data.cpp` (via matplotlib) | Apache-2.0 | `ivfvis` |
 | ImGuiFileDialog, Stephane Cuillerdier | `examples/assimp1/ImGuiFileDialog.*` | MIT (in the files) | the `assimp1` example only |
 
 Libraries that ivf2 depends on but does not include (GLFW, glad, glm, Dear ImGui, Assimp,
@@ -50,5 +51,10 @@ can be used without these conditions.
   of `ivf::FontManager`.
 - **Gidolinya** (Copyright (c) 2015 Andreas Larsen): SIL Open Font License 1.1, text in
   `data/fonts/License.txt` and [LICENSES/OFL-1.1.txt](LICENSES/OFL-1.1.txt).
-- **Roboto** (Copyright 2011 Google Inc.): Apache License 2.0,
-  [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt).
+
+## Colormap data
+
+The colour tables of ivfvis (`src/ivfvis/colormap_data.cpp`) are sampled from matplotlib.
+viridis, magma, inferno and plasma are CC0; cividis and coolwarm are published colour maps
+without licence conditions; **turbo** (Copyright 2019 Google LLC, Anton Mikhailov) is licensed
+under the Apache License 2.0, [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt).

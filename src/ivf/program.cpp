@@ -48,7 +48,7 @@ bool Program::link()
         glDeleteProgram(m_id);
 
     // Link the program
-    logInfofc("Program", "Linking program: {}", m_name);
+    logDebugfc("Program", "Linking program: {}", m_name);
     m_id = glCreateProgram();
 
     for (int i = 0; i < (int)m_shaders.size(); i++)

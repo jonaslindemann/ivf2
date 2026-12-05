@@ -25,7 +25,7 @@ Common forms:
 node->setTexture(ivf::Texture::fromFile("brick.png").value_or(defaultTexture));
 
 // Functions without a value return Result<void>, usable directly as a condition
-if (!renderContext()->fonts()->loadFace("fonts/Roboto.ttf", "roboto"))
+if (!renderContext()->fonts()->loadFace("fonts/Gidolinya-Regular.otf", "gidolinya"))
     return -1;
 
 // React to specific failures

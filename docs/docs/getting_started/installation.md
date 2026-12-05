@@ -207,7 +207,7 @@ ivf2_copy_runtime_files(my_app)
 On Windows, `ivf2_windows_gui_executable(my_app)` links release builds (Release and MinSizeRel, or the configurations given with `CONFIGS`) as GUI programs, so starting them opens no console window; `main()` stays the entry point. Debug builds keep the console for the log, and `IVF2_LOG_FILE=path` writes the log to a file. On other platforms the function does nothing.
 
 !!! note "Licences"
-    ivf2 is MIT licensed (fonts: OFL and Apache 2.0). The generator library used by the
+    ivf2 is MIT licensed (a font OFL, the turbo colormap of ivfvis Apache 2.0). The generator library used by the
     optional `ivfgenerator` (`IVF2_WITH_GENERATOR`, off by default) is LGPL-2.1-or-later: if
     you distribute a program that uses it, read
     [THIRD_PARTY_NOTICES.md](https://github.com/jonaslindemann/ivf2/blob/main/THIRD_PARTY_NOTICES.md)

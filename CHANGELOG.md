@@ -121,6 +121,13 @@ renamed functions keep a `[[deprecated]]` alias for at least one release.
 
 ### Changed
 
+- Shader loading and program linking are logged at debug level instead of info, so example
+  start-up logs show only what matters (`ivf::setLogLevel(ivf::LogLevel::Debug)` brings them back).
+- The unused Roboto font (`data/fonts/Roboto-Regular.ttf`) is no longer installed. The package
+  licence stays `MIT AND OFL-1.1 AND Apache-2.0`: the turbo colormap of ivfvis is Apache-2.0,
+  which `THIRD_PARTY_NOTICES.md` now lists.
+- The vcpkg baseline moved to a current vcpkg (December 2026); the overlay port for kubazip,
+  which corrected a source hash, is gone because vcpkg fixed it. The port supports no Android.
 - **Breaking:** ivf no longer uses or links the generator library. `MeshNode::createFromGenerator()`
   and `debugFromGenerator()` are gone (use `createFromMeshData()`, or `ivfgenerator` for generator
   meshes), `ivf2::ivf2` no longer links generator (there is no `ivf2::generator` target any

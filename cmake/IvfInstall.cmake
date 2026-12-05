@@ -79,7 +79,7 @@ install(FILES
     "${PROJECT_SOURCE_DIR}/cmake/ivfmusic.cmake"
     DESTINATION ${IVF2_INSTALL_CMAKEDIR})
 
-# Licences: ivf2 is MIT, fonts OFL/Apache
+# Licences: ivf2 is MIT, a font OFL, the turbo colormap Apache
 # (THIRD_PARTY_NOTICES.md)
 install(FILES "${PROJECT_SOURCE_DIR}/LICENSE" "${PROJECT_SOURCE_DIR}/THIRD_PARTY_NOTICES.md"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/doc/ivf2")

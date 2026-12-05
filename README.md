@@ -297,8 +297,8 @@ copied next to the executable.
 
 # License
 
-ivf2 is licensed under the MIT licence ([LICENSE](LICENSE)), and its fonts under the OFL and
-Apache 2.0 licences. The optional `ivfgenerator` library uses the procedural geometry library
+ivf2 is licensed under the MIT licence ([LICENSE](LICENSE)), with a font under the OFL and the
+turbo colormap of ivfvis under the Apache 2.0 licence. The optional `ivfgenerator` library uses the procedural geometry library
 [generator](https://github.com/jonaslindemann/generator), which is not part of ivf2 and is
 **LGPL-2.1-or-later**. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for all licences and
 for what the LGPL asks of programs that use generator.

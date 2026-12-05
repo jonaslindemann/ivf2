@@ -135,7 +135,7 @@ Result<ProgramPtr> ShaderManager::compileProgramFromFiles(const std::string &ver
                                                           const std::string &fragmentFile, const std::string &name,
                                                           bool makeCurrent)
 {
-    logInfo("Loading shader program '" + name + "' from " + vertexFile + " and " + fragmentFile, "ShaderManager");
+    logDebug("Loading shader program '" + name + "' from " + vertexFile + " and " + fragmentFile, "ShaderManager");
 
     auto readShader = [&](Shader &shader, const std::string &file) -> Result<void> {
         std::error_code ec;
@@ -164,7 +164,7 @@ Result<ProgramPtr> ShaderManager::compileProgramFromStrings(const std::string &v
                                                             const std::string &fragmentSource,
                                                             const std::string &name, bool makeCurrent)
 {
-    logInfo("Loading shader program '" + name + "' from strings", "ShaderManager");
+    logDebug("Loading shader program '" + name + "' from strings", "ShaderManager");
 
     auto vertexShader = std::make_shared<VertexShader>();
     vertexShader->setSource(vertexSource);
@@ -190,7 +190,7 @@ ProgramPtr ShaderManager::loadProgramFromStrings(const std::string &vertexShader
 
 Result<ProgramPtr> ivf::ShaderManager::loadBasicShader()
 {
-    logInfo("Loading basic shader.", "ShaderManager");
+    logDebug("Loading basic shader.", "ShaderManager");
     auto result = compileProgramFromStrings(ivf::basic_vert_shader_source, ivf::basic_frag_shader_source, "basic");
     if (!result)
         return result;
@@ -209,7 +209,7 @@ Result<ProgramPtr> ivf::ShaderManager::loadBasicShader()
 
 Result<ProgramPtr> ivf::ShaderManager::loadPBRShader()
 {
-    logInfo("Loading PBR shader.", "ShaderManager");
+    logDebug("Loading PBR shader.", "ShaderManager");
     auto previousProgram = m_currentProgram;
     auto result = compileProgramFromStrings(ivf::pbr_vert_shader_source, ivf::pbr_frag_shader_source, "pbr", false);
     if (!result)
@@ -243,7 +243,7 @@ Result<ProgramPtr> ivf::ShaderManager::loadPBRShader()
 
 Result<ProgramPtr> ivf::ShaderManager::loadBumpShader()
 {
-    logInfo("Loading bump shader.", "ShaderManager");
+    logDebug("Loading bump shader.", "ShaderManager");
     auto previousProgram = m_currentProgram;
     auto result = compileProgramFromStrings(ivf::bump_vert_shader_source, ivf::bump_frag_shader_source, "bump", false);
     if (!result)
@@ -266,7 +266,7 @@ Result<ProgramPtr> ivf::ShaderManager::loadBumpShader()
 
 Result<ProgramPtr> ivf::ShaderManager::loadRenderToTextureShader()
 {
-    logInfo("Loading render to texture shader.", "ShaderManager");
+    logDebug("Loading render to texture shader.", "ShaderManager");
     return compileProgramFromStrings(ivf::render_to_texture_vert_shader_source_330,
                                      ivf::render_to_texture_frag_shader_source_330, "render_to_texture");
 }

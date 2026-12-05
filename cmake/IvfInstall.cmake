@@ -55,6 +55,9 @@ install(EXPORT ivf2Targets
     NAMESPACE ivf2::
     DESTINATION ${IVF2_INSTALL_CMAKEDIR})
 
+# Short target names (ivf2::core for ivf2::ivf, ...) as "short=name" pairs for ivf2Config.cmake
+get_property(IVF2_SHORT_TARGET_NAMES GLOBAL PROPERTY IVF2_SHORT_TARGET_NAMES)
+
 configure_package_config_file(
     "${PROJECT_SOURCE_DIR}/cmake/ivf2Config.cmake.in"
     "${PROJECT_BINARY_DIR}/ivf2Config.cmake"

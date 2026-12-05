@@ -27,7 +27,7 @@ ctest --preset debug
 
 Everything is built under `build/<preset>/`: libraries in `lib/`, executables plus copied runtime data (`shaders/`, `fonts/` from `data/`, `assets/` from `examples/assets/`) in `bin/` (`build/release/bin/`); multi-config generators (Visual Studio, Xcode, Ninja Multi-Config) add a `<Config>` level (`build/vs/bin/Debug/`). `-DIVF2_OUTPUT_IN_SOURCE_TREE=ON` puts `bin/` and `lib/` in the source tree instead.
 
-Library targets are static, created with `ivf2_add_library()` and exported as `ivf2::<name>`; dependencies are linked per target (no global include dirs). New `.cpp`/`.h` files in `src/<lib>/` and `include/<lib>/` are picked up automatically (`CONFIGURE_DEPENDS` globs). Unit tests (GL-free) live in `tests/`. Builds use `/W4` (MSVC) or `-Wall -Wextra -Wpedantic` (`IVF2_WARNINGS`, on for top-level builds); keep new code warning-free (unused parameters: comment out the name; narrowing: `static_cast`).
+Library targets are static, created with `ivf2_add_library()` and exported as `ivf2::<name>`, with a short alias `ivf2::<name without "ivf">` (`ivf2::core` for ivf, `ivf2::math`, `ivf2::vis`, ...; recreated in the installed package by `ivf2Config.cmake`); dependencies are linked per target (no global include dirs). New `.cpp`/`.h` files in `src/<lib>/` and `include/<lib>/` are picked up automatically (`CONFIGURE_DEPENDS` globs). Unit tests (GL-free) live in `tests/`. Builds use `/W4` (MSVC) or `-Wall -Wextra -Wpedantic` (`IVF2_WARNINGS`, on for top-level builds); keep new code warning-free (unused parameters: comment out the name; narrowing: `static_cast`).
 
 ## Running Examples
 

@@ -159,8 +159,19 @@ into one tree and add a `<Config>` level: `build/vs/bin/Debug/`, `build/vs/bin/R
 
 # Using ivf2 in your own projects
 
-All libraries are exported as `ivf2::` targets. `ivf2::ivf2` links everything except
-`ivf2::ivfmusic`.
+All libraries are exported as `ivf2::` targets, each with a short alias; both names work in
+`target_link_libraries()`:
+
+| Target | Short alias | Library file | Contents |
+|--------|-------------|--------------|----------|
+| `ivf2::ivf2` | | | Everything except music, vis, physics and generator |
+| `ivf2::ivf` | `ivf2::core` | `ivf2_core` | Scene graph, rendering |
+| `ivf2::ivfui` | `ivf2::ui` | `ivf2_ui` | Windows, input, ImGui |
+| `ivf2::ivfmath` | `ivf2::math` | `ivf2_math` | Splines, keyframes |
+| `ivf2::ivfmusic` | `ivf2::music` | `ivf2_music` | Music-driven scenes |
+| `ivf2::ivfvis` | `ivf2::vis` | `ivf2_vis` | Scientific visualisation |
+| `ivf2::ivfphysics` | `ivf2::physics` | `ivf2_physics` | Rigid-body physics |
+| `ivf2::ivfgenerator` | `ivf2::generator` | `ivf2_generator` | generator meshes (optional) |
 
 ## As an installed package
 

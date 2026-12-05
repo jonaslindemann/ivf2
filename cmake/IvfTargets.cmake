@@ -7,7 +7,8 @@ set(IVF2_INSTALL_INCLUDEDIR "${CMAKE_INSTALL_INCLUDEDIR}/ivf2")
 
 # ivf2_add_library(<name> [FOLDER <folder>] [PCH <header>] SOURCES <files...>)
 #
-# Creates a static library <name> with the alias ivf2::<name>, the common
+# Creates a static library <name> with the aliases ivf2::<name> and
+# ivf2::<short name> (see below; ivf2::core for ivf, ivf2::math for ivfmath), the common
 # include directories, C++23, position independent code and the shared
 # compiler settings. The target is registered for export. The library file is
 # named ivf2_<short name>: the target name without its "ivf" prefix, "core" for
@@ -25,6 +26,9 @@ function(ivf2_add_library name)
 
     add_library(${name} STATIC ${ARG_SOURCES})
     add_library(ivf2::${name} ALIAS ${name})
+    add_library(ivf2::${_short} ALIAS ${name})
+    # Recreated for the installed package in ivf2Config.cmake
+    set_property(GLOBAL APPEND PROPERTY IVF2_SHORT_TARGET_NAMES "${_short}=${name}")
 
     target_include_directories(${name} PUBLIC
         $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>

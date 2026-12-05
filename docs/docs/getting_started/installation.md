@@ -129,13 +129,24 @@ preset turns all of them off.
 
 Multi-config generators (Visual Studio, Xcode, Ninja Multi-Config) build several configurations into one tree and add a `<Config>` level, e.g. `build/vs/bin/Debug/` and `build/vs/bin/Release/`.
 
-Library files are named `ivf2_` plus the library's short name, so they cannot clash with other packages in a shared library directory: `ivf2_core` (target `ivf2::ivf`), `ivf2_ui` (`ivf2::ivfui`), `ivf2_math`, `ivf2_music`, `ivf2_vis`, `ivf2_physics` and `ivf2_generator` (`ivf2::ivfgenerator`), for example `ivf2_core.lib` or `libivf2_ui.a`; debug builds add a `d` (`ivf2_cored.lib`). Link the CMake targets (`ivf2::ivf2`, `ivf2::ivf`, ...), not the file names.
+Library files are named `ivf2_` plus the library's short name, so they cannot clash with other packages in a shared library directory: `ivf2_core` (target `ivf2::ivf`), `ivf2_ui` (`ivf2::ivfui`), `ivf2_math`, `ivf2_music`, `ivf2_vis`, `ivf2_physics` and `ivf2_generator` (`ivf2::ivfgenerator`), for example `ivf2_core.lib` or `libivf2_ui.a`; debug builds add a `d` (`ivf2_cored.lib`). Link the CMake targets (`ivf2::ivf2`, `ivf2::core`, ...), not the file names.
 
 Shaders and fonts from `data/shaders/` and `data/fonts/`, and the example assets from `examples/assets/`, are copied next to the examples by CMake so they work out of the box.
 
 ## Integrating with Your Project
 
-All libraries are exported as `ivf2::` targets; `ivf2::ivf2` links everything except `ivf2::ivfmusic`.
+All libraries are exported as `ivf2::` targets, each with a short alias; both names work in `target_link_libraries()`:
+
+| Target | Short alias | Library file | Contents |
+|--------|-------------|--------------|----------|
+| `ivf2::ivf2` | | | Everything except music, vis, physics and generator |
+| `ivf2::ivf` | `ivf2::core` | `ivf2_core` | Scene graph, rendering |
+| `ivf2::ivfui` | `ivf2::ui` | `ivf2_ui` | Windows, input, ImGui |
+| `ivf2::ivfmath` | `ivf2::math` | `ivf2_math` | Splines, keyframes |
+| `ivf2::ivfmusic` | `ivf2::music` | `ivf2_music` | Music-driven scenes |
+| `ivf2::ivfvis` | `ivf2::vis` | `ivf2_vis` | Scientific visualisation |
+| `ivf2::ivfphysics` | `ivf2::physics` | `ivf2_physics` | Rigid-body physics |
+| `ivf2::ivfgenerator` | `ivf2::generator` | `ivf2_generator` | generator meshes (optional) |
 
 **Installed package:**
 

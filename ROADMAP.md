@@ -40,7 +40,6 @@ Done (December 2026):
 
 Open:
 
-- The port's version and SHA512 for 2.0.0-beta.1 (CONTRIBUTING.md).
 - Submit the port to the vcpkg registry (at 2.0.0 or a release candidate); vcpkg's CI must
   support C++23 on all triplets ivf2 supports.
 

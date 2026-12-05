@@ -10,6 +10,10 @@ renamed functions keep a `[[deprecated]]` alias for at least one release.
 
 ### Added
 
+- A vcpkg port, `ports/ivf2/` (overlay port for now): static libraries, the CMake package and
+  runtime data, with features `assimp`, `freetype`, `implot` (default), `audio`, `midi`,
+  `music`, `renoise`, `vis`, `vtk-xml` and `physics`. `vcpkg install ivf2 --head
+  --overlay-ports=ports --overlay-ports=overlay-ports` builds the tip of `main`.
 - Mesh builders in `ivf/geometry_builders.h` (namespace `ivf::geometry`): `box`, `roundedBox`,
   `sphere`, `capsule`, `cylinder`, `cone`, `tube`, `disk`, `plane`, `dodecahedron`, `torus`,
   `icoSphere`, `lathe` and `parametric`. They return `ivf::MeshData` (now in `ivf/mesh_data.h`)

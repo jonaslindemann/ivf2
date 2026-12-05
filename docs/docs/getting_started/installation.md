@@ -133,6 +133,36 @@ Library files are named `ivf2_` plus the library's short name, so they cannot cl
 
 Shaders and fonts from `data/shaders/` and `data/fonts/`, and the example assets from `examples/assets/`, are copied next to the examples by CMake so they work out of the box.
 
+## Installing with vcpkg
+
+ivf2 has a vcpkg port in `ports/ivf2/` of the repository (not yet in the vcpkg registry). Use it
+as an overlay port, from a project with its own `vcpkg.json` or in classic mode:
+
+```bash
+vcpkg install ivf2 --overlay-ports=<ivf2>/ports --overlay-ports=<ivf2>/overlay-ports
+vcpkg install "ivf2[physics,vis,music]" --overlay-ports=...   # with optional features
+```
+
+Add `--head` to build the latest version from `main` instead of the release the port names.
+The port builds static libraries and installs the CMake package, the runtime data (`shaders/`,
+`fonts/`) and the licences.
+
+| Feature | Default | CMake option | Adds |
+|---------|---------|--------------|------|
+| `assimp` | yes | `IVF2_WITH_ASSIMP` | Model loading |
+| `freetype` | yes | `IVF2_WITH_FREETYPE` | Text rendering |
+| `implot` | yes | `IVF2_WITH_IMPLOT` | 2D plots in ImGui windows |
+| `audio` | | `IVF2_WITH_AUDIO` | Audio playback and analysis |
+| `midi` | | `IVF2_WITH_MIDI` | MIDI input |
+| `music` | | `IVF2_BUILD_MUSIC` | `ivf2::music` (adds `audio`) |
+| `renoise` | | `IVF2_WITH_RENOISE` | Renoise songs in ivfmusic (adds `music`) |
+| `vis` | | `IVF2_BUILD_VIS` | `ivf2::vis` |
+| `vtk-xml` | | `IVF2_WITH_VTK_XML` | VTK XML files in ivfvis (adds `vis`) |
+| `physics` | | `IVF2_BUILD_PHYSICS` | `ivf2::physics` |
+
+The optional generator library (`IVF2_WITH_GENERATOR`) is not a port feature; build ivf2 from
+source to use it.
+
 ## Integrating with Your Project
 
 All libraries are exported as `ivf2::` targets, each with a short alias; both names work in `target_link_libraries()`:

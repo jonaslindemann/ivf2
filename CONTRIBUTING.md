@@ -28,6 +28,7 @@ options.
 
 | Directory | Contents |
 |-----------|----------|
+| `ports/ivf2/` | vcpkg port for ivf2 (overlay; `overlay-ports/` holds patched ports of dependencies) |
 | `include/<lib>/`, `src/<lib>/` | Libraries: `ivf` (scene graph, rendering), `ivfui` (GLFW windows, ImGui), `ivfmath`, `ivfmusic`, `ivfvis`, `ivfphysics`, the optional `ivfgenerator` |
 | `data/` | Runtime data shipped with the library (`shaders/`, `fonts/`) |
 | `examples/` | Example programs, one directory each; shared models and textures in `examples/assets/` |
@@ -97,6 +98,10 @@ To make a release:
    platforms and, if it passes, creates the GitHub release from the changelog section. If it
    fails, fix the problem, delete the tag (`git push --delete origin v<version>`,
    `git tag -d v<version>`) and tag again.
+4. Update the vcpkg port in `ports/ivf2/`: set `version-semver` in its `vcpkg.json`, then run
+   `vcpkg install ivf2 --overlay-ports=ports --overlay-ports=overlay-ports` from a directory
+   without a `vcpkg.json`. It fails with the archive's actual SHA512; put that in
+   `portfile.cmake` (`SHA512`), install again to check, and commit.
 
 ## License
 

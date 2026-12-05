@@ -1,12 +1,14 @@
 # ivf2's libraries are static (no exported symbols for DLLs)
 vcpkg_check_linkage(ONLY_STATIC_LIBRARY)
 
+# REF is the release tag; SHA512 is filled in after tagging (see CONTRIBUTING.md). Until then,
+# install with --head to build the tip of main.
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO jonaslindemann/ivf2
     REF "v${VERSION}"
     SHA512 0
-    HEAD_REF vcpkg-port # TEMP for testing; main before merging
+    HEAD_REF main
 )
 
 vcpkg_check_features(OUT_FEATURE_OPTIONS FEATURE_OPTIONS

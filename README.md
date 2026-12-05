@@ -159,6 +159,16 @@ into one tree and add a `<Config>` level: `build/vs/bin/Debug/`, `build/vs/bin/R
 
 # Using ivf2 in your own projects
 
+With vcpkg, install ivf2 from its port in this repository (`ports/ivf2/`, used as an overlay
+port; features select the optional parts):
+
+```bash
+vcpkg install "ivf2[physics,vis]" --overlay-ports=<ivf2>/ports --overlay-ports=<ivf2>/overlay-ports
+```
+
+See the [installation guide](https://interactive-visualisation-framework-2.readthedocs.io/) for
+the features. Then use it like any installed package (below).
+
 All libraries are exported as `ivf2::` targets, each with a short alias; both names work in
 `target_link_libraries()`:
 

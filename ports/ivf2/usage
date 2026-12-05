@@ -1,0 +1,7 @@
+ivf2 provides CMake targets:
+
+  find_package(ivf2 CONFIG REQUIRED)
+  target_link_libraries(main PRIVATE ivf2::ivf2)
+  ivf2_copy_runtime_files(main)   # shaders and fonts next to the program
+
+Optional libraries (features music, vis, physics): ivf2::music, ivf2::vis, ivf2::physics.

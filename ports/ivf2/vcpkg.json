@@ -1,0 +1,124 @@
+{
+  "name": "ivf2",
+  "version-semver": "2.0.0-alpha.3",
+  "description": "Interactive Visualisation Framework 2: a C++23 scene graph library for OpenGL, with creative coding, scientific visualisation, physics and music-driven scenes",
+  "homepage": "https://github.com/jonaslindemann/ivf2",
+  "license": "MIT AND OFL-1.1 AND Apache-2.0",
+  "supports": "!uwp & !emscripten",
+  "dependencies": [
+    "cgltf",
+    {
+      "name": "glad",
+      "features": [
+        "gl-api-46"
+      ]
+    },
+    "glfw3",
+    "glm",
+    {
+      "name": "imgui",
+      "features": [
+        "docking-experimental",
+        "glfw-binding",
+        "opengl3-binding"
+      ]
+    },
+    "nlohmann-json",
+    "opengl",
+    "stb",
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake-config",
+      "host": true
+    }
+  ],
+  "default-features": [
+    "assimp",
+    "freetype",
+    "implot"
+  ],
+  "features": {
+    "assimp": {
+      "description": "Model loading with assimp (ivf::ModelLoader)",
+      "dependencies": [
+        "assimp"
+      ]
+    },
+    "audio": {
+      "description": "Audio playback and analysis with miniaudio (ivf::AudioManager)",
+      "dependencies": [
+        "miniaudio"
+      ]
+    },
+    "freetype": {
+      "description": "Text rendering with FreeType (ivf::TextNode, ivf::FontManager)",
+      "dependencies": [
+        "freetype"
+      ]
+    },
+    "implot": {
+      "description": "2D plots in ImGui windows with ImPlot",
+      "dependencies": [
+        "implot"
+      ]
+    },
+    "midi": {
+      "description": "MIDI input with RtMidi (ivf::MidiController)",
+      "dependencies": [
+        "rtmidi"
+      ]
+    },
+    "music": {
+      "description": "ivfmusic: scenes driven by a song (ivf2::ivfmusic)",
+      "dependencies": [
+        {
+          "name": "ivf2",
+          "default-features": false,
+          "features": [
+            "audio"
+          ]
+        }
+      ]
+    },
+    "physics": {
+      "description": "ivfphysics: rigid body physics with ReactPhysics3D (ivf2::ivfphysics)",
+      "dependencies": [
+        "reactphysics3d"
+      ]
+    },
+    "renoise": {
+      "description": "Read Renoise songs (.xrns) in ivfmusic",
+      "dependencies": [
+        {
+          "name": "ivf2",
+          "default-features": false,
+          "features": [
+            "music"
+          ]
+        },
+        "miniz",
+        "pugixml"
+      ]
+    },
+    "vis": {
+      "description": "ivfvis: scientific visualisation (ivf2::ivfvis)"
+    },
+    "vtk-xml": {
+      "description": "Read VTK XML files (.vtu, .vtp, .vti) in ivfvis",
+      "dependencies": [
+        {
+          "name": "ivf2",
+          "default-features": false,
+          "features": [
+            "vis"
+          ]
+        },
+        "miniz",
+        "pugixml"
+      ]
+    }
+  }
+}

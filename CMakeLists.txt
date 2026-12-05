@@ -47,8 +47,12 @@ option(IVF2_OUTPUT_IN_SOURCE_TREE "Place binaries in <source>/bin/<config> and <
 if(_ivf2_top_level)
     include(${CMAKE_CURRENT_LIST_DIR}/cmake/IvfVcpkgBootstrap.cmake)
 
-    # Share installed vcpkg packages across all build directories.
-    set(VCPKG_INSTALLED_DIR "${CMAKE_CURRENT_LIST_DIR}/vcpkg_installed" CACHE PATH "vcpkg installed directory")
+    # Share installed vcpkg packages across all build directories. Not when vcpkg builds
+    # ivf2 as a port: it passes its own installed tree (_VCPKG_INSTALLED_DIR), and a
+    # VCPKG_INSTALLED_DIR set here would take precedence over it.
+    if(NOT DEFINED _VCPKG_INSTALLED_DIR)
+        set(VCPKG_INSTALLED_DIR "${CMAKE_CURRENT_LIST_DIR}/vcpkg_installed" CACHE PATH "vcpkg installed directory")
+    endif()
 
     # Optional vcpkg manifest features follow the CMake options, so disabled
     # dependencies are not even downloaded.

@@ -1,9 +1,8 @@
 #include <ivf/dodecahedron.h>
 
-#include <generator/DodecahedronMesh.hpp>
+#include <ivf/geometry_builders.h>
 
 using namespace ivf;
-using namespace generator;
 
 Dodecahedron::Dodecahedron(double radius, int segments, int rings)
     : m_radius(radius), m_segments(segments), m_rings(rings)
@@ -60,12 +59,7 @@ int ivf::Dodecahedron::rings() const
 
 void Dodecahedron::doSetup()
 {
-    DodecahedronMesh dodecahedron(m_radius, m_segments, m_rings);
-
-    AnyGenerator<MeshVertex> vertices = dodecahedron.vertices();
-    AnyGenerator<Triangle> triangles = dodecahedron.triangles();
-
-    this->createFromGenerator(vertices, triangles); // also sets the bounding box from the vertices
+    this->createFromMeshData(geometry::dodecahedron(m_radius, m_segments, m_rings)); // also sets the bounding box
 }
 
 void ivf::Dodecahedron::setupProperties()

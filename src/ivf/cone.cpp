@@ -1,9 +1,8 @@
 #include <ivf/cone.h>
 
-#include <generator/ConeMesh.hpp>
+#include <ivf/geometry_builders.h>
 
 using namespace ivf;
-using namespace generator;
 
 Cone::Cone(double radius, double size, int slices, int segments, double start, double sweep)
     : m_radius(radius), m_size(size), m_slices(slices), m_segments(segments), m_start(start), m_sweep(sweep)
@@ -30,12 +29,7 @@ void ivf::Cone::set(double radius, double size, int slices, int segments, double
 
 void Cone::doSetup()
 {
-    ConeMesh cone(m_radius, m_size / 2.0, m_slices, m_segments, m_start, m_sweep);
-
-    AnyGenerator<MeshVertex> vertices = cone.vertices();
-    AnyGenerator<Triangle> triangles = cone.triangles();
-
-    this->createFromGenerator(vertices, triangles); // also sets the bounding box from the vertices
+    this->createFromMeshData(geometry::cone(m_radius, m_size / 2.0, m_slices, m_segments, m_start, m_sweep)); // also sets the bounding box
 }
 
 void ivf::Cone::setupProperties()

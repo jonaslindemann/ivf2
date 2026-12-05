@@ -1,9 +1,8 @@
 #include <ivf/plane.h>
 
-#include <generator/PlaneMesh.hpp>
+#include <ivf/geometry_builders.h>
 
 using namespace ivf;
-using namespace generator;
 
 Plane::Plane(double width, double depth, int rows, int cols)
     : m_width(width), m_depth(depth), m_rows(rows), m_cols(cols)
@@ -28,12 +27,7 @@ void Plane::set(double width, double depth, int rows, int cols)
 
 void Plane::doSetup()
 {
-    PlaneMesh planeMesh(gml::dvec2(m_width, m_depth), gml::ivec2(m_rows, m_cols));
-
-    AnyGenerator<MeshVertex> vertices = planeMesh.vertices();
-    AnyGenerator<Triangle> triangles = planeMesh.triangles();
-
-    this->createFromGenerator(vertices, triangles); // also sets the bounding box from the vertices
+    this->createFromMeshData(geometry::plane(m_width, m_depth, m_rows, m_cols)); // also sets the bounding box
 }
 
 void ivf::Plane::setupProperties()

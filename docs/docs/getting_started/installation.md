@@ -105,6 +105,7 @@ vcpkg will download and compile all required dependencies on the first run. This
 | `IVF2_BUILD_VIS` | ON | Build `ivfvis` (scientific visualisation) |
 | `IVF2_WITH_VTK_XML` | ON | VTK XML file reading (.vtu, .vtp, .vti) in ivfvis (miniz, pugixml) |
 | `IVF2_BUILD_PHYSICS` | ON | Build `ivfphysics` (rigid body physics, ReactPhysics3D) |
+| `IVF2_BUILD_GENERATOR` | OFF | Build the bundled generator library (LGPL-2.1-or-later) and `ivfgenerator`; see [Procedural Geometry](../core/procedural_geometry.md) |
 | `IVF2_INSTALL` | ON (top level) | Install rules and CMake package |
 | `IVF2_USE_PCH` | ON | Precompiled headers |
 | `IVF2_WARNINGS` | ON (top level) | Warnings for ivf2's own code: `/W4` (MSVC), `-Wall -Wextra -Wpedantic` |
@@ -127,7 +128,7 @@ preset turns all of them off.
 
 Multi-config generators (Visual Studio, Xcode, Ninja Multi-Config) build several configurations into one tree and add a `<Config>` level, e.g. `build/vs/bin/Debug/` and `build/vs/bin/Release/`.
 
-Library files are named after their target with an `ivf2_` prefix (`ivf2_ivf.lib`, `libivf2_generator.a`), so they cannot clash with other packages in a shared library directory; debug builds add a `d` (`ivf2_ivfd.lib`). Link the CMake targets (`ivf2::ivf2`, `ivf2::ivf`, ...), not the file names.
+Library files are named after their target with an `ivf2_` prefix (`ivf2_ivf.lib`, `libivf2_ivfui.a`), so they cannot clash with other packages in a shared library directory; debug builds add a `d` (`ivf2_ivfd.lib`). Link the CMake targets (`ivf2::ivf2`, `ivf2::ivf`, ...), not the file names.
 
 Shaders and fonts from `data/shaders/` and `data/fonts/`, and the example assets from `examples/assets/`, are copied next to the examples by CMake so they work out of the box.
 
@@ -164,9 +165,10 @@ ivf2_copy_runtime_files(my_app)
 On Windows, `ivf2_windows_gui_executable(my_app)` links release builds (Release and MinSizeRel, or the configurations given with `CONFIGS`) as GUI programs, so starting them opens no console window; `main()` stays the entry point. Debug builds keep the console for the log, and `IVF2_LOG_FILE=path` writes the log to a file. On other platforms the function does nothing.
 
 !!! note "Licences"
-    ivf2 is MIT licensed, but it includes the procedural geometry library *generator*, which is
-    LGPL-2.1-or-later, and is linked statically. If you distribute a program built with ivf2,
-    read [THIRD_PARTY_NOTICES.md](https://github.com/jonaslindemann/ivf2/blob/main/THIRD_PARTY_NOTICES.md)
+    ivf2 is MIT licensed (fonts: OFL and Apache 2.0). The optional generator library
+    (`IVF2_BUILD_GENERATOR`, off by default) is LGPL-2.1-or-later and is linked statically: if
+    you distribute a program that uses it, read
+    [THIRD_PARTY_NOTICES.md](https://github.com/jonaslindemann/ivf2/blob/main/THIRD_PARTY_NOTICES.md)
     for what the LGPL asks of you. Installs put the notices and licence texts in
     `share/doc/ivf2/`.
 

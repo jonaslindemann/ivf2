@@ -1,148 +1,112 @@
 # Procedural Geometry
 
-ivf2 includes `generator`, a geometry library with around 80 building blocks for creating geometry in code. They are shapes, paths and meshes that you combine like LEGO: sweep a circle along a knot to get a torus knot, repeat a box in a row, subdivide and spherify a cube into a ball. Most of ivf2's own primitives, such as `Box`, `Sphere` and `Capsule`, are built on it.
+The geometry behind ivf2's primitives (`Box`, `Sphere`, `Capsule`, ...) comes from a set of mesh builders in `ivf/geometry_builders.h`. You can call them yourself to make meshes in code: shapes described by a few parameters rather than modelled by hand.
 
-Use it when the built-in primitives aren't enough and you want a shape described by a few parameters rather than modelled by hand.
+Each builder returns an `ivf::MeshData`: plain arrays of positions, normals, texture coordinates and triangles. It needs no OpenGL context, so you can build, inspect and change the data before anything is drawn. `MeshNode::createFromMeshData()` turns it into a scene node:
 
-## The three kinds of generator
+```cpp
+#include <ivf/geometry_builders.h>
+#include <ivf/mesh_node.h>
 
-| Kind | What it is | Examples |
-|------|------------|----------|
-| **Shape** | A 2D outline | `CircleShape`, `RectangleShape`, `RoundedRectangleShape`, `GridShape`, `BezierShape`, `ParametricShape` |
-| **Path** | A 3D curve | `LinePath`, `HelixPath`, `KnotPath`, `PolyLinePath`, `ParametricPath` |
-| **Mesh** | A 3D surface | `SphereMesh`, `TorusMesh`, `IcoSphereMesh`, `SpringMesh`, `TorusKnotMesh`, `TeapotMesh`, `ParametricMesh`, ... |
+auto ring = ivf::MeshNode::create();
+ring->createFromMeshData(ivf::geometry::torus(0.25, 1.0, 16, 48));
+ring->setMaterial(material);
+add(ring);
+```
 
-Shapes and paths are combined into meshes, and meshes are transformed and combined into new meshes.
+## The builders
 
-## From generator to scene node
+| Builder | Shape |
+|---------|-------|
+| `box(halfExtents, segments)` | Box, subdivided per axis |
+| `roundedBox(halfExtents, radius, slices, segments)` | Box with rounded edges and corners |
+| `sphere(radius, slices, segments, ...)` | UV sphere; optional start and sweep angles make partial spheres |
+| `capsule(radius, halfLength, slices, segments, rings, ...)` | Cylinder with hemispherical ends |
+| `cylinder(radius, halfHeight, slices, segments, start, sweep, capped, rings)` | Cylinder, open or capped |
+| `cone(radius, halfHeight, slices, segments, start, sweep, capped, rings)` | Cone with the apex on top, open or capped |
+| `tube(radius, innerRadius, halfHeight, ..., capped, rings)` | Thick-walled cylinder |
+| `disk(radius, innerRadius, slices, rings, ...)` | Disk or ring facing +Y |
+| `plane(halfWidth, halfDepth, xSegments, zSegments)` | Rectangle facing +Y |
+| `dodecahedron(radius, segments, rings)` | Regular dodecahedron with flat faces |
+| `torus(minorRadius, majorRadius, slices, segments)` | Ring around the Y axis |
+| `icoSphere(radius, subdivisions)` | Evenly tessellated sphere, good for deforming |
+| `lathe(profile, slices, start, sweep)` | A profile curve turned around the Y axis |
+| `parametric(surface, uSegments, vSegments)` | Any surface given as a function of (u, v) |
 
-A generated mesh is turned into an `ivf::MeshNode` with `createFromGenerator()`. This small helper works for any generator mesh:
+All of them follow the same conventions:
+
+- Y is up and the shape is centred on the origin.
+- Triangles are wound counter-clockwise seen from outside, and normals point outwards.
+- Angles are in radians. `start` is measured from +X towards +Z, and partial sweeps leave the cut sides open.
+- Textures appear upright and unmirrored seen from outside. u runs left to right; v = 0 is at the top, which matches ivf2 loading images top row first.
+
+## Lathe: a profile spun around an axis
+
+`lathe()` turns a curve of (distance from the axis, height) points around the Y axis, like a potter's wheel. It suits vases, bottles and anything round. List the points from bottom to top, so the surface faces outwards:
+
+```cpp
+// A simple vase
+std::vector<glm::dvec2> profile{{0.0, -1.0}, {0.6, -1.0}, {0.8, -0.4}, {0.4, 0.4}, {0.5, 1.0}};
+auto vase = ivf::MeshNode::create();
+vase->createFromMeshData(ivf::geometry::lathe(profile, 48));
+```
+
+## Parametric surfaces
+
+For any surface you can describe with a formula, `parametric()` calls your function over a grid of (u, v) values from 0 to 1. The normals come from the partial derivatives, and the texture coordinates are (u, v):
+
+```cpp
+auto wave = ivf::geometry::parametric(
+    [](double u, double v) {
+        const double x = (u - 0.5) * 10.0, z = (0.5 - v) * 10.0;
+        return glm::dvec3(x, 0.3 * std::sin(x) * std::cos(z), z);
+    },
+    64, 64);
+```
+
+The surface faces the side from which u and v turn counter-clockwise: here u along +X and v along -Z, so it faces up.
+
+## Changing the data
+
+`MeshData` is plain data, so you can transform or combine meshes before you create the node:
+
+```cpp
+auto data = ivf::geometry::cylinder(0.1, 1.0, 16, 1);
+for (auto &p : data.positions)
+    p.x += 2.0f;                       // move it
+data.colors.assign(data.positions.size(), glm::vec4(1.0f, 0.5f, 0.0f, 1.0f)); // vertex colours
+node->createFromMeshData(data);
+```
+
+Leave `colors` empty unless you need vertex colours.
+
+## Sweeps along paths
+
+To sweep a profile along a path, with control over caps, twist and scaling along the way, use `Extrusion` and `ExtrusionBuilder`, which also produce `MeshData`. See [Complex Primitives](../primitives/complex_primitives.md).
+
+## The generator library (optional)
+
+Earlier versions of ivf2 built their primitives with the *generator* library by Markus Ilmola. It has about 80 building blocks: knots, springs, the teapot, and modifiers that repeat, mirror, subdivide and merge meshes. ivf2 still includes it as an option. Its licence is the LGPL-2.1-or-later, so it is off by default: see [THIRD_PARTY_NOTICES.md](https://github.com/jonaslindemann/ivf2/blob/main/THIRD_PARTY_NOTICES.md) for what the LGPL asks of programs you distribute.
+
+Build ivf2 with `-DIVF2_BUILD_GENERATOR=ON` and link `ivf2::ivfgenerator`. `ivfgenerator::GeneratorMesh` is a scene node made from any generator mesh:
 
 ```cpp
 #include <generator/generator.hpp>
-#include <ivf/mesh_node.h>
+#include <ivfgenerator/generator_mesh.h>
 
-template <typename GeneratorMesh>
-ivf::MeshNodePtr toMeshNode(const GeneratorMesh &mesh)
-{
-    generator::AnyGenerator<generator::MeshVertex> vertices = mesh.vertices();
-    generator::AnyGenerator<generator::Triangle> triangles = mesh.triangles();
-
-    auto node = ivf::MeshNode::create();
-    node->createFromGenerator(vertices, triangles);
-    return node;
-}
-```
-
-```cpp
-auto knot = toMeshNode(generator::TorusKnotMesh(2, 3, 16, 256));
+auto knot = ivfgenerator::GeneratorMesh::create(generator::TorusKnotMesh(2, 3, 16, 256));
 knot->setMaterial(material);
 add(knot);
 ```
 
-!!! note "Up axis"
-    `generator` uses Z as the up axis, while ivf2 uses Y. `createFromGenerator()` swaps the two, so a shape that points up along Z in `generator` points up along Y in your scene.
-
-## Ready-made meshes
-
-A selection of the available meshes and their main parameters:
-
-| Mesh | Parameters |
-|------|------------|
-| `SphereMesh(radius, slices, segments)` | UV sphere |
-| `IcoSphereMesh(radius, segments)` | Evenly tessellated sphere, good for deforming |
-| `TorusMesh(minor, major, slices, segments)` | Ring; `minor` is the tube radius, `major` the ring radius |
-| `TorusKnotMesh(p, q, slices, segments)` | Tube winding `p` times around one axis and `q` times around the other |
-| `SpringMesh(minor, major, size, slices, segments)` | Coil spring |
-| `BoxMesh`, `RoundedBoxMesh`, `CapsuleMesh`, `CylinderMesh`, `ConeMesh`, `TubeMesh`, `DiskMesh`, `PlaneMesh` | The basics, also available as ivf2 primitives |
-| `DodecahedronMesh`, `IcosahedronMesh`, `SphericalConeMesh`, `SphericalTriangleMesh`, `TeapotMesh` | Polyhedra and classics |
-
-Every header in `include/generator/` documents its parameters.
-
-## Building meshes from shapes and paths
-
-### Extrusion: a shape swept along a path
-
-`ExtrudeMesh` sweeps a 2D shape along a 3D path. A small circle along a helix gives a coil; a rounded rectangle along a knot gives a ribbon:
-
-```cpp
-using namespace generator;
-
-auto coil = ExtrudeMesh<CircleShape, HelixPath>(
-    CircleShape(0.1, 16),                                     // tube cross-section
-    HelixPath(1.0, 1.5, 128, 0.0, gml::radians(360.0 * 4)));   // radius, half height, segments, start, sweep
-
-add(toMeshNode(coil));
-```
-
-### Lathe: a shape spun around an axis
-
-`LatheMesh` revolves a 2D shape around an axis, like a potter's wheel. It suits vases, bottles and anything round:
-
-```cpp
-// A circle moved 1 unit off the axis, spun into a ring
-auto ring = LatheMesh<TranslateShape<CircleShape>>(
-    translateShape(CircleShape(0.2, 24), {1.0, 0.0}),   // shape
-    {0.0, 1.0},                                         // axis
-    48);                                                // slices
-```
-
-Keep the shape on one side of the axis; a shape that crosses it produces a surface that folds through itself.
-
-### Parametric surfaces
-
-For any surface you can describe with a formula, `ParametricMesh` calls your function over a grid of (u, v) values from 0 to 1. Return a vertex with position, normal and texture coordinates:
-
-```cpp
-auto wave = ParametricMesh(
-    [](const gml::dvec2 &t) {
-        MeshVertex v;
-        double x = (t[0] - 0.5) * 10.0, y = (t[1] - 0.5) * 10.0;
-        v.position = {x, y, 0.3 * std::sin(x) * std::cos(y)};   // z is up in generator
-        v.normal = {0.0, 0.0, 1.0};
-        v.texCoord = t;
-        return v;
-    },
-    {64, 64});                                                  // grid resolution
-```
-
-The normal here is a shortcut; for correct lighting on a strongly curved surface, compute it from the partial derivatives of the position.
-
-## Modifying and combining meshes
-
-Modifiers take a mesh and return a new one. Each has a helper function, so they nest naturally:
-
-| Modifier | Effect |
-|----------|--------|
-| `translateMesh(mesh, offset)` | Move |
-| `rotateMesh(mesh, angle, axis)` | Rotate (angle in radians) |
-| `scaleMesh(mesh, factors)` | Scale per axis |
-| `MirrorMesh<M>(mesh, Axis::X)` | Adds a copy mirrored along an axis, for symmetrical shapes |
-| `flipMesh(mesh)` | Turns the mesh inside out (reverses triangles and normals) |
-| `axisSwapMesh(mesh, x, y, z)` | Reassigns the axes, for example to turn Z-up content Y-up |
-| `repeatMesh(mesh, count, offset)` | Several copies, each offset further |
-| `mergeMesh(a, b, ...)` | Combine meshes into one |
-| `SubdivideMesh<Mesh, N>(mesh)` | Split every triangle into four, `N` times |
-| `spherifyMesh(mesh, radius, factor)` | Push vertices towards a sphere; `factor` 0–1 |
-
-For example, a row of five rotated cubes merged with a base plate:
-
-```cpp
-using namespace generator;
-
-auto row = repeatMesh(rotateMesh(BoxMesh(), gml::radians(45.0), Axis::Z), 5, {3.0, 0.0, 0.0});
-auto scene = mergeMesh(row, translateMesh(PlaneMesh({10.0, 2.0}), {6.0, 0.0, -1.0}));
-add(toMeshNode(scene));
-```
-
-Generators are lazy: nothing is computed until `createFromGenerator()` walks through the vertices, so building long chains of modifiers is cheap.
+`ivfgenerator::toMeshData(mesh)` converts a generator mesh to `MeshData` instead, for example to change it first. Both convert generator's Z-up axes to ivf2's Y-up and keep the triangles counter-clockwise. The headers in `include/generator/` document the parameters of every building block.
 
 ## When to use what
 
-- **Fixed, parameterised shape:** a generator mesh, converted once in `onSetup()`.
-- **Shape that changes every frame:** generate once, then animate it with [deformers](deformers.md); regenerating every frame is much slower.
-- **Profile swept along a path with control over caps, twist and scale along the way:** ivf2's `Extrusion` primitive. See [Complex Primitives](../primitives/complex_primitives.md).
-- **Many copies of the same shape:** instancing (see `instancing1`) instead of `repeatMesh`, so each copy can move independently.
+- **Fixed, parameterised shape:** a builder, converted once in `onSetup()`.
+- **Shape that changes every frame:** build it once, then animate it with [deformers](deformers.md); rebuilding every frame is much slower.
+- **Profile swept along a path:** `Extrusion`. See [Complex Primitives](../primitives/complex_primitives.md).
+- **Many copies of the same shape:** instancing (see `instancing1`), so each copy can move independently.
 
 ## Related
 

@@ -62,15 +62,15 @@ jobs:
           [
             { "name": "Windows (MSVC)", "os": "windows-2025", "cache-id": "windows-2025",
               "vcpkg-installed": "vcpkg_installed", "configure-preset": "vs",
-              "build-preset": "vs-release", "build-dir": "build/vs" },
+              "build-preset": "vs-release", "build-dir": "build/vs", "generator": true },
             { "name": "Linux (GCC)", "os": "ubuntu-24.04", "cache-id": "ubuntu-24.04",
               "vcpkg-installed": "vcpkg_installed", "configure-preset": "release",
               "build-preset": "release", "build-dir": "build/release",
-              "ccache": true, "visual-tests": true },
+              "ccache": true, "visual-tests": true, "generator": true },
             { "name": "macOS (AppleClang)", "os": "macos-15", "cache-id": "macos-15",
               "vcpkg-installed": "vcpkg_installed", "configure-preset": "release",
               "build-preset": "release", "build-dir": "build/release",
-              "ccache": true },
+              "ccache": true, "generator": true },
             { "name": "Linux (minimal)", "os": "ubuntu-24.04", "cache-id": "ubuntu-24.04-minimal",
               "vcpkg-installed": "build/minimal/vcpkg_installed", "configure-preset": "minimal",
               "build-preset": "minimal", "build-dir": "build/minimal",
@@ -199,7 +199,8 @@ jobs:
             launcher="-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
           fi
           cmake --preset ${{ matrix.configure-preset }} -DIVF2_WARNINGS_AS_ERRORS=ON \
-            -DIVF2_VISUAL_TESTS=${{ matrix.visual-tests && 'ON' || 'OFF' }} $launcher
+            -DIVF2_VISUAL_TESTS=${{ matrix.visual-tests && 'ON' || 'OFF' }} \
+            -DIVF2_BUILD_GENERATOR=${{ matrix.generator && 'ON' || 'OFF' }} $launcher
 
       # 6. Save the dependency cache right away, so it survives even if the
       #    build or tests below fail.

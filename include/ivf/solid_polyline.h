@@ -4,7 +4,6 @@
 
 #include <glm/glm.hpp>
 #include <glm/gtc/constants.hpp>
-#include <generator/math.hpp>
 
 #include <vector>
 
@@ -51,7 +50,7 @@ public:
      * @brief Add a point to the polyline.
      * @param point Point to add.
      */
-    void addPoint(const gml::dvec3 &point);
+    void addPoint(const glm::dvec3 &point);
 
     /**
      * @brief Add a point to the polyline by coordinates.
@@ -65,7 +64,7 @@ public:
      * @brief Set all points of the polyline.
      * @param points Vector of points.
      */
-    void setPoints(const std::vector<gml::dvec3> &points);
+    void setPoints(const std::vector<glm::dvec3> &points);
 
     /**
      * @brief Remove all points from the polyline.
@@ -83,14 +82,14 @@ public:
      * @param index Index of the point.
      * @param point New point value.
      */
-    void setPoint(int index, const gml::dvec3 &point);
+    void setPoint(int index, const glm::dvec3 &point);
 
     /**
      * @brief Get a specific point from the polyline.
      * @param index Index of the point.
-     * @return gml::dvec3 Point value.
+     * @return glm::dvec3 Point value.
      */
-    gml::dvec3 point(int index) const;
+    glm::dvec3 point(int index) const;
 
     /**
      * @brief Get the number of points in the polyline.

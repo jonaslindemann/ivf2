@@ -95,9 +95,9 @@ public:
         // Solid polyline tube (now twist-free thanks to rotation-minimizing frames)
 
         auto poly = SolidPolyLine::create(0.1, 24);
-        poly->addPoint(gml::dvec3(-4.5, -1.0, -1.0));
-        poly->addPoint(gml::dvec3(-4.5, 1.0, 1.0));
-        poly->addPoint(gml::dvec3(-4.5, 3.0, -1.0));
+        poly->addPoint(glm::dvec3(-4.5, -1.0, -1.0));
+        poly->addPoint(glm::dvec3(-4.5, 1.0, 1.0));
+        poly->addPoint(glm::dvec3(-4.5, 3.0, -1.0));
         poly->refresh();
         poly->setMaterial(yellowMat);
         this->add(poly);

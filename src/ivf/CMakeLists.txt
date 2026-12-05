@@ -8,7 +8,6 @@ ivf2_add_library(ivf PCH pch.h SOURCES ${_sources} ${_headers})
 target_link_libraries(ivf
     PUBLIC
         glad::glad                      # OpenGL loader (vcpkg port glad, gl 4.6 compatibility)
-        generator
         ivfmath
         OpenGL::GL
     PRIVATE

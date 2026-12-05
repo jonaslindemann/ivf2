@@ -27,7 +27,7 @@ ctest --preset debug
 
 Everything is built under `build/<preset>/`: libraries in `lib/`, executables plus copied runtime data (`shaders/`, `fonts/` from `data/`, `assets/` from `examples/assets/`) in `bin/` (`build/release/bin/`); multi-config generators (Visual Studio, Xcode, Ninja Multi-Config) add a `<Config>` level (`build/vs/bin/Debug/`). `-DIVF2_OUTPUT_IN_SOURCE_TREE=ON` puts `bin/` and `lib/` in the source tree instead.
 
-Library targets are static, created with `ivf2_add_library()` and exported as `ivf2::<name>`; dependencies are linked per target (no global include dirs). New `.cpp`/`.h` files in `src/<lib>/` and `include/<lib>/` are picked up automatically (`CONFIGURE_DEPENDS` globs), except `src/generator`, which lists its files explicitly. Unit tests (GL-free) live in `tests/`. Builds use `/W4` (MSVC) or `-Wall -Wextra -Wpedantic` (`IVF2_WARNINGS`, on for top-level builds); keep new code warning-free (unused parameters: comment out the name; narrowing: `static_cast`).
+Library targets are static, created with `ivf2_add_library()` and exported as `ivf2::<name>`; dependencies are linked per target (no global include dirs). New `.cpp`/`.h` files in `src/<lib>/` and `include/<lib>/` are picked up automatically (`CONFIGURE_DEPENDS` globs), except `src/generator` (optional, `IVF2_BUILD_GENERATOR`), which lists its files explicitly. Unit tests (GL-free) live in `tests/`. Builds use `/W4` (MSVC) or `-Wall -Wextra -Wpedantic` (`IVF2_WARNINGS`, on for top-level builds); keep new code warning-free (unused parameters: comment out the name; narrowing: `static_cast`).
 
 ## Running Examples
 
@@ -54,7 +54,7 @@ Clang Format is configured (`.clang-format`): Microsoft `BasedOnStyle`, 4-space 
 
 1. **ivfui** — GLFW window/event management + ImGui integration
 2. **ivf** — Core scene graph, rendering, primitives, materials, shaders, effects, animation
-3. **generator** — Procedural geometry generation library (headers in `include/generator/`, sources in `src/generator/`, built as `lib/*/ivf2_generator.lib`; all library files carry the `ivf2_` prefix, targets stay `ivf2::<name>`)
+3. **generator** (optional) — the bundled LGPL procedural geometry library, built only with `IVF2_BUILD_GENERATOR` (default OFF) together with **ivfgenerator** (`ivfgenerator::GeneratorMesh`, `toMeshData()`: generator meshes as nodes, Z-up converted to Y-up). ivf itself does not use it. Library files carry the `ivf2_` prefix (`lib/*/ivf2_ivf.lib`), targets stay `ivf2::<name>`
 4. **ivfmath** — Keyframe/spline interpolation, spherical math
 5. **ivfmusic** — Scenes driven by a song: `GLFWMusicSceneWindow`, `SongTransport`, `Automation` (bar-keyed parameters from JSON), `Score`/`TrackEnvelope` (Renoise `.xrns` notes), `LiveControls` (MIDI bindings from JSON applied in `param()`; opens ports only with a controls file) and `AutomationRecorder` (live takes saved punch-in style to `<automation>.take.json`, laid over the automation only inside their regions). Separate target `ivf2::ivfmusic`, not part of `ivf2::ivf2`; apps use `ivfmusic_add_executable()` from `cmake/ivfmusic.cmake`. Renoise support is behind the CMake option `IVF2_WITH_RENOISE` (miniz, pugixml)
 
@@ -123,9 +123,9 @@ Custom shaders on nodes use `ShaderMaterial`; `BlendShaderMaterial` adds additiv
 
 Mesh deformation is applied to geometry nodes. Available: `ScaleDeformer`, `TwistDeformer`, `BendDeformer`, `WaveDeformer`, `TurbulenceDeformer`, `RandomDeformer`, `FunctionDeformer`.
 
-### Procedural Geometry (generator)
+### Procedural Geometry
 
-The `generator` library is included via `#include <generator/generator.hpp>` (Z-up; `MeshNode::createFromGenerator()` swaps Y and Z). Generators produce meshes, paths, and shapes that can be composed (repeat, transform, scale, rotate, mirror, subdivide). Use `ivf::MeshNode` to consume generator output.
+Primitives build their meshes with the GL-free builders in `ivf/geometry_builders.h` (namespace `ivf::geometry`), which return `ivf::MeshData` for `MeshNode::createFromMeshData()` (Y up, counter-clockwise, texture v = 0 at the top). They are a clean-room implementation (MIT): don't port code from the generator library into them. The optional `generator` library (`IVF2_BUILD_GENERATOR`, LGPL) is used through `ivfgenerator::GeneratorMesh`/`toMeshData()`.
 
 ### Physics
 

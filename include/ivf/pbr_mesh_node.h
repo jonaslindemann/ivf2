@@ -17,7 +17,8 @@ namespace ivf {
  * Usage:
  * @code
  * auto node = PBRMeshNode::create();
- * node->createFromGenerator(sphereGenerator, mat);
+ * node->createFromMeshData(ivf::geometry::sphere(1.0, 64, 32));
+ * node->setPBRMaterial(mat);
  * node->pbrMaterial()->setRoughness(0.3f);
  * node->pbrMaterial()->setMetallic(0.9f);
  * scene->add(node);

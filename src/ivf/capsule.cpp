@@ -1,9 +1,8 @@
 #include <ivf/capsule.h>
 
-#include <generator/CapsuleMesh.hpp>
+#include <ivf/geometry_builders.h>
 
 using namespace ivf;
-using namespace generator;
 
 Capsule::Capsule(double radius, double size, int slices, int segments, int rings, double start, double sweep)
     : m_radius(radius), m_size(size), m_slices(slices), m_segments(segments), m_rings(rings), m_start(start),
@@ -34,12 +33,7 @@ void ivf::Capsule::set(double radius, double size, int slices, int segments, int
 
 void Capsule::doSetup()
 {
-    CapsuleMesh capsule(m_radius, m_size, m_slices, m_segments, m_rings, m_start, m_sweep);
-
-    AnyGenerator<MeshVertex> vertices = capsule.vertices();
-    AnyGenerator<Triangle> triangles = capsule.triangles();
-
-    this->createFromGenerator(vertices, triangles);
+    this->createFromMeshData(geometry::capsule(m_radius, m_size, m_slices, m_segments, m_rings, m_start, m_sweep)); // also sets the bounding box
 }
 
 void ivf::Capsule::setupProperties()

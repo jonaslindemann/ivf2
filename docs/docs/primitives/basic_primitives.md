@@ -16,7 +16,7 @@ Ivf2 provides a set of basic primitives that can be used to create 3D objects in
 - **CappedTube**: A tube with caps on both ends defined by its inner and outer radius and height. It can be created using the `CappedTube::create()` method.
 - **Capsule**: A capsule defined by its radius and height. It can be created using the `Capsule::create()` method.
 
-All of these primitives have been implemented by the excellent library [Generator](https://github.com/ilmola/generator). 
+Their meshes come from the builders in `ivf/geometry_builders.h`, which you can also call yourself: see [Procedural Geometry](../core/procedural_geometry.md).
 
 ## Working with basic primitives
 

@@ -1,9 +1,8 @@
 #include <ivf/disk.h>
 
-#include <generator/DiskMesh.hpp>
+#include <ivf/geometry_builders.h>
 
 using namespace ivf;
-using namespace generator;
 
 Disk::Disk(double radius, double innerRadius, int slices, int rings, double start, double sweep)
     :m_radius(radius),
@@ -34,12 +33,6 @@ void Disk::set(double radius, double innerRadius, int slices, int rings, double 
 
 void Disk::doSetup()
 {
-    DiskMesh diskMesh(m_radius, m_innerRadius, m_slices, m_rings, m_start, m_sweep);
-
-    AnyGenerator<MeshVertex> vertices = diskMesh.vertices();
-    AnyGenerator<Triangle> triangles = diskMesh.triangles();
-
-    this->createFromGenerator(vertices, triangles);
+    this->createFromMeshData(geometry::disk(m_radius, m_innerRadius, m_slices, m_rings, m_start, m_sweep)); // also sets the bounding box
 }
-
 

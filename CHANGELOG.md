@@ -10,6 +10,16 @@ renamed functions keep a `[[deprecated]]` alias for at least one release.
 
 ### Added
 
+- Mesh builders in `ivf/geometry_builders.h` (namespace `ivf::geometry`): `box`, `roundedBox`,
+  `sphere`, `capsule`, `cylinder`, `cone`, `tube`, `disk`, `plane`, `dodecahedron`, `torus`,
+  `icoSphere`, `lathe` and `parametric`. They return `ivf::MeshData` (now in `ivf/mesh_data.h`)
+  for `MeshNode::createFromMeshData()`, need no OpenGL context, and are written for ivf2 (MIT).
+  ivf2's primitives use them instead of the generator library.
+- `ivfgenerator` (CMake option `IVF2_BUILD_GENERATOR`, default OFF, target
+  `ivf2::ivfgenerator`, package component `Generator`): the bundled generator library is now
+  optional. `ivfgenerator::GeneratorMesh::create(generator::TorusKnotMesh(...))` shows any
+  generator mesh as a node; `ivfgenerator::toMeshData()` converts one (Z-up to Y-up). generator
+  is LGPL-2.1-or-later, so default builds contain no LGPL code any more.
 - Licences stated in full: `THIRD_PARTY_NOTICES.md` and `LICENSES/` (MIT, LGPL-2.1-or-later,
   OFL-1.1, Apache-2.0). ivf2 is MIT, but the bundled procedural geometry library *generator* is
   LGPL-2.1-or-later (and linked statically) and the installed fonts are OFL/Apache: the
@@ -102,6 +112,19 @@ renamed functions keep a `[[deprecated]]` alias for at least one release.
 
 ### Changed
 
+- **Breaking:** ivf no longer uses or links the generator library. `MeshNode::createFromGenerator()`
+  and `debugFromGenerator()` are gone (use `createFromMeshData()`, or `ivfgenerator` for generator
+  meshes), `ivf2::ivf2` no longer links `ivf2::generator`, and public ivf headers no longer
+  include `<generator/...>`. `PointPath`, an unused wrapper of `generator::ParametricPath`, is
+  removed. `SolidPolyLine` takes `glm::dvec3` (formerly the identical `gml::dvec3`).
+- Primitives keep their shape, size and placement (including partial sweeps), but their meshes
+  are new: triangles are counter-clockwise around outward normals (generator's were clockwise
+  after the Y/Z swap; `Mesh::clockwise()` handles both), degenerate triangles at poles and apexes
+  are left out, and texture coordinates follow one layout: images appear upright and unmirrored
+  seen from outside (formerly rotated and mirrored), u runs around shapes of revolution, v = 0 is
+  at the top (ivf2 loads images top row first). Textured primitives therefore look different.
+- `Dodecahedron` keeps its orientation; `roundedBox` subdivides each rounded edge in `slices`
+  steps as before.
 - Library files carry an `ivf2_` prefix (`ivf2_ivf.lib`, `libivf2_generator.a`, debug
   `ivf2_ivfd.lib`), so they cannot clash with other packages' libraries in a shared directory
   such as vcpkg's. CMake targets are unchanged (`ivf2::ivf`, `ivf2::generator`, ...).
@@ -149,6 +172,11 @@ renamed functions keep a `[[deprecated]]` alias for at least one release.
 
 ### Fixed
 
+- `RoundedBox` had its height and depth swapped (`size.y` was the depth), and `Box` applied the
+  y and z segment counts to the wrong axes. Both now follow x, y, z.
+- `Mesh::updateNormals()` (used by deformers and glTF skinning and morph targets) computed
+  normals for clockwise triangles only, so counter-clockwise meshes, such as animated glTF
+  models, were lit from inside. It now follows the mesh's winding.
 - **Ctrl+M** (shown in the View menu) now hides and shows the main menu; nothing handled it.
 - Example panels positioned with fixed coordinates (`SetNextWindowPos({10, 10})`) opened relative
   to the screen corner, outside the application window, because ImGui viewports are on: they now

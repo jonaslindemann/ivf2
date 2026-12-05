@@ -1,9 +1,8 @@
 #include <ivf/rounded_box.h>
 
-#include <generator/RoundedBoxMesh.hpp>
+#include <ivf/geometry_builders.h>
 
 using namespace ivf;
-using namespace generator;
 
 RoundedBox::RoundedBox(glm::vec3 size, glm::vec3 segments, double radius, int slices)
     : m_size(size), m_segments(segments), m_radius(radius), m_slices(slices)
@@ -82,23 +81,7 @@ int RoundedBox::slices() const
 
 void RoundedBox::doSetup()
 {
-    gml::dvec3 si;
-    gml::ivec3 sg;
-
-    si[0] = m_size.x;
-    si[1] = m_size.y;
-    si[2] = m_size.z;
-
-    sg[0] = m_segments.x;
-    sg[1] = m_segments.y;
-    sg[2] = m_segments.z;
-
-    RoundedBoxMesh rbox(m_radius, si, m_slices, sg);
-
-    AnyGenerator<MeshVertex> vertices = rbox.vertices();
-    AnyGenerator<Triangle> triangles = rbox.triangles();
-
-    this->createFromGenerator(vertices, triangles); // also sets the bounding box from the vertices
+    this->createFromMeshData(geometry::roundedBox(glm::dvec3(m_size), m_radius, m_slices, glm::ivec3(m_segments))); // also sets the bounding box
 }
 
 void ivf::RoundedBox::setupProperties()

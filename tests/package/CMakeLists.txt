@@ -35,6 +35,12 @@ if(TARGET ivf2::ivfphysics)
     target_link_libraries(package_test_physics PRIVATE ivf2::ivfphysics)
 endif()
 
+if(TARGET ivf2::ivfgenerator)
+    add_executable(package_test_generator main.cpp)
+    target_link_libraries(package_test_generator PRIVATE ivf2::ivf2 ivf2::ivfgenerator)
+    target_compile_definitions(package_test_generator PRIVATE IVF2_PACKAGE_TEST_GENERATOR)
+endif()
+
 if(TARGET ivf2::ivfmusic)
     add_executable(package_test_music main.cpp)
     target_link_libraries(package_test_music PRIVATE ivf2::ivfmusic)

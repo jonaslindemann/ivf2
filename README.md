@@ -126,6 +126,7 @@ cmake --build build --parallel
 | `IVF2_BUILD_VIS` | ON | Build `ivfvis` (scientific visualisation) |
 | `IVF2_WITH_VTK_XML` | ON | VTK XML file reading (.vtu, .vtp, .vti) in ivfvis (miniz, pugixml) |
 | `IVF2_BUILD_PHYSICS` | ON | Build `ivfphysics` (rigid body physics, ReactPhysics3D) |
+| `IVF2_BUILD_GENERATOR` | OFF | Build the bundled generator library (LGPL-2.1-or-later) and `ivfgenerator`, which shows its meshes as nodes |
 | `IVF2_INSTALL` | ON (top level) | Install rules and CMake package config |
 | `IVF2_USE_PCH` | ON | Precompiled headers |
 | `IVF2_WARNINGS` | ON (top level) | Warnings for ivf2's own code: `/W4` (MSVC), `-Wall -Wextra -Wpedantic` |
@@ -152,7 +153,7 @@ into one tree and add a `<Config>` level: `build/vs/bin/Debug/`, `build/vs/bin/R
   - `ivfui` - windows, input, cameras, ImGui
   - `ivfmath` - spline and keyframe math
   - `ivfmusic` - music-driven scenes
-  - `generator` - procedural geometry
+  - `ivfgenerator`, `generator` - the optional generator library (`IVF2_BUILD_GENERATOR`, LGPL)
   - Library files are named `ivf2_<target>` (`ivf2_ivf.lib`, `libivf2_ivfui.a`); debug builds add a `d` (`ivf2_ivfd.lib`)
 
 # Using ivf2 in your own projects
@@ -268,17 +269,17 @@ copied next to the executable.
 
 ## Library naming (Debug vs Release)
 
-- Library files carry an `ivf2_` prefix: `ivf2_ivf.lib`, `ivf2_generator.lib`, etc. (targets stay `ivf2::ivf`, `ivf2::generator`)
-- Debug builds append 'd': `ivf2_ivfd.lib`, `ivf2_generatord.lib`, etc.
+- Library files carry an `ivf2_` prefix: `ivf2_ivf.lib`, `ivf2_ivfui.lib`, etc. (targets stay `ivf2::ivf`, `ivf2::ivfui`)
+- Debug builds append 'd': `ivf2_ivfd.lib`, `ivf2_ivfuid.lib`, etc.
 - The unified `ivf2::ivf2` target handles this automatically - no need to specify different libraries for different configurations.
 
 # License
 
-ivf2 is licensed under the MIT licence ([LICENSE](LICENSE)). It includes third-party code under
-other licences, most notably the procedural geometry library *generator* (`include/generator/`,
-`src/generator/`), which is **LGPL-2.1-or-later**, and fonts under the OFL and Apache 2.0
-licences. ivf2's libraries are static, so programs you distribute contain the LGPL code: see
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for what that means and for all licences.
+ivf2 is licensed under the MIT licence ([LICENSE](LICENSE)), and its fonts under the OFL and
+Apache 2.0 licences. The source tree also contains the procedural geometry library *generator*
+(`include/generator/`, `src/generator/`), which is **LGPL-2.1-or-later**; it is only built with
+`IVF2_BUILD_GENERATOR=ON` (default off). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+for all licences and for what the LGPL asks of programs that use it.
 
 # Contributing
 

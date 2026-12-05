@@ -1,9 +1,8 @@
 #include <ivf/tube.h>
 
-#include <generator/TubeMesh.hpp>
+#include <ivf/geometry_builders.h>
 
 using namespace ivf;
-using namespace generator;
 
 Tube::Tube(double radius, double innerRadius, double size, int slices, int segments, double start, double sweep)
     : m_radius(radius), m_innerRadius(innerRadius), m_size(size), m_slices(slices), m_segments(segments),
@@ -33,12 +32,7 @@ void Tube::set(double radius, double innerRadius, double size, int slices, int s
 
 void Tube::doSetup()
 {
-    TubeMesh tube(m_radius, m_innerRadius, m_size, m_slices, m_segments, m_start, m_sweep);
-
-    AnyGenerator<MeshVertex> vertices = tube.vertices();
-    AnyGenerator<Triangle> triangles = tube.triangles();
-
-    this->createFromGenerator(vertices, triangles);
+    this->createFromMeshData(geometry::tube(m_radius, m_innerRadius, m_size, m_slices, m_segments, m_start, m_sweep)); // also sets the bounding box
 }
 
 void ivf::Tube::setupProperties()

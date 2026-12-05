@@ -323,8 +323,9 @@ IVF_TEST(mesh_winding_matches_normals)
     IVF_CHECK(windingMatchesNormals(*Box::create()));
     IVF_CHECK(windingMatchesNormals(*Cone::create(0.5, 2.0)));
     IVF_CHECK(windingMatchesNormals(*Plane::create(2.0, 2.0)));
-    // Generator meshes are mirrored by the Y/Z swap, so they are clockwise
-    IVF_CHECK(Sphere::create(1.0)->mesh()->clockwise());
+    // The primitives' meshes (ivf/geometry_builders.h) are counter-clockwise
+    IVF_CHECK(!Sphere::create(1.0)->mesh()->clockwise());
+    IVF_CHECK(!Box::create()->mesh()->clockwise());
 }
 
 namespace {

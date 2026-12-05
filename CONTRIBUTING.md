@@ -28,7 +28,7 @@ options.
 
 | Directory | Contents |
 |-----------|----------|
-| `include/<lib>/`, `src/<lib>/` | Libraries: `ivf` (scene graph, rendering), `ivfui` (GLFW windows, ImGui), `ivfmath`, `ivfmusic`, `generator` |
+| `include/<lib>/`, `src/<lib>/` | Libraries: `ivf` (scene graph, rendering), `ivfui` (GLFW windows, ImGui), `ivfmath`, `ivfmusic`, `ivfvis`, `ivfphysics`, the optional `ivfgenerator` and `generator` |
 | `data/` | Runtime data shipped with the library (`shaders/`, `fonts/`) |
 | `examples/` | Example programs, one directory each; shared models and textures in `examples/assets/` |
 | `tests/` | Unit tests (GL-free), header checks, package consumer test, visual tests (`tests/visual/`) |
@@ -101,8 +101,9 @@ To make a release:
 ## License
 
 By contributing you agree that your contributions are licensed under the project's
-[license](LICENSE). Changes to the bundled generator library (`include/generator/`,
+[license](LICENSE). Changes to the bundled, optional generator library (`include/generator/`,
 `src/generator/`) stay under its licence, LGPL-2.1-or-later: mark a file you change with a
 "Modified for ivf2" line below its licence header and list the change in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Don't add third-party code without adding it
-there.
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Don't copy its code into ivf2's own sources
+(`ivf/geometry_builders.h` is a clean-room implementation), and don't add third-party code
+without adding it there.

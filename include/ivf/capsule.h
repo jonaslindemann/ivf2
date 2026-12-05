@@ -4,7 +4,6 @@
 
 #include <glm/glm.hpp>
 #include <glm/gtc/constants.hpp>
-#include <generator/math.hpp>
 
 /*
         double radius = 1.0,
@@ -13,7 +12,7 @@
         int segments = 4,
         int rings = 8,
         double start = 0.0,
-        double sweep = gml::radians(360.0)
+        double sweep = 2 * glm::pi<double>()
 */
 
 namespace ivf {
@@ -48,7 +47,7 @@ public:
      * @param sweep Sweep angle (in radians) for the capsule.
      */
     Capsule(double radius = 1.0, double size = 0.5, int slices = 32, int segments = 4, int rings = 8,
-            double start = 0.0, double sweep = gml::radians(360.0));
+            double start = 0.0, double sweep = 2 * glm::pi<double>());
 
     /**
      * @brief Factory method to create a shared pointer to a Capsule instance.
@@ -62,7 +61,7 @@ public:
      * @return std::shared_ptr<Capsule> New Capsule instance.
      */
     [[nodiscard]] static std::shared_ptr<Capsule> create(double radius = 1.0, double size = 0.5, int slices = 32, int segments = 4,
-                                           int rings = 8, double start = 0.0, double sweep = gml::radians(360.0));
+                                           int rings = 8, double start = 0.0, double sweep = 2 * glm::pi<double>());
 
     /**
      * @brief Set the parameters of the capsule.
@@ -75,7 +74,7 @@ public:
      * @param sweep Sweep angle (in radians) for the capsule.
      */
     void set(double radius = 1.0, double size = 0.5, int slices = 32, int segments = 4, int rings = 8,
-             double start = 0.0, double sweep = gml::radians(360.0));
+             double start = 0.0, double sweep = 2 * glm::pi<double>());
 
 protected:
     /**

@@ -1,4 +1,3 @@
-add_subdirectory(generator)
 add_subdirectory(ivfmath)
 add_subdirectory(ivf)
 add_subdirectory(ivfui)
@@ -10,4 +9,8 @@ if(IVF2_BUILD_VIS)
 endif()
 if(IVF2_BUILD_PHYSICS)
     add_subdirectory(ivfphysics)
+endif()
+if(IVF2_BUILD_GENERATOR)
+    add_subdirectory(generator)     # LGPL-2.1-or-later, see THIRD_PARTY_NOTICES.md
+    add_subdirectory(ivfgenerator)
 endif()

@@ -55,7 +55,7 @@ All classes are created with `ClassName::create(...)` and returned as `std::shar
 | `TextNode` | 3D text | [Text](../primitives/text.md) |
 | `Billboard` | Textured quad that always faces the camera | |
 | `DynamicMesh` | Geometry from your own vertex arrays, updated at runtime | `custom_mesh1` example |
-| `generator` meshes | Around 80 composable shapes, paths and meshes | [Procedural Geometry](../core/procedural_geometry.md) |
+| `ivf::geometry::` builders | Meshes as `MeshData`: box, sphere, torus, lathe, parametric, ... | [Procedural Geometry](../core/procedural_geometry.md) |
 
 ## Helpers and lines
 

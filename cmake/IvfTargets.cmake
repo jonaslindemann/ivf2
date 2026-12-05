@@ -3,7 +3,7 @@
 include(GNUInstallDirs)
 
 # Header install prefix. Headers are installed below include/ivf2/ so the
-# bundled third-party headers (generator) never clash with system copies.
+# optional bundled third-party headers (generator) never clash with system copies.
 set(IVF2_INSTALL_INCLUDEDIR "${CMAKE_INSTALL_INCLUDEDIR}/ivf2")
 
 # ivf2_add_library(<name> [FOLDER <folder>] [PCH <header>] SOURCES <files...>)

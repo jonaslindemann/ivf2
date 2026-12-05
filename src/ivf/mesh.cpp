@@ -324,8 +324,8 @@ void Mesh::end()
         }
     }
 
-    // Which triangle winding faces outwards: generator meshes are mirrored (Y/Z swap) and
-    // clockwise, hand-built ones usually counter-clockwise. Decided by the vertex normals.
+    // Which triangle winding faces outwards: ivf2's own meshes are counter-clockwise, imported
+    // or converted ones (ivfgenerator) may not be. Decided by the vertex normals.
     m_clockwise = false;
     if (m_primType == GL_TRIANGLES && m_verts && m_normals)
     {
@@ -374,7 +374,11 @@ void ivf::Mesh::updateNormals()
             points[0] = m_verts->vertex(m_indices->at(i, 0));
             points[1] = m_verts->vertex(m_indices->at(i, 1));
             points[2] = m_verts->vertex(m_indices->at(i, 2));
+            // computeNormal() faces the side the triangle is clockwise from; keep the mesh's
+            // front side (see clockwise())
             norm = computeNormal(points[0], points[1], points[2]);
+            if (!m_clockwise)
+                norm = -norm;
             m_normals->setNormal(m_indices->at(i, 0), norm);
             m_normals->setNormal(m_indices->at(i, 1), norm);
             m_normals->setNormal(m_indices->at(i, 2), norm);

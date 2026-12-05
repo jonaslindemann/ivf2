@@ -16,6 +16,7 @@ option(IVF2_VISUAL_TESTS "Visual regression tests: render examples and compare w
 option(IVF2_BUILD_MUSIC "Build the ivfmusic library (music-driven scenes)" ON)
 option(IVF2_BUILD_VIS "Build the ivfvis library (scientific visualisation)" ON)
 option(IVF2_BUILD_PHYSICS "Build the ivfphysics library (rigid body physics with ReactPhysics3D)" ON)
+option(IVF2_BUILD_GENERATOR "Build the bundled generator library (LGPL-2.1-or-later) and ivfgenerator, its scene node wrapper" OFF)
 option(IVF2_WITH_VTK_XML "Read VTK XML files (.vtu, .vti) in ivfvis (requires miniz and pugixml)" ON)
 # IVF_WITH_RENOISE is the old name of IVF2_WITH_RENOISE (before 2.0.0-beta.1).
 if(DEFINED IVF_WITH_RENOISE AND NOT DEFINED IVF2_WITH_RENOISE)
@@ -222,7 +223,7 @@ add_subdirectory(src)
 # Unified convenience target: everything except ivfmusic, ivfvis and ivfphysics.
 add_library(ivf2 INTERFACE)
 add_library(ivf2::ivf2 ALIAS ivf2)
-target_link_libraries(ivf2 INTERFACE ivfui ivf ivfmath generator)
+target_link_libraries(ivf2 INTERFACE ivfui ivf ivfmath)
 set_property(GLOBAL APPEND PROPERTY IVF2_EXPORTED_TARGETS ivf2)
 
 # ---------------------------------------------------------------------------
@@ -253,6 +254,7 @@ if(_ivf2_top_level)
     message(STATUS "  ivfmusic ............ ${IVF2_BUILD_MUSIC} (Renoise: ${IVF2_WITH_RENOISE})")
     message(STATUS "  ivfvis .............. ${IVF2_BUILD_VIS} (VTK XML: ${IVF2_WITH_VTK_XML})")
     message(STATUS "  ivfphysics .......... ${IVF2_BUILD_PHYSICS}")
+    message(STATUS "  ivfgenerator ........ ${IVF2_BUILD_GENERATOR} (LGPL generator library)")
     message(STATUS "  assimp (models) ..... ${IVF2_WITH_ASSIMP}")
     message(STATUS "  FreeType (text) ..... ${IVF2_WITH_FREETYPE}")
     message(STATUS "  miniaudio (audio) ... ${IVF2_WITH_AUDIO}")

@@ -1,9 +1,8 @@
 #include <ivf/capped_cone.h>
 
-#include <generator/CappedConeMesh.hpp>
+#include <ivf/geometry_builders.h>
 
 using namespace ivf;
-using namespace generator;
 
 CappedCone::CappedCone(double radius, double size, int slices, int segments, int rings, double start, double sweep)
     : m_radius(radius), m_size(size), m_slices(slices), m_segments(segments), m_rings(rings), m_start(start),
@@ -33,12 +32,7 @@ void ivf::CappedCone::set(double radius, double size, int slices, int segments, 
 
 void CappedCone::doSetup()
 {
-    CappedConeMesh cappedCone(m_radius, m_size / 2.0, m_slices, m_segments, m_rings, m_start, m_sweep);
-
-    AnyGenerator<MeshVertex> vertices = cappedCone.vertices();
-    AnyGenerator<Triangle> triangles = cappedCone.triangles();
-
-    this->createFromGenerator(vertices, triangles); // also sets the bounding box from the vertices
+    this->createFromMeshData(geometry::cone(m_radius, m_size / 2.0, m_slices, m_segments, m_start, m_sweep, true, m_rings)); // also sets the bounding box
 }
 
 void ivf::CappedCone::setupProperties()

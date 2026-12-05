@@ -1,4 +1,4 @@
-# ivf2 unit tests - GL-free components only (generator, ivfmath).
+# ivf2 unit tests - GL-free components only.
 # Run with: ctest --preset <preset>   or   ctest --test-dir <build dir> -C <config>
 
 function(ivf2_add_test name)
@@ -10,8 +10,8 @@ function(ivf2_add_test name)
     add_test(NAME ${name} COMMAND ${name})
 endfunction()
 
-ivf2_add_test(test_generator LIBS ivf2::generator)
 ivf2_add_test(test_ivfmath LIBS ivf2::ivfmath)
+ivf2_add_test(test_geometry_builders LIBS ivf2::ivf)
 ivf2_add_test(test_render_context LIBS ivf2::ivf)
 ivf2_add_test(test_logger LIBS ivf2::ivf)
 ivf2_add_test(test_result LIBS ivf2::ivf)
@@ -32,6 +32,9 @@ endif()
 if(TARGET ivf2::ivfphysics)
     ivf2_add_test(test_ivfphysics LIBS ivf2::ivfphysics)
 endif()
+if(TARGET ivf2::ivfgenerator)
+    ivf2_add_test(test_ivfgenerator LIBS ivf2::ivfgenerator)
+endif()
 
 # Public headers must compile on their own with only public dependencies.
 include(${CMAKE_CURRENT_SOURCE_DIR}/header_check.cmake)
@@ -46,6 +49,9 @@ if(TARGET ivf2::ivfvis)
 endif()
 if(TARGET ivf2::ivfphysics)
     ivf2_add_header_check(ivfphysics)
+endif()
+if(TARGET ivf2::ivfgenerator)
+    ivf2_add_header_check(ivfgenerator)
 endif()
 
 # Rendered examples compared with reference images (needs IVF2_BUILD_EXAMPLES and a GL driver)

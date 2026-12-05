@@ -1,9 +1,8 @@
 ﻿#include <ivf/box.h>
 
-#include <generator/BoxMesh.hpp>
+#include <ivf/geometry_builders.h>
 
 using namespace ivf;
-using namespace generator;
 
 Box::Box(glm::vec3 size, glm::vec3 segments) : m_size(size), m_segments(segments)
 {
@@ -116,23 +115,7 @@ glm::uvec3 Box::segments() const
 
 void Box::doSetup()
 {
-    gml::dvec3 si;
-    gml::ivec3 sg;
-
-    si[0] = m_size.x;
-    si[1] = m_size.z; // ✅ Y assigned to index 1
-    si[2] = m_size.y; // ✅ Z assigned to index 2
-
-    sg[0] = m_segments.x;
-    sg[1] = m_segments.y;
-    sg[2] = m_segments.z;
-
-    BoxMesh box(si, sg);
-
-    AnyGenerator<MeshVertex> vertices = box.vertices();
-    AnyGenerator<Triangle> triangles = box.triangles();
-
-    this->createFromGenerator(vertices, triangles); // also sets the bounding box from the vertices
+    this->createFromMeshData(geometry::box(glm::dvec3(m_size), glm::ivec3(m_segments))); // also sets the bounding box
 }
 
 void ivf::Box::setupProperties()

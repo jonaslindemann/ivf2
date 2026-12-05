@@ -1,9 +1,8 @@
 #include <ivf/cylinder.h>
 
-#include <generator/CylinderMesh.hpp>
+#include <ivf/geometry_builders.h>
 
 using namespace ivf;
-using namespace generator;
 
 Cylinder::Cylinder(double radius, double size, int slices, int segments, double start, double sweep)
     : m_radius(radius), m_size(size), m_slices(slices), m_segments(segments), m_start(start), m_sweep(sweep)
@@ -53,12 +52,7 @@ double ivf::Cylinder::height() const
 
 void Cylinder::doSetup()
 {
-    CylinderMesh cappedCylinder(m_radius, m_size / 2.0, m_slices, m_segments, m_start, m_sweep);
-
-    AnyGenerator<MeshVertex> vertices = cappedCylinder.vertices();
-    AnyGenerator<Triangle> triangles = cappedCylinder.triangles();
-
-    this->createFromGenerator(vertices, triangles); // also sets the bounding box from the vertices
+    this->createFromMeshData(geometry::cylinder(m_radius, m_size / 2.0, m_slices, m_segments, m_start, m_sweep)); // also sets the bounding box
 }
 
 void ivf::Cylinder::setupProperties()

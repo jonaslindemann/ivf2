@@ -2,11 +2,10 @@
 
 #include <ivf/transform_node.h>
 
-#include <generator/generator.hpp>
-
 #include <ivf/mesh.h>
 #include <ivf/material.h>
 #include <ivf/extrusion_builder.h>
+#include <ivf/mesh_data.h>
 
 #include <vector>
 
@@ -98,30 +97,14 @@ public:
     void setWireframe(bool flag);
 
     /**
-     * @brief Create mesh data from a generator (vertices and triangles).
-     * @param vertices Generator for mesh vertices.
-     * @param triangles Generator for mesh triangles.
-     */
-    void createFromGenerator(generator::AnyGenerator<generator::MeshVertex> &vertices,
-                             generator::AnyGenerator<generator::Triangle> &triangles);
-
-    /**
      * @brief Create an indexed triangle mesh from CPU-side mesh data.
      *
      * Replaces the node's current meshes with a single mesh built from @p data (as produced by
-     * ExtrusionBuilder). Vertex normals from @p data are used directly. The local bounding box is
+     * the builders in ivf/geometry_builders.h or ExtrusionBuilder). Vertex normals from @p data are used directly. The local bounding box is
      * updated afterwards.
      * @param data Indexed mesh data (positions, normals, texCoords, colors, indices).
      */
     void createFromMeshData(const MeshData &data);
-
-    /**
-     * @brief Create debug mesh data from a generator (vertices and triangles).
-     * @param vertices Generator for mesh vertices.
-     * @param triangles Generator for mesh triangles.
-     */
-    void debugFromGenerator(generator::AnyGenerator<generator::MeshVertex> &vertices,
-                            generator::AnyGenerator<generator::Triangle> &triangles);
 
     /**
      * @brief Refresh all mesh data (update OpenGL buffers).

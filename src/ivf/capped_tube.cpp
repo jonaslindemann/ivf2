@@ -1,9 +1,8 @@
 #include <ivf/capped_tube.h>
 
-#include <generator/CappedTubeMesh.hpp>
+#include <ivf/geometry_builders.h>
 
 using namespace ivf;
-using namespace generator;
 
 CappedTube::CappedTube(double radius, double innerRadius, double size, int slices, int segments, int rings,
                        double start, double sweep)
@@ -124,13 +123,7 @@ double CappedTube::sweepAngle() const
 
 void CappedTube::doSetup()
 {
-    CappedTubeMesh cappedCylinder(m_radius, m_innerRadius, m_size / 2.0, m_slices, m_segments, m_rings, m_start,
-                                  m_sweep);
-
-    AnyGenerator<MeshVertex> vertices = cappedCylinder.vertices();
-    AnyGenerator<Triangle> triangles = cappedCylinder.triangles();
-
-    this->createFromGenerator(vertices, triangles);
+    this->createFromMeshData(geometry::tube(m_radius, m_innerRadius, m_size / 2.0, m_slices, m_segments, m_start, m_sweep, true, m_rings)); // also sets the bounding box
 }
 
 void ivf::CappedTube::setupProperties()

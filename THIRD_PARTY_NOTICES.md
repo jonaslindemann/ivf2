@@ -4,13 +4,15 @@ ivf2 is licensed under the **MIT licence** ([LICENSE](LICENSE)), except for the 
 components below, which are distributed with it under their own licences. The full licence
 texts are in [LICENSES/](LICENSES/).
 
-In SPDX terms, the distribution as a whole is
-`MIT AND LGPL-2.1-or-later AND OFL-1.1 AND Apache-2.0`.
+In SPDX terms, the source distribution as a whole is
+`MIT AND LGPL-2.1-or-later AND OFL-1.1 AND Apache-2.0`. A default build (without
+`IVF2_BUILD_GENERATOR`) contains no LGPL code: its libraries are MIT, its fonts OFL-1.1 and
+Apache-2.0.
 
 | Component | Where | Licence | Built into |
 |-----------|-------|---------|------------|
 | ivf2 | everything not listed below | MIT | all libraries |
-| generator (procedural geometry), Markus Ilmola, modified for ivf2 | `include/generator/`, `src/generator/` | LGPL-2.1-or-later | the `generator` library, linked by `ivf` |
+| generator (procedural geometry), Markus Ilmola, modified for ivf2 | `include/generator/`, `src/generator/` | LGPL-2.1-or-later | the optional `generator` library (`IVF2_BUILD_GENERATOR`, default off), linked by `ivfgenerator` |
 | Gidole font, Andreas Larsen | `data/fonts/Gidole-Regular.ttf`, embedded in `include/ivfui/ui_font.h` | MIT or OFL-1.1 (dual licensed; ivf2 uses it under MIT) | installed runtime data; ImGui font |
 | Gidolinya font, Andreas Larsen | `data/fonts/Gidolinya-Regular.otf` | OFL-1.1 (`data/fonts/License.txt`) | installed runtime data |
 | Roboto font, Google | `data/fonts/Roboto-Regular.ttf` | Apache-2.0 | installed runtime data |
@@ -35,11 +37,16 @@ ivf2 includes a modified copy of it, taken in November 2023. The modifications a
   licence.
 - A CMake build (`src/generator/CMakeLists.txt`).
 
+ivf2's own primitives do not use generator: their meshes come from `ivf/geometry_builders.h`, an
+independent implementation under the MIT licence. generator is built only with
+`IVF2_BUILD_GENERATOR=ON`, for programs that want its meshes (`ivf2::ivfgenerator`).
+
 Modified files say so in their header; the git history of this repository records every change.
 The modified source is part of every ivf2 source distribution.
 
-**What this means for applications.** ivf2's libraries are static, so a program linked with
-ivf2 contains the generator code. The LGPL then asks that whoever distributes such a program
+**What this means for applications.** This applies only to programs built with
+`IVF2_BUILD_GENERATOR=ON` that link `ivf2::ivfgenerator` (or `ivf2::generator`). ivf2's libraries
+are static, so such a program contains the generator code. The LGPL then asks that whoever distributes such a program
 lets its users relink it with a modified generator library: for example by providing the
 program's object files (or source) together with the generator source, or by building
 `generator` as a shared library (`-DBUILD_SHARED_LIBS=ON` is not supported yet). The LGPL text

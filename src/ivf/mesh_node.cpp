@@ -7,14 +7,11 @@
 #include <ivf/render_queue.h>
 #include <ivf/transform_manager.h>
 
-#include <generator/generator.hpp>
-#include <generator/utils.hpp>
 
 #include <iostream>
 
 using namespace std;
 using namespace ivf;
-using namespace generator;
 
 MeshNode::MeshNode() : TransformNode() // Initialize the base class TransformNode
 {
@@ -75,45 +72,6 @@ void ivf::MeshNode::setWireframe(bool flag)
     }
 }
 
-void ivf::MeshNode::createFromGenerator(generator::AnyGenerator<generator::MeshVertex> &vertices,
-                                        generator::AnyGenerator<generator::Triangle> &triangles)
-{
-    GLuint nVertices = count(vertices);
-    GLuint nTriangles = count(triangles);
-
-    this->clear();
-    this->newMesh(nVertices, nTriangles, GL_TRIANGLES, ivf::mmDefaultMeshUsage());
-
-    mesh()->setGenerateNormals(false);
-
-    mesh()->begin(GL_TRIANGLES);
-
-    while (!vertices.done())
-    {
-        MeshVertex vertex = vertices.generate();
-
-        mesh()->vertex3f(GLfloat(vertex.position[0]), GLfloat(vertex.position[2]), GLfloat(vertex.position[1]));
-        mesh()->normal3f(GLfloat(vertex.normal[0]), GLfloat(vertex.normal[2]), GLfloat(vertex.normal[1]));
-        mesh()->tex2f(static_cast<float>(vertex.texCoord[0]), static_cast<float>(vertex.texCoord[1]));
-
-        vertices.next();
-    }
-
-    while (!triangles.done())
-    {
-        Triangle triangle = triangles.generate();
-
-        mesh()->index3i(triangle.vertices[0], triangle.vertices[1], triangle.vertices[2]);
-
-        triangles.next();
-    }
-
-    mesh()->end();
-
-    // Automatically update the local bounding box after mesh creation
-    updateBoundingBox();
-}
-
 void ivf::MeshNode::createFromMeshData(const MeshData &data)
 {
     this->clear();
@@ -132,9 +90,11 @@ void ivf::MeshNode::createFromMeshData(const MeshData &data)
         const glm::vec3 &p = data.positions[i];
         const glm::vec3 &n = data.normals[i];
         const glm::vec2 &t = data.texCoords[i];
-        const glm::vec4 &c = data.colors[i];
-
-        mesh()->color4f(c.r, c.g, c.b, c.a);
+        if (i < data.colors.size()) // no colours: the mesh keeps its default vertex colour
+        {
+            const glm::vec4 &c = data.colors[i];
+            mesh()->color4f(c.r, c.g, c.b, c.a);
+        }
         mesh()->normal3f(n.x, n.y, n.z);
         mesh()->tex2f(t.x, t.y);
         mesh()->vertex3f(p.x, p.y, p.z);
@@ -148,34 +108,10 @@ void ivf::MeshNode::createFromMeshData(const MeshData &data)
     updateBoundingBox();
 }
 
-void ivf::MeshNode::debugFromGenerator(generator::AnyGenerator<generator::MeshVertex> &vertices,
-                                       generator::AnyGenerator<generator::Triangle> &triangles)
-{
-    while (!vertices.done())
-    {
-        MeshVertex vertex = vertices.generate();
-
-        cout << "v: (" << vertex.position[0] << ", " << vertex.position[1] << ", " << vertex.position[2] << ")" << endl;
-        cout << "n: (" << vertex.normal[0] << ", " << vertex.normal[1] << ", " << vertex.normal[2] << ")" << endl;
-        cout << "t: (" << vertex.texCoord[0] << ", " << vertex.texCoord[1] << ")" << endl;
-
-        vertices.next();
-    }
-
-    while (!triangles.done())
-    {
-        Triangle triangle = triangles.generate();
-
-        cout << "i: (" << triangle.vertices[0] << ", " << triangle.vertices[1] << ", " << triangle.vertices[2] << endl;
-
-        triangles.next();
-    }
-}
-
 void MeshNode::refresh()
 {
     this->doSetup();
-    // Bounding box will be updated automatically in doSetup -> createFromGenerator
+    // Bounding box will be updated automatically in doSetup -> createFromMeshData
 }
 
 void ivf::MeshNode::updateVertices()

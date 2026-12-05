@@ -1,9 +1,8 @@
 #include <ivf/sphere.h>
 
-#include <generator/SphereMesh.hpp>
+#include <ivf/geometry_builders.h>
 
 using namespace ivf;
-using namespace generator;
 
 Sphere::Sphere(double radius, int slices, int segments, double sliceStart, double sliceSweep, double segmentStart,
                double segmentSweep)
@@ -22,12 +21,7 @@ std::shared_ptr<Sphere> Sphere::create(double radius, int slices, int segments, 
 
 void Sphere::doSetup()
 {
-    SphereMesh sphere(m_radius, m_slices, m_segments, m_sliceStart, m_sliceSweep, m_segmentStart, m_segmentSweep);
-
-    AnyGenerator<MeshVertex> vertices = sphere.vertices();
-    AnyGenerator<Triangle> triangles = sphere.triangles();
-
-    this->createFromGenerator(vertices, triangles); // also sets the bounding box from the vertices
+    this->createFromMeshData(geometry::sphere(m_radius, m_slices, m_segments, m_sliceStart, m_sliceSweep, m_segmentStart, m_segmentSweep)); // also sets the bounding box
 }
 
 void ivf::Sphere::setupProperties()

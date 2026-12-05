@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ivf/extrusion_profile.h>
+#include <ivf/mesh_data.h>
 #include <ivf/path_frames.h>
 
 #include <glm/glm.hpp>
@@ -9,22 +10,6 @@
 #include <vector>
 
 namespace ivf {
-
-/**
- * @struct MeshData
- * @brief Plain CPU-side indexed mesh produced by the extrusion builder.
- *
- * Positions/normals/texCoords/colors are parallel arrays (one entry per vertex). Indices are
- * triangle index triples referencing those arrays. This is intentionally decoupled from any
- * OpenGL/scene-graph types so the builder stays a pure geometry generator.
- */
-struct MeshData {
-    std::vector<glm::vec3> positions;
-    std::vector<glm::vec3> normals;
-    std::vector<glm::vec2> texCoords;
-    std::vector<glm::vec4> colors;
-    std::vector<glm::uvec3> indices;
-};
 
 /**
  * @brief Surface normal style for the swept walls.

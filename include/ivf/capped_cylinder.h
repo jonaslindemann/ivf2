@@ -4,7 +4,6 @@
 
 #include <glm/glm.hpp>
 #include <glm/gtc/constants.hpp>
-#include <generator/math.hpp>
 
 /*
 double radius = 1.0,
@@ -13,7 +12,7 @@ int slices = 32,
 int segments = 8,
 int rings = 4,
 double start = 0.0,
-double sweep = gml::radians(360.0)
+double sweep = 2 * glm::pi<double>()
 */
 
 namespace ivf {

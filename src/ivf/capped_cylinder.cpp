@@ -1,9 +1,8 @@
 #include <ivf/capped_cylinder.h>
 
-#include <generator/CappedCylinderMesh.hpp>
+#include <ivf/geometry_builders.h>
 
 using namespace ivf;
-using namespace generator;
 
 CappedCylinder::CappedCylinder(double radius, double size, int slices, int segments, int rings, double start,
                                double sweep)
@@ -35,12 +34,7 @@ void ivf::CappedCylinder::set(double radius, double size, int slices, int segmen
 
 void CappedCylinder::doSetup()
 {
-    CappedCylinderMesh cappedCylinder(m_radius, m_size / 2.0, m_slices, m_segments, m_rings, m_start, m_sweep);
-
-    AnyGenerator<MeshVertex> vertices = cappedCylinder.vertices();
-    AnyGenerator<Triangle> triangles = cappedCylinder.triangles();
-
-    this->createFromGenerator(vertices, triangles); // also sets the bounding box from the vertices
+    this->createFromMeshData(geometry::cylinder(m_radius, m_size / 2.0, m_slices, m_segments, m_start, m_sweep, true, m_rings)); // also sets the bounding box
 }
 
 void ivf::CappedCylinder::setupProperties()

@@ -7,8 +7,8 @@ the user guide have the details, and the git history of this file has the full d
 
 ## Status (December 2026)
 
-Latest release: **2.0.0-alpha.3** (26 November 2026). Next: **2.0.0-beta.1**, then the Python
-bindings (3.2).
+Latest release: **2.0.0-beta.1** (5 December 2026). Next: the Python bindings (3.2), and
+2.0.0 when the beta has been used for a while.
 
 | Phase | State |
 |-------|-------|
@@ -40,7 +40,7 @@ Done (December 2026):
 
 Open:
 
-- Release 2.0.0-beta.1, then set the port's version and SHA512 (CONTRIBUTING.md).
+- The port's version and SHA512 for 2.0.0-beta.1 (CONTRIBUTING.md).
 - Submit the port to the vcpkg registry (at 2.0.0 or a release candidate); vcpkg's CI must
   support C++23 on all triplets ivf2 supports.
 

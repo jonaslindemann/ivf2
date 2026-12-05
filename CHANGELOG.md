@@ -8,6 +8,18 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 
 ## [Unreleased]
 
+## [2.0.0-beta.1] - 2026-12-05
+
+The first beta: the API is meant to stay as it is until 2.0.0. This release adds rigid body
+physics (`ivf2::ivfphysics`, with the interactive `physics_sandbox1`), runs the examples live in
+the browser (Emscripten, WebGL 2), brings a vcpkg port and makes ivf2 MIT throughout: the
+primitives' meshes come from ivf2's own builders and the LGPL generator library is now an
+optional external package. It also finishes the API for 2.0: input events use `ivf::Key`,
+`ivf::MouseButton`, `ivf::InputAction` and `ivf::Modifiers`, managers are reached through the
+render context, and the functions deprecated in the alpha releases are gone (see "Changed" for
+how to migrate). Library files are named `ivf2_core`, `ivf2_ui`, ... with short target aliases
+(`ivf2::core`, `ivf2::ui`, ...).
+
 ### Added
 
 - A vcpkg port, `ports/ivf2/` (overlay port for now): static libraries, the CMake package and
@@ -556,7 +568,8 @@ First public pre-release of ivf2: scene graph, primitives, materials and lightin
 text rendering, model loading with assimp, keyframe animation, procedural geometry (generator),
 ImGui-based user interface and around 20 examples.
 
-[Unreleased]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-alpha.3...HEAD
+[Unreleased]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-beta.1...HEAD
+[2.0.0-beta.1]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-alpha.3...v2.0.0-beta.1
 [2.0.0-alpha.3]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-alpha.2...v2.0.0-alpha.3
 [2.0.0-alpha.2]: https://github.com/jonaslindemann/ivf2/compare/2.0.0-alpha...v2.0.0-alpha.2
 [2.0.0-alpha]: https://github.com/jonaslindemann/ivf2/releases/tag/2.0.0-alpha

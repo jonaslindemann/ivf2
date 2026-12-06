@@ -1,0 +1,253 @@
+# ivf2 Procedural Generation — Roadmap
+
+A plan for bringing procedural 3D generation techniques into ivf2: noise, implicit surfaces,
+terrain, scattering, grammars, tile-based and growth methods, as a library of generators that
+fit the scene graph, the render queue and the examples.
+
+Written December 2026 from a read of the ivf2 tree. Names of existing APIs were checked against
+the headers listed; verify signatures before relying on them.
+
+**Status:** plan only. The decisions at the end are open; phase 1 starts when they are taken.
+
+## Goals and constraints
+
+- **Generators are GL-free functions.** Parameters and a seed in, `ivf::MeshData`, point sets
+  or fields out. They need no OpenGL context, are unit-tested in `tests/` and can run on a
+  worker thread. Nodes wrap them for the scene.
+- **Deterministic.** The same parameters and seed give the same result on every platform, so
+  the visual tests stay stable. No unseeded randomness and no wall clock (use
+  `ivf::automaticSeed()` for "random" defaults, `IVF2_RANDOM_SEED` in tests).
+- **MIT, written for ivf2.** Clean-room implementations from the literature; nothing ported
+  from the LGPL generator library. A third-party library only by decision (see the end), from
+  vcpkg, recorded in `THIRD_PARTY_NOTICES.md`.
+- **Web compatible.** Everything that runs on the CPU also runs in the wasm build;
+  background generation falls back to synchronous there.
+- **Shown in examples.** Each phase ends with one or two `proc_*` examples, a row in
+  `docs/docs/examples/index.md` (so they appear in the launcher's own hall), visual test
+  references and a guide section.
+
+## What already exists and is reused
+
+| Need | Existing piece |
+|------|----------------|
+| Mesh data and nodes from it | `ivf::MeshData` (`mesh_data.h`), `MeshNode::createFromMeshData()`, `MeshNode::updateVertices()` |
+| Primitive builders | `ivf::geometry` in `geometry_builders.h`: box ... torus, `lathe`, `parametric` |
+| Sweeps and tubes | `extrusion_builder.h`, `extrusion_profile.h`, `path_frames.h` (rotation-minimising frames), `solid_path.h`, `tube.h` |
+| Deforming meshes | Deformers (`TwistDeformer`, `BendDeformer`, `WaveDeformer`, `TurbulenceDeformer`, `RandomDeformer`, `FunctionDeformer`), `DeformerStack` |
+| 2D noise | `proc_utils.h`: `noise`, `fbm`, `voronoi`, `turbulence`, `marble`, `wood` (2D only, value noise) |
+| 3D noise | `FlowField` (curl noise for particles; not a general noise API) |
+| Meshing a scalar field | `ivfvis::extractIsosurface()` (marching cubes, GL-free, `surface_data.cpp`) |
+| Many copies | `InstanceNode`, `InstancedMeshNode`, automatic instancing in the renderer |
+| Procedural textures | `ProceduralTexture` (CPU), `GpuProceduralTexture` |
+| Materials for the results | `PBRMaterial` with `EnvironmentMap`, shadows, `WaterMaterial` |
+| Live parameters | `PropertyInspectable` (properties shown in the scene inspector) |
+| Changing geometry at runtime | `DynamicMesh` (`custom_mesh1`) |
+
+## Layout
+
+```
+include/ivfproc/            src/ivfproc/
+  noise.h                     noise.cpp            # seeded 2D/3D/4D noise, fBm, ridged, warp
+  noise_glsl.h                                     # the same noise as a GLSL include string
+  mesh_ops.h                  mesh_ops.cpp         # merge, weld, normals, subdivide, UVs, displace
+  sampling.h                  sampling.cpp         # Poisson disk, surface sampling
+  field.h                     field.cpp            # scalar fields, SDF primitives and operators
+  meshing.h                   meshing.cpp          # marching cubes (moved from ivfvis), dual contouring
+  terrain.h                   terrain.cpp          # height fields, erosion, chunks
+  scatter.h                   scatter.cpp          # placement rules -> instances
+  lsystem.h                   lsystem.cpp          # L-systems and turtle geometry
+  tree.h                      tree.cpp             # space colonisation
+  shape_grammar.h             shape_grammar.cpp    # split/repeat/extrude rules
+  wfc.h                       wfc.cpp              # wave function collapse
+  voxels.h                    voxels.cpp           # voxel grids, greedy meshing
+  procedural_node.h           procedural_node.cpp  # node wrapper, parameters, async rebuild
+examples/proc_*/
+tests/test_ivfproc*.cpp
+docs/docs/procedural/
+```
+
+Library `ivfproc` (option `IVF2_BUILD_PROC`, target `ivf2::ivfproc`, short alias `ivf2::proc`,
+namespace `ivfproc`), created with `ivf2_add_library()`, depending on `ivf` only, with a vcpkg
+port feature `proc` and a package component `Proc`.
+
+---
+
+## Phase 1 — Foundations
+
+Everything later builds on these.
+
+### 1.1 Library and node wrapper
+
+- [ ] `ivfproc` target, CMake option, port feature, package component, header check, CI.
+- [ ] `ProceduralNode` (a `MeshNode`): holds a generator and its parameters (as
+      `PropertyInspectable` properties, so the scene inspector edits them), a seed, and rebuilds
+      when a parameter changes. `rebuild()` runs the generator on a worker thread and swaps the
+      new `MeshData` in on the next frame; synchronous under `EMSCRIPTEN` and in visual tests
+      (`IVF2_EXIT_AFTER_FRAMES`), so screenshots never catch a half-built scene.
+- [ ] Generation statistics (time, vertices, triangles) for the examples' panels.
+
+### 1.2 Noise
+
+- [ ] Seeded generators with their own permutation tables (no global state): gradient (Perlin)
+      and simplex noise in 2D, 3D and 4D, value noise, Worley/cellular (F1, F2, F2-F1, cell id).
+- [ ] Fractal combinators: fBm, ridged multifractal, billow, turbulence; domain warping.
+- [ ] Analytic derivatives where cheap (gradient noise), for normals and erosion.
+- [ ] `noise_glsl.h`: the same functions as a GLSL include string, giving identical values for
+      the same seed (permutation table uploaded as a small texture or uniform array), for
+      `ShaderMaterial`, `GpuProceduralTexture` and vertex displacement.
+- [ ] Tests: ranges, determinism per seed, CPU/GLSL agreement at sample points (GLSL side
+      evaluated in a test example or the web shader check).
+- [ ] `proc_utils.h` stays as it is; its guide page points to `ivfproc` noise.
+
+### 1.3 Mesh operations
+
+- [ ] On `MeshData`: merge, transform, weld (by distance), flip, recompute normals (by angle
+      threshold for hard edges), compute tangents.
+- [ ] Subdivision: Loop (triangles) and Catmull-Clark (quads from builders that make quads).
+- [ ] UV projection: planar, box (triplanar), cylindrical, spherical.
+- [ ] Displacement along normals by a field or noise.
+- [ ] Tests: area/volume changes within tolerance, closed meshes stay closed, winding kept.
+
+### 1.4 Sampling
+
+- [ ] Poisson-disk sampling (Bridson) in 2D rectangles, in 3D boxes and on mesh surfaces
+      (area-weighted, then rejection); variable radius from a density field.
+- [ ] Tests: minimum distance holds, counts within expected bounds, determinism.
+
+### 1.5 Fields and meshing
+
+- [ ] `Field`: a scalar function of position with bounds (`std::function<float(glm::vec3)>`
+      plus an optional gradient), sampled into a `UniformGrid`-like dense grid.
+- [ ] Marching cubes moved from ivfvis to a GL-free place both can use (decision 3); ivfvis
+      keeps its API on top of it.
+
+**Example:** `proc_noise1`: the noise types on a displaced sphere and a height-mapped plane,
+with sliders for frequency, octaves, gain and warp.
+
+**Done when:** the library builds on all CI platforms and the web, the tests pass, and
+`proc_noise1` is in the launcher.
+
+---
+
+## Phase 2 — Implicit surfaces (signed distance fields)
+
+- [ ] SDF primitives: sphere, box, rounded box, torus, capsule, cylinder, cone, plane.
+- [ ] Operators: union, subtraction, intersection, and their smooth versions (polynomial smooth
+      min), shell, offset; transforms; twist and bend; repetition (finite and infinite);
+      displacement by noise.
+- [ ] Metaballs as a field.
+- [ ] Meshing: marching cubes with normals from the field gradient; adaptive resolution later;
+      dual contouring (sharp edges, from Hermite data) as a second mesher.
+- [ ] A node that remeshes when the SDF tree's parameters change (with the async rebuild).
+- [ ] Optional GPU preview: ray marching the same SDF in a fragment shader (generated GLSL
+      from the SDF tree), as a fast preview before meshing.
+
+**Examples:** `proc_sdf1` (smooth-blended shapes and metaballs edited live),
+`proc_sdf2` (a sculpted object: repetition, twist and noise displacement).
+
+---
+
+## Phase 3 — Terrain
+
+- [ ] Height fields from noise (fBm, ridged, domain-warped), with stamping (plateaus, craters)
+      and terracing.
+- [ ] Erosion: thermal (talus angle) and simple particle-based hydraulic erosion, deterministic
+      per seed.
+- [ ] Meshing in chunks with skirts; level of detail by distance later.
+- [ ] Materials by slope and height: vertex colours, or splat weights for a PBR terrain shader
+      (grass, rock, snow) using the phase 1 noise in GLSL to break up tiling.
+- [ ] Water plane with `WaterMaterial` / `PlanarReflection`; optional rivers from the erosion's
+      flow map.
+
+**Example:** `proc_terrain1`: an eroded landscape with water, under a sky and the sun's
+cascaded shadows; erosion steps adjustable live.
+
+---
+
+## Phase 4 — Scattering
+
+- [ ] Placement from phase 1 sampling on terrain or any mesh, with rules: density field,
+      slope and height ranges, minimum spacing, alignment to the normal or up, random rotation
+      and scale ranges, exclusion zones.
+- [ ] Output to `InstanceNode`s or an `InstancedMeshNode` (one draw call per kind).
+- [ ] Simple procedural assets to scatter: rocks (noise-displaced icospheres), grass tufts
+      (instanced strips), and later the phase 5 trees.
+
+**Example:** `proc_scatter1`: rocks and grass on the phase 3 terrain, thousands of instances.
+
+---
+
+## Phase 5 — Grammars
+
+- [ ] L-systems: parametric and stochastic rules, string rewriting, a 3D turtle (yaw, pitch,
+      roll, push/pop), branches turned into tubes with `path_frames` and the extrusion builder,
+      tapering radii, leaves as instanced quads.
+- [ ] Trees by space colonisation (attraction points in a crown volume), with the same tube
+      output.
+- [ ] A small shape grammar for buildings (CGA-style): split, repeat, component split,
+      extrude, roof; rules in C++ (later JSON); mass models with windows and doors as
+      instanced modules.
+
+**Examples:** `proc_lsystem1` (classic plants, rules editable in a text field),
+`proc_city1` (a block of buildings from a grammar, with the phase 4 scattering for trees).
+
+---
+
+## Phase 6 — Grid and tile methods
+
+- [ ] Wave Function Collapse, overlapping (from a sample) and tiled (adjacency rules), in 2D
+      and 3D, deterministic per seed, with backtracking on contradictions.
+- [ ] Tiles mapped to module meshes placed through instancing.
+- [ ] Voxel grids from fields or WFC, greedy meshing, optional smooth meshing through the
+      phase 1/2 marching cubes.
+
+**Example:** `proc_wfc1`: a 3D tile set (paths, walls, stairs) generated step by step.
+
+---
+
+## Phase 7 — Growth and simulation (later)
+
+- [ ] Reaction-diffusion (Gray-Scott) on a grid, to textures and to displacement.
+- [ ] Differential growth of curves (and later surfaces).
+- [ ] Diffusion-limited aggregation.
+- [ ] GPU compute versions of the heavier generators where OpenGL 4.3 is available (with
+      ROADMAP 3.6, GPU compute); CPU versions stay for macOS and the web.
+
+---
+
+## Shipping, per phase
+
+- Guide section `docs/docs/procedural/` (one page per phase), example rows in the index,
+  `CHANGELOG.md` entries, `ROADMAP.md` status.
+- Visual test references for the new examples (from CI's `visual-tests` artifact); the
+  launcher's reference changes with them.
+- Port feature `proc` in step with the CMake option.
+
+## Risks and notes
+
+- **Determinism across compilers:** `std::uniform_*_distribution` differs between standard
+  libraries. Use ivf2's own seeded generator and mapping (e.g. PCG or SplitMix with explicit
+  float conversion) so GCC, Clang and MSVC give the same output.
+- **Floating point in visual tests:** generators that branch on thresholds (erosion, WFC) can
+  diverge between platforms; references come from Linux CI as usual, and tests use
+  tolerant comparisons for counts.
+- **Performance:** dense fields grow with the cube of the resolution; meshing and erosion run
+  on a worker thread on the desktop. The web build is single threaded unless built with
+  pthreads, so its examples use smaller defaults.
+- **Overlap with ivfvis:** marching cubes and grids exist there; sharing them (decision 3)
+  avoids two implementations.
+- **Scope:** each phase is useful alone; phases 2-4 give the most visible results soonest.
+
+## Decisions to take
+
+1. **Location:** a separate `ivfproc` library (proposed) or part of core `ivf`.
+2. **Noise:** own implementation (proposed: clean-room, MIT, about 500 lines plus the GLSL
+   twin) or FastNoiseLite (MIT, from vcpkg): quicker, one more dependency, and the GLSL side
+   would still be ours.
+3. **Marching cubes:** move it from ivfvis into `ivf` (proposed) or into `ivfproc` (then
+   ivfvis would depend on ivfproc).
+4. **Order after phase 1:** phases 2-4 (shapes, terrain, scattering; proposed) or phase 5
+   (trees, cities) first.
+5. **Web:** synchronous generation in the browser (proposed) or a pthreads build of the wasm
+   examples.
+6. **Python bindings (ROADMAP 3.2):** postponed behind this work, or kept as the next item.

@@ -1,4 +1,5 @@
-// ivfproc: random numbers, noise, mesh operations, sampling, fields and ProceduralNode (no OpenGL).
+// ivfproc: random numbers, noise, mesh operations, sampling, fields, L-systems, plants, the shape
+// grammar and ProceduralNode (no OpenGL).
 //
 // The pinned values (hash, random sequence, noise at fixed points) were recorded with MSVC; the
 // same values on GCC and Clang show that generators give the same result on every platform.
@@ -26,6 +27,7 @@ using namespace ivfproc;
 #define PINNED_R1 2564000426u
 #define PINNED_HASH 1753845952u
 #define PINNED_HASHCOMBINE 3208561435u
+#define PINNED_LSYSTEM_A 3056
 #define PINNED_NOISE                                                                                                   \
     0.0419994f, -0.0227908f, -0.1241632f, 0.2219984f, 0.0890810f, -0.1110656f, -0.3153802f, 0.4873676f, 0.0292162f,    \
         0.8624120f, 0.5821034f
@@ -791,6 +793,298 @@ IVF_TEST(procedural_assets)
     IVF_CHECK(!shrub.indices.empty());
     IVF_CHECK(std::abs(bushLow) < 0.05f);
     IVF_CHECK(volume(shrub) > 0.1f);
+}
+
+// ---------------------------------------------------------------------------------------------
+// L-systems
+
+IVF_TEST(lsystem_algae)
+{
+    auto algae = LSystem::parse("axiom: A\nA -> AB\nB -> A\n");
+    IVF_CHECK(algae.has_value());
+    auto modules = algae->derive(5);
+    IVF_CHECK(modules.has_value());
+    IVF_CHECK(toString(*modules) == "ABAABABAABAAB");
+}
+
+IVF_TEST(lsystem_parametric)
+{
+    auto system = LSystem::parse(R"(
+        # halving lengths until they are short
+        r = 0.5
+        axiom: A(1)
+        A(x) : x > 0.2 -> F(x) A(x*r)   # trailing comment
+    )");
+    IVF_CHECK(system.has_value());
+    IVF_CHECK_NEAR(system->constant("r"), 0.5, 1e-6);
+    IVF_CHECK(system->ruleCount() == 1);
+    auto modules = system->derive(6);
+    IVF_CHECK(modules.has_value());
+    IVF_CHECK(toString(*modules) == "F(1)F(0.5)F(0.25)A(0.125)");
+
+    // Expressions: precedence, unary minus, logic, functions, constants from constants
+    auto expressions = LSystem::parse("two = 2\nfour = two * two\n"
+                                      "axiom: X(2 + 3 * 4 ^ 2 / 8, -2^2, (1 < 2) && !(3 == 4), max(1, 7) % 4, four, 7 >= 8 || 0)");
+    IVF_CHECK(expressions.has_value());
+    const auto &x = expressions->axiom();
+    IVF_CHECK(x.size() == 1 && x[0].count == 6);
+    IVF_CHECK_NEAR(x[0].params[0], 8.0, 1e-6);
+    IVF_CHECK_NEAR(x[0].params[1], -4.0, 1e-6);
+    IVF_CHECK_NEAR(x[0].params[2], 1.0, 1e-6);
+    IVF_CHECK_NEAR(x[0].params[3], 3.0, 1e-6);
+    IVF_CHECK_NEAR(x[0].params[4], 4.0, 1e-6);
+    IVF_CHECK_NEAR(x[0].params[5], 0.0, 1e-6);
+
+    // A rule without parameter names matches any module of its symbol
+    auto any = LSystem::parse("axiom: F(2) F\nF -> G");
+    IVF_CHECK(any.has_value());
+    IVF_CHECK(toString(*any->derive(1)) == "GG");
+}
+
+IVF_TEST(lsystem_errors)
+{
+    IVF_CHECK(!LSystem::parse("A -> AB").has_value());                    // no axiom
+    IVF_CHECK(!LSystem::parse("axiom: A(1)\nA(x) -> F(x+)").has_value()); // bad expression
+    IVF_CHECK(!LSystem::parse("axiom: A(1)\nA(x) -> F(y)").has_value());  // unknown name
+    IVF_CHECK(!LSystem::parse("axiom: A\nA -> F(1").has_value());         // missing ')'
+    IVF_CHECK(!LSystem::parse("axiom: A\nthis is not a rule").has_value());
+    IVF_CHECK(!LSystem::parse("axiom: A(1,2,3,4,5,6,7)").has_value());    // too many parameters
+
+    auto explode = LSystem::parse("axiom: A\nA -> AA");
+    IVF_CHECK(explode.has_value());
+    IVF_CHECK(!explode->derive(30, 1, 100000).has_value());
+    IVF_CHECK(explode->derive(10).has_value());
+}
+
+IVF_TEST(lsystem_stochastic)
+{
+    auto system = LSystem::parse("axiom: X\nX ~3 -> A\nX ~1 -> B\nY(n) : n > 0 -> Y(rand(0, n))");
+    IVF_CHECK(system.has_value());
+    std::vector<Module> many(4000, Module{'X', 0, {}});
+    const auto once = system->step(many, 7);
+    const std::string a = toString(once), b = toString(system->step(many, 7)), c = toString(system->step(many, 8));
+    IVF_CHECK(a == b);
+    IVF_CHECK(a != c);
+    const auto countA = std::count(a.begin(), a.end(), 'A');
+    IVF_CHECK(countA > 2800 && countA < 3200); // weights 3 : 1
+    if (std::getenv("IVFPROC_PRINT_PINNED"))
+        std::printf("lsystem A count: %d\n", static_cast<int>(countA));
+    IVF_CHECK(countA == PINNED_LSYSTEM_A);
+
+    // rand() in successors draws from the seed
+    auto y = system->step({Module{'Y', 1, {10.0f}}}, 3);
+    IVF_CHECK(y.size() == 1 && y[0].params[0] >= 0.0f && y[0].params[0] < 10.0f);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Plants
+
+IVF_TEST(turtle_basics)
+{
+    auto system = LSystem::parse("axiom: F + F");
+    TurtleSettings settings;
+    settings.angle = 90.0f;
+    auto plant = interpret(*system->derive(0), settings);
+    IVF_CHECK(plant.branches.size() == 1);
+    const auto &points = plant.branches[0].points;
+    IVF_CHECK(points.size() == 3);
+    IVF_CHECK(glm::distance(points[1], glm::vec3(0, 1, 0)) < 1e-5f);
+    IVF_CHECK(glm::distance(points[2], glm::vec3(-1, 1, 0)) < 1e-5f); // + turns left (towards -X)
+
+    // Pitch keeps the turtle in the plane of heading and up
+    auto pitched = interpret(*LSystem::parse("axiom: & F")->derive(0), settings);
+    IVF_CHECK(std::abs(std::abs(pitched.branches[0].points[1].z) - 1.0f) < 1e-5f);
+
+    // Branches: parents first, attached to the point they start at
+    auto branching = interpret(*LSystem::parse("axiom: !(0.2) F [ + !(0.1) F L(0.5) ] F")->derive(0), settings);
+    IVF_CHECK(branching.branches.size() == 2);
+    IVF_CHECK(branching.branches[0].points.size() == 3);
+    IVF_CHECK(branching.branches[1].parent == 0 && branching.branches[1].parentPoint == 1);
+    IVF_CHECK(branching.branches[1].order == 1);
+    IVF_CHECK_NEAR(branching.branches[0].radii[2], 0.2, 1e-6); // radius restored after ]
+    IVF_CHECK_NEAR(branching.branches[1].radii[1], 0.1, 1e-6);
+    IVF_CHECK(branching.leaves.size() == 1);
+    IVF_CHECK_NEAR(branching.leaves[0].scale.x, 0.5, 1e-6);
+    // The leaf's model +Y follows the turtle's heading (-X after the turn)
+    const glm::vec3 along = branching.leaves[0].rotation * glm::vec3(0, 1, 0);
+    IVF_CHECK(glm::distance(along, glm::vec3(-1, 0, 0)) < 1e-4f);
+
+    // Pipe model: r^2 of the trunk below the fork = sum of the branches' r^2
+    pipeModel(branching, 0.1f, 2.0f);
+    IVF_CHECK_NEAR(branching.branches[0].radii[2], 0.1, 1e-5);
+    IVF_CHECK_NEAR(branching.branches[0].radii[1], std::sqrt(0.02), 1e-5);
+    IVF_CHECK_NEAR(branching.branches[0].radii[0], std::sqrt(0.02), 1e-5);
+}
+
+IVF_TEST(branch_mesh_closed_tube)
+{
+    PlantSkeleton plant;
+    Branch trunk;
+    trunk.points = {{0, 0, 0}, {0, 1, 0}, {0, 2, 0}};
+    trunk.radii = {0.5f, 0.5f, 0.5f};
+    plant.branches.push_back(trunk);
+    BranchMeshSettings settings;
+    settings.sides = 16;
+    const auto mesh = branchMesh(plant, settings);
+    // The middle point is merged (straight, same radius): two rings, a base cap and a tip
+    IVF_CHECK(mesh.positions.size() == 2u * 17u + 2u);
+    // Closed and wound outwards: the volume is the prism's plus the tip's cone
+    const float polygon = 0.5f * 16.0f * 0.25f * std::sin(2.0f * Pi / 16.0f);
+    const float expected = polygon * (2.0f + 0.3f / 3.0f);
+    IVF_CHECK_NEAR(volume(mesh), expected, expected * 0.01f);
+    for (std::size_t i = 0; i + 2 < mesh.positions.size(); ++i)
+        IVF_CHECK(std::abs(glm::length(mesh.normals[i]) - 1.0f) < 1e-4f);
+}
+
+IVF_TEST(colonize_tree)
+{
+    const auto crown = ellipsoidPoints({0.0f, 5.0f, 0.0f}, {2.5f, 2.0f, 2.5f}, 600, 3);
+    IVF_CHECK(crown.size() == 600);
+    ColonizationSettings settings;
+    settings.segmentLength = 0.2f;
+    const auto tree = colonize(crown, settings);
+    IVF_CHECK(tree.branches.size() > 10);
+    IVF_CHECK(tree.segmentCount() > 60);
+    IVF_CHECK(glm::distance(tree.branches[0].points[0], glm::vec3(0.0f)) < 1e-6f);
+    const auto [lo, hi] = tree.bounds();
+    IVF_CHECK(hi.y < 7.0f + settings.segmentLength && lo.y >= -1e-6f);
+    IVF_CHECK(std::abs(lo.x) < 2.5f + 1.0f && std::abs(hi.x) < 2.5f + 1.0f);
+    // Thick at the root, twigs at the tips
+    IVF_CHECK(tree.branches[0].radii.front() > 4.0f * settings.tipRadius);
+    for (const auto &b : tree.branches)
+    {
+        IVF_CHECK(b.points.size() == b.radii.size());
+        IVF_CHECK(b.parent < static_cast<int>(&b - tree.branches.data()));
+        for (std::size_t i = 0; i + 1 < b.radii.size(); ++i)
+            IVF_CHECK(b.radii[i] + 1e-6f >= b.radii[i + 1]);
+    }
+    // Deterministic
+    const auto again = colonize(crown, settings);
+    IVF_CHECK(again.segmentCount() == tree.segmentCount());
+    IVF_CHECK(again.branches.back().points.back() == tree.branches.back().points.back());
+
+    auto leafy = tree;
+    addLeaves(leafy, {.maxRadius = 0.03f, .spacing = 0.2f});
+    IVF_CHECK(leafy.leaves.size() > 50);
+    const auto wood = branchMesh(tree, {.sides = 6, .minSides = 3});
+    IVF_CHECK(!wood.indices.empty());
+    IVF_CHECK(volume(wood) > 0.0f);
+}
+
+IVF_TEST(leaf_asset)
+{
+    const auto l = leaf(1);
+    float lowest = 1e9f, highest = -1e9f, facing = 0.0f;
+    for (std::size_t i = 0; i < l.positions.size(); ++i)
+    {
+        lowest = std::min(lowest, l.positions[i].y);
+        highest = std::max(highest, l.positions[i].y);
+        facing += l.normals[i].z;
+    }
+    IVF_CHECK_NEAR(lowest, 0.0, 1e-6);
+    IVF_CHECK_NEAR(highest, 1.0, 1e-5);
+    IVF_CHECK(facing > 0.5f * static_cast<float>(l.positions.size())); // the face looks towards +Z
+    IVF_CHECK(l.colors.size() == l.positions.size());
+}
+
+// ---------------------------------------------------------------------------------------------
+// Shape grammar
+
+IVF_TEST(shape_grammar_split_repeat)
+{
+    ShapeGrammar g;
+    std::vector<Scope> parts;
+    g.rule("Box", [](Shape &s) {
+        s.split(ScopeAxis::X, {{SplitSize::units(2.0f), "Part"},
+                          {SplitSize::fraction(0.25f), "Part"},
+                          {SplitSize::fill(1.0f), ""}, // dropped
+                          {SplitSize::fill(3.0f), "Part"}});
+    });
+    g.rule("Part", [&parts](Shape &s) { parts.push_back(s.scope()); });
+    Scope box;
+    box.size = {10.0f, 1.0f, 1.0f};
+    const auto result = g.derive(box, "Box");
+    IVF_CHECK(parts.size() == 3);
+    IVF_CHECK_NEAR(parts[0].size.x, 2.0, 1e-5);
+    IVF_CHECK_NEAR(parts[1].size.x, 2.5, 1e-5);
+    IVF_CHECK_NEAR(parts[2].size.x, 4.125, 1e-5); // 3/4 of the 5.5 left
+    IVF_CHECK_NEAR(parts[2].origin.x, 10.0 - 4.125, 1e-5);
+    IVF_CHECK(!result.truncated);
+
+    // Fixed parts that do not fit shrink; repeat stretches its tiles
+    parts.clear();
+    g.rule("Box", [](Shape &s) { s.split(ScopeAxis::Y, {{SplitSize::units(3.0f), "Part"}, {SplitSize::units(1.0f), "Part"}}); });
+    static_cast<void>(g.derive(box, "Box")); // results gathered by the rule
+    IVF_CHECK(parts.size() == 2 && std::abs(parts[0].size.y - 0.75f) < 1e-5f && std::abs(parts[1].size.y - 0.25f) < 1e-5f);
+
+    parts.clear();
+    g.rule("Box", [](Shape &s) { s.repeat(ScopeAxis::X, 3.0f, "Part"); });
+    static_cast<void>(g.derive(box, "Box"));
+    IVF_CHECK(parts.size() == 3);
+    IVF_CHECK_NEAR(parts[2].size.x, 10.0 / 3.0, 1e-5);
+}
+
+IVF_TEST(shape_grammar_geometry)
+{
+    // A box filled: closed, wound outwards
+    ShapeGrammar g;
+    g.rule("Lot", [](Shape &s) { s.extrude(3.0f, "Mass"); });
+    g.rule("Mass", [](Shape &s) {
+        s.fill("wall");
+        s.faces({.front = "Door", .top = "Roof"});
+    });
+    g.rule("Door", [](Shape &s) {
+        s.split(ScopeAxis::X, {{SplitSize::fill(), ""}, {SplitSize::units(1.0f), "DoorFrame"}, {SplitSize::fill(), ""}});
+    });
+    g.rule("DoorFrame", [](Shape &s) { s.insert("door"); });
+    g.rule("Roof", [](Shape &s) { s.setAttribute("roofs", s.attribute("roofs") + 1.0f); s.derive("Counted"); });
+    g.rule("Counted", [](Shape &s) { IVF_CHECK_NEAR(s.attribute("roofs"), 1.0, 1e-6); });
+    const auto result = g.derive(Scope::footprint({1.0f, 0.0f, 2.0f}, 2.0f, 4.0f, 30.0f), "Lot");
+    const auto &wall = result.meshes.at("wall");
+    IVF_CHECK(wall.indices.size() == 12);
+    IVF_CHECK_NEAR(volume(wall), 24.0, 1e-3);
+    // The front face's module: 1 wide, 3 high, depth 1 (model units), facing the box's +Z
+    const auto &doors = result.modules.at("door");
+    IVF_CHECK(doors.size() == 1);
+    IVF_CHECK(glm::distance(doors[0].scale, glm::vec3(1.0f, 3.0f, 1.0f)) < 1e-5f);
+    const glm::vec3 front = glm::angleAxis(glm::radians(30.0f), glm::vec3(0, 1, 0)) * glm::vec3(0, 0, 1);
+    IVF_CHECK(glm::distance(doors[0].normal, front) < 1e-5f);
+
+    // Roofs on a 4 x 6 footprint at y = 0 (open at the bottom, so volume() is the roof's)
+    auto roofVolume = [](RoofType type, float pitch) {
+        ShapeGrammar r;
+        r.rule("Lot", [type, pitch](Shape &s) { s.roof(type, pitch, 0.0f, "roof"); });
+        return volume(r.derive(Scope::footprint({0.0f, 0.0f, 0.0f}, 4.0f, 6.0f), "Lot").meshes.at("roof"));
+    };
+    IVF_CHECK_NEAR(roofVolume(RoofType::Gable, 45.0f), 0.5 * 4.0 * 2.0 * 6.0, 1e-3);
+    IVF_CHECK_NEAR(roofVolume(RoofType::Hip, 45.0f), 2.0 * 4.0 * 2.0 / 2.0 + 16.0 * 2.0 / 3.0, 1e-3);
+    IVF_CHECK_NEAR(roofVolume(RoofType::Shed, 45.0f), 4.0 * 6.0 * 6.0 / 2.0, 1e-3);
+    IVF_CHECK_NEAR(roofVolume(RoofType::Flat, 0.0f), 4.0 * 6.0 * 0.15, 1e-3);
+}
+
+IVF_TEST(shape_grammar_random_and_limits)
+{
+    ShapeGrammar g;
+    g.rule("Lot", [](Shape &s) { s.repeat(ScopeAxis::X, 1.0f, "Cell"); });
+    g.rule("Cell", [](Shape &s) { s.extrude(s.random().uniform(1.0f, 10.0f), "Tower"); });
+    g.rule("Tower", [](Shape &s) { s.insert("tower"); });
+    const Scope lot = Scope::footprint({0.0f, 0.0f, 0.0f}, 20.0f, 1.0f);
+    const auto a = g.derive(lot, "Lot", 5), b = g.derive(lot, "Lot", 5), c = g.derive(lot, "Lot", 6);
+    IVF_CHECK(a.modules.at("tower").size() == 20);
+    bool same = true, different = false;
+    for (std::size_t i = 0; i < 20; ++i)
+    {
+        same = same && a.modules.at("tower")[i].scale == b.modules.at("tower")[i].scale;
+        different = different || a.modules.at("tower")[i].scale != c.modules.at("tower")[i].scale;
+    }
+    IVF_CHECK(same);
+    IVF_CHECK(different);
+
+    ShapeGrammar forever;
+    forever.rule("A", [](Shape &s) { s.derive("A"); });
+    const auto stopped = forever.derive(lot, "A", 1, 10);
+    IVF_CHECK(stopped.truncated);
+    IVF_CHECK(stopped.shapes == 12);
 }
 
 // ---------------------------------------------------------------------------------------------

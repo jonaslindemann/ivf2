@@ -49,6 +49,15 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   `InstancedMeshNode`; procedural assets `rock()`, `bush()` and `grassTuft()`. Example
   `proc_scatter1`, guide page "Scattering". `erodeHydraulic()` works on heights normalised to
   the field's range (in world units steep terrains were dug into pits).
+- `ivfproc` grammars (phase 5 of `ROADMAP_PROCEDURAL.md`): `LSystem`, parametric and
+  stochastic L-systems written as text (constants, conditions, weights, expressions with
+  `rand()`); `interpret()`, a 3D turtle that reads them into a `PlantSkeleton` (branches with
+  radii, leaves; tropism); `colonize()`, trees by space colonisation; `pipeModel()` radii;
+  `branchMesh()` tubes along rotation-minimising frames; `addLeaves()` and the `leaf()` asset.
+  `ShapeGrammar`, CGA-style rules in C++ for buildings: extrude, split, repeat, faces, part,
+  inset, fill, roofs (flat, gable, hip, shed) and modules for instancing; per-shape random
+  numbers and attributes. `bakeInstances()` merges placements of a model into one mesh.
+  Examples `proc_lsystem1` and `proc_city1`, guide pages "Plants" and "Shape Grammars".
 - `ivf::marchingCubes()` (`ivf/marching_cubes.h`): marching cubes moved from ivfvis into the
   core, on a plain grid view; `ivfvis::extractIsosurface()` uses it.
 

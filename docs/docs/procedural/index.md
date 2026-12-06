@@ -176,9 +176,10 @@ edited in the scene inspector call it too.
 Shapes built from signed distance fields, meshed with marching cubes or dual contouring and
 previewed on the GPU, are described in [Distance Fields](sdf.md); landscapes with erosion and a
 terrain material in [Terrain](terrain.md); rocks, bushes and grass placed by rules in
-[Scattering](scatter.md).
+[Scattering](scatter.md); trees and plants from L-systems and space colonisation in
+[Plants](plants.md); buildings and city blocks from rules in [Shape Grammars](grammars.md).
 
 ## What comes next
 
-`ivfproc` grows in phases (see `ROADMAP_PROCEDURAL.md` in the repository): L-systems and trees, shape grammars, Wave Function Collapse and
-voxels.
+`ivfproc` grows in phases (see `ROADMAP_PROCEDURAL.md` in the repository): Wave Function
+Collapse and voxels next, then growth methods.

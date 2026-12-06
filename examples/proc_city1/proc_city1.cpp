@@ -1,0 +1,486 @@
+/**
+ * @file proc_city1.cpp
+ * @brief A city district from a shape grammar, with trees from space colonisation.
+ * @ingroup proc_examples
+ *
+ * Demonstrates ivfproc's shape grammar (phase 5 of ROADMAP_PROCEDURAL.md):
+ *  - ShapeGrammar: one set of rules splits the district into blocks, lots and buildings
+ *    (towers, offices, houses), their facades into floors, tiles, windows, shop fronts and
+ *    doors, and puts roofs on top (flat with rooftop plant, hip, gable)
+ *  - Geometry per material (walls, roofs, pavement) and modules (window, shop, door, tree spots)
+ *    drawn with InstancedMeshNode: one draw call per module
+ *  - Parks: ivfproc::scatter() places trees on them; trees are colonize()d, leaves baked with
+ *    bakeInstances() so a whole tree is one instanced model
+ */
+
+#include <imgui.h>
+#include <ivf/environment_map.h>
+#include <ivf/geometry_builders.h>
+#include <ivf/gl.h>
+#include <ivf/instanced_mesh_node.h>
+#include <ivf/nodes.h>
+#include <ivf/pbr_material.h>
+#include <ivf/skybox.h>
+#include <ivfproc/ivfproc.h>
+#include <ivfui/ui.h>
+
+#include <array>
+#include <chrono>
+#include <future>
+#include <map>
+
+using namespace ivf;
+using namespace ivfui;
+using ivfproc::ScopeAxis;
+using ivfproc::Shape;
+using ivfproc::SplitSize;
+
+namespace {
+
+struct Settings {
+    int seed{2};
+    int blocks{3};       // blocks along each side
+    float parks{0.25f};  // share of blocks that are parks
+    int maxFloors{14};   // of the towers
+    float treeSpacing{8.0f};
+};
+
+constexpr int TreeKinds = 3;
+
+struct City {
+    ivfproc::GrammarResult grammar;
+    std::array<std::vector<ivfproc::ScatterInstance>, TreeKinds> trees;
+    double milliseconds{0.0};
+};
+
+// A box from lo to hi with one colour, appended to mesh
+void addBox(MeshData &mesh, glm::vec3 lo, glm::vec3 hi, glm::vec3 color)
+{
+    MeshData box = geometry::box(glm::dvec3(0.5f * (hi - lo)));
+    ivfproc::transform(box, glm::translate(glm::mat4(1.0f), 0.5f * (lo + hi)));
+    box.colors.assign(box.positions.size(), glm::vec4(color, 1.0f));
+    ivfproc::append(mesh, box);
+}
+
+// A quad facing +Z at depth z over [x0, x1] x [y0, y1]
+void addPane(MeshData &mesh, glm::vec2 lo, glm::vec2 hi, float z, glm::vec3 color)
+{
+    addBox(mesh, glm::vec3(lo, z - 0.005f), glm::vec3(hi, z), color);
+}
+
+// Modules: x and y in the unit square (stretched over the facade tile), z in metres (+Z out)
+MeshData windowModule()
+{
+    MeshData m;
+    const glm::vec3 frame(0.86f, 0.86f, 0.84f), glass(0.12f, 0.16f, 0.22f), sill(0.7f, 0.68f, 0.64f);
+    addPane(m, {0.0f, 0.0f}, {1.0f, 1.0f}, -0.18f, glass);
+    addBox(m, {0.0f, 0.0f, -0.18f}, {0.06f, 1.0f, 0.02f}, frame);
+    addBox(m, {0.94f, 0.0f, -0.18f}, {1.0f, 1.0f, 0.02f}, frame);
+    addBox(m, {0.06f, 0.94f, -0.18f}, {0.94f, 1.0f, 0.02f}, frame);
+    addBox(m, {0.06f, 0.0f, -0.18f}, {0.94f, 0.06f, 0.02f}, frame);
+    addBox(m, {0.48f, 0.06f, -0.17f}, {0.52f, 0.94f, -0.12f}, frame); // mullion
+    addBox(m, {-0.06f, -0.05f, -0.05f}, {1.06f, 0.0f, 0.12f}, sill);
+    return m;
+}
+
+MeshData shopModule()
+{
+    MeshData m;
+    const glm::vec3 frame(0.18f, 0.18f, 0.2f), glass(0.2f, 0.26f, 0.3f);
+    addPane(m, {0.0f, 0.0f}, {1.0f, 1.0f}, -0.12f, glass);
+    addBox(m, {0.0f, 0.0f, -0.12f}, {0.03f, 1.0f, 0.03f}, frame);
+    addBox(m, {0.97f, 0.0f, -0.12f}, {1.0f, 1.0f, 0.03f}, frame);
+    addBox(m, {0.03f, 0.96f, -0.12f}, {0.97f, 1.0f, 0.03f}, frame);
+    addBox(m, {0.03f, 0.0f, -0.12f}, {0.97f, 0.08f, 0.03f}, frame);
+    return m;
+}
+
+MeshData doorModule()
+{
+    MeshData m;
+    const glm::vec3 frame(0.86f, 0.86f, 0.84f), wood(0.32f, 0.18f, 0.09f), glass(0.15f, 0.2f, 0.26f);
+    addPane(m, {0.0f, 0.0f}, {1.0f, 1.0f}, -0.2f, wood);
+    addPane(m, {0.2f, 0.55f}, {0.8f, 0.9f}, -0.19f, glass);
+    addBox(m, {0.0f, 0.0f, -0.2f}, {0.08f, 1.0f, 0.04f}, frame);
+    addBox(m, {0.92f, 0.0f, -0.2f}, {1.0f, 1.0f, 0.04f}, frame);
+    addBox(m, {0.08f, 0.95f, -0.2f}, {0.92f, 1.0f, 0.04f}, frame);
+    return m;
+}
+
+ivfproc::ShapeGrammar cityRules(const Settings &settings)
+{
+    ivfproc::ShapeGrammar g;
+    const float block = 34.0f, street = 9.0f;
+
+    // District: a grid of cells, each a block with streets around it
+    g.rule("District", [=](Shape &s) { s.repeat(ScopeAxis::X, block + street, "Column"); });
+    g.rule("Column", [=](Shape &s) { s.repeat(ScopeAxis::Z, block + street, "Cell"); });
+    g.rule("Cell", [=](Shape &s) { s.inset(0.5f * street, "Block"); });
+    g.rule("Block", [=](Shape &s) {
+        const glm::vec3 size = s.size();
+        s.extrude(0.15f, "Sidewalk");
+        // Street trees one metre in from the kerb
+        s.part({2.0f, 0.15f, 1.0f}, {size.x - 4.0f, 0.0f, 0.0f}, "TreesX");
+        s.part({2.0f, 0.15f, size.z - 1.0f}, {size.x - 4.0f, 0.0f, 0.0f}, "TreesX");
+        s.part({1.0f, 0.15f, 2.0f}, {0.0f, 0.0f, size.z - 4.0f}, "TreesZ");
+        s.part({size.x - 1.0f, 0.15f, 2.0f}, {0.0f, 0.0f, size.z - 4.0f}, "TreesZ");
+        const bool park = s.random().chance(settings.parks);
+        s.part({2.5f, park ? 0.16f : 0.15f, 2.5f}, {size.x - 5.0f, 0.0f, size.z - 5.0f}, park ? "Park" : "Lots");
+    });
+    g.rule("Sidewalk", [](Shape &s) { s.fill("pavement"); });
+    g.rule("TreesX", [=](Shape &s) { s.repeat(ScopeAxis::X, settings.treeSpacing, "TreeTileX"); });
+    g.rule("TreesZ", [=](Shape &s) { s.repeat(ScopeAxis::Z, settings.treeSpacing, "TreeTileZ"); });
+    g.rule("TreeTileX", [](Shape &s) { s.part({0.5f * s.size().x, 0.0f, 0.0f}, glm::vec3(1.0f), "Tree"); });
+    g.rule("TreeTileZ", [](Shape &s) { s.part({0.0f, 0.0f, 0.5f * s.size().z}, glm::vec3(1.0f), "Tree"); });
+    g.rule("Tree", [](Shape &s) { s.insert("tree"); });
+    g.rule("Park", [](Shape &s) {
+        s.fill("grass");
+        s.insert("park"); // trees scattered on it after the derivation
+    });
+
+    // Lots: two to four strips across, each split in a front and a back lot
+    g.rule("Lots", [](Shape &s) {
+        std::vector<ivfproc::SplitPart> strips;
+        const int n = s.random().range(2, 5);
+        for (int i = 0; i < n; ++i)
+            strips.push_back({SplitSize::fill(s.random().uniform(0.7f, 1.3f)), "Strip"});
+        s.split(ScopeAxis::X, strips);
+    });
+    g.rule("Strip", [](Shape &s) {
+        s.split(ScopeAxis::Z, {{SplitSize::fill(s.random().uniform(0.8f, 1.2f)), "Lot"}, {SplitSize::fill(1.0f), "Lot"}});
+    });
+    g.rule("Lot", [=](Shape &s) {
+        // Style: 0 tower, 1 office, 2 house
+        const float r = s.random().uniform();
+        const int style = r < 0.25f ? 0 : (r < 0.62f ? 1 : 2);
+        s.setAttribute("style", static_cast<float>(style));
+        const int floors = style == 0 ? s.random().range(settings.maxFloors / 2, settings.maxFloors + 1)
+                                      : (style == 1 ? s.random().range(3, 7) : s.random().range(1, 3));
+        s.setAttribute("floors", static_cast<float>(floors));
+        s.inset(style == 2 ? 1.5f : 0.8f, "Building");
+    });
+    g.rule("Building", [](Shape &s) {
+        const int style = static_cast<int>(s.attribute("style"));
+        const float ground = style == 2 ? 3.0f : 4.2f;
+        s.extrude(ground + 3.1f * s.attribute("floors"), "Mass");
+    });
+    g.rule("Mass", [](Shape &s) { s.faces({.sides = "Facade", .top = "Roof"}); });
+
+    // Facades: a ground floor, then floors of tiles with a window each
+    g.rule("Facade", [](Shape &s) {
+        s.setAttribute("face", static_cast<float>(s.index()));
+        const bool house = s.attribute("style") == 2.0f;
+        s.split(ScopeAxis::Y, {{SplitSize::units(house ? 3.0f : 4.2f), house ? "Floor" : "Ground"},
+                          {SplitSize::fill(), "Floors"}});
+    });
+    g.rule("Floors", [](Shape &s) { s.repeat(ScopeAxis::Y, 3.1f, "Floor"); });
+    g.rule("Floor", [](Shape &s) { s.repeat(ScopeAxis::X, s.attribute("style") == 0.0f ? 2.2f : 2.8f, "Tile"); });
+    g.rule("Tile", [](Shape &s) {
+        const float width = s.attribute("style") == 0.0f ? 1.4f : 1.2f;
+        s.split(ScopeAxis::X, {{SplitSize::fill(), "Wall"}, {SplitSize::units(width), "WindowColumn"}, {SplitSize::fill(), "Wall"}});
+    });
+    g.rule("WindowColumn", [](Shape &s) {
+        const float height = s.attribute("style") == 0.0f ? 1.9f : 1.5f;
+        s.split(ScopeAxis::Y, {{SplitSize::units(0.8f), "Wall"}, {SplitSize::units(height), "Window"}, {SplitSize::fill(), "Wall"}});
+    });
+    g.rule("Window", [](Shape &s) { s.insert("window"); });
+    g.rule("Wall", [](Shape &s) { s.fill("wall" + std::to_string(static_cast<int>(s.attribute("style")))); });
+
+    // Ground floors: shop fronts, a door in the middle of the front
+    g.rule("Ground", [](Shape &s) { s.repeat(ScopeAxis::X, 4.0f, "Bay"); });
+    g.rule("Bay", [](Shape &s) {
+        const bool door = s.attribute("face") == 0.0f && s.index() == s.count() / 2;
+        s.split(ScopeAxis::X, {{SplitSize::units(0.3f), "Wall"}, {SplitSize::fill(), door ? "DoorColumn" : "ShopColumn"},
+                          {SplitSize::units(0.3f), "Wall"}});
+    });
+    g.rule("ShopColumn", [](Shape &s) { s.split(ScopeAxis::Y, {{SplitSize::units(0.4f), "Wall"}, {SplitSize::fill(), "Shop"}, {SplitSize::units(0.9f), "Wall"}}); });
+    g.rule("Shop", [](Shape &s) { s.insert("shop"); });
+    g.rule("DoorColumn", [](Shape &s) {
+        s.split(ScopeAxis::X, {{SplitSize::fill(), "Wall"}, {SplitSize::units(1.6f), "DoorFrame"}, {SplitSize::fill(), "Wall"}});
+    });
+    g.rule("DoorFrame", [](Shape &s) { s.split(ScopeAxis::Y, {{SplitSize::units(2.6f), "Door"}, {SplitSize::fill(), "Wall"}}); });
+    g.rule("Door", [](Shape &s) { s.insert("door"); });
+
+    // Roofs by style
+    g.rule("Roof", [](Shape &s) {
+        switch (static_cast<int>(s.attribute("style")))
+        {
+        case 0: {
+            s.roof(ivfproc::RoofType::Flat, 0.0f, 0.3f, "roofFlat");
+            const glm::vec3 size = s.size();
+            const float w = size.x * s.random().uniform(0.2f, 0.4f), d = size.y * s.random().uniform(0.2f, 0.4f);
+            s.part({s.random().uniform(0.1f, 0.9f) * (size.x - w), s.random().uniform(0.1f, 0.9f) * (size.y - d), 0.3f},
+                   {w, d, s.random().uniform(1.2f, 2.5f)}, "Plant");
+            break;
+        }
+        case 1:
+            s.roof(ivfproc::RoofType::Hip, 22.0f, 0.5f, "roofTiles");
+            break;
+        default:
+            s.roof(ivfproc::RoofType::Gable, 38.0f, 0.45f, "roofTiles", "wall2");
+            break;
+        }
+    });
+    g.rule("Plant", [](Shape &s) { s.fill("concrete"); });
+    return g;
+}
+
+City buildCity(const Settings &s)
+{
+    const auto started = std::chrono::steady_clock::now();
+    City city;
+    const float side = static_cast<float>(s.blocks) * 43.0f;
+    city.grammar = cityRules(s).derive(ivfproc::Scope::footprint({-0.5f * side, 0.0f, -0.5f * side}, side, side),
+                                       "District", static_cast<std::uint32_t>(s.seed));
+
+    // Street trees, and trees scattered on the parks
+    std::vector<ivfproc::ScatterInstance> trees = city.grammar.modules["tree"];
+    for (auto &tree : trees) // street trees: a random turn and size
+    {
+        tree.rotation = glm::angleAxis(tree.random * 6.2831853f, glm::vec3(0.0f, 1.0f, 0.0f));
+        tree.scale = glm::vec3(0.85f + 0.3f * tree.random);
+    }
+    for (const auto &park : city.grammar.modules["park"])
+    {
+        MeshData lawn = geometry::plane(0.5 * park.scale.x, 0.5 * park.scale.z, 1, 1);
+        ivfproc::transform(lawn, park.transform() * glm::scale(glm::mat4(1.0f), 1.0f / park.scale) *
+                                     glm::translate(glm::mat4(1.0f), 0.5f * glm::vec3(park.scale.x, 0.0f, park.scale.z)));
+        ivfproc::ScatterRules rules;
+        rules.spacing = 6.0f;
+        rules.scaleRange = {0.8f, 1.3f};
+        rules.seed = ivfproc::hash32(static_cast<std::uint32_t>(trees.size()) + static_cast<std::uint32_t>(s.seed));
+        const auto placed = ivfproc::scatter(lawn, rules);
+        trees.insert(trees.end(), placed.begin(), placed.end());
+    }
+    for (const auto &tree : trees)
+        city.trees[std::min(static_cast<std::size_t>(tree.random * TreeKinds), std::size_t{TreeKinds - 1})].push_back(tree);
+    city.milliseconds = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
+    return city;
+}
+
+} // namespace
+
+class CityWindow : public GLFWSceneWindow {
+private:
+    Settings m_settings;
+    EnvironmentMapPtr m_environment;
+    std::map<std::string, MeshNodePtr> m_geometry;
+    std::map<std::string, InstancedMeshNodePtr> m_modules;
+    std::array<InstancedMeshNodePtr, TreeKinds> m_wood, m_foliage;
+    std::map<std::string, PBRMaterialPtr> m_materials;
+    PBRMaterialPtr m_default;
+    std::future<City> m_building;
+    bool m_pending{false};
+    bool m_unattended{false};
+    std::size_t m_shapes{0}, m_instances{0}, m_triangles{0};
+    double m_milliseconds{0.0};
+
+public:
+    CityWindow(int w, int h, const std::string &title) : GLFWSceneWindow(w, h, title)
+    {}
+
+    [[nodiscard]] static std::shared_ptr<CityWindow> create(int w, int h, const std::string &title)
+    {
+        return std::make_shared<CityWindow>(w, h, title);
+    }
+
+    PBRMaterialPtr pbr(glm::vec3 albedo, float roughness, bool vertexColors = false)
+    {
+        auto material = PBRMaterial::create();
+        material->setAlbedo(glm::vec4(albedo, 1.0f));
+        material->setRoughness(roughness);
+        material->setUseVertexColors(vertexColors);
+        material->setEnvironment(m_environment);
+        return material;
+    }
+
+    InstancedMeshNodePtr instanced(const MeshData &model, MaterialPtr material)
+    {
+        auto source = MeshNode::create();
+        source->createFromMeshData(model);
+        auto node = InstancedMeshNode::create(source);
+        node->setMaterial(material);
+        add(node);
+        return node;
+    }
+
+    int onSetup() override
+    {
+        const char *exitAfter = std::getenv("IVF2_EXIT_AFTER_FRAMES");
+        m_unattended = exitAfter != nullptr && exitAfter[0] != '\0';
+
+        const glm::vec3 sunDirection = glm::normalize(glm::vec3(-0.55f, 0.65f, 0.35f));
+        m_environment = EnvironmentMap::create();
+        SkySettings sky;
+        sky.sunDirection = sunDirection;
+        if (!m_environment->loadSky(sky))
+            return -1; // logged
+        add(Skybox::create(m_environment->cubemap()));
+
+        auto lights = renderContext()->lights();
+        lights->clearLights();
+        lights->setUseShadows(true);
+        auto sun = lights->addDirectionalLight();
+        sun->setDirection(-sunDirection);
+        sun->setDiffuseColor(glm::vec3(1.6f, 1.5f, 1.35f));
+        sun->setSpecularColor(glm::vec3(1.6f, 1.5f, 1.35f));
+        sun->setAmbientColor(glm::vec3(0.0f));
+        sun->setCastShadows(true);
+        sun->setShadowCascades(3);
+        sun->setShadowDistance(220.0f);
+        sun->setShadowMapSize(2048, 2048);
+        sun->setShadowNormalBias(1.5f);
+        sun->setEnabled(true);
+        lights->apply();
+
+        auto asphalt = MeshNode::create();
+        asphalt->createFromMeshData(geometry::disk(600.0, 0.0, 96, 8));
+        asphalt->setMaterial(pbr({0.16f, 0.16f, 0.17f}, 0.9f));
+        add(asphalt);
+
+        m_materials = {{"wall0", pbr({0.72f, 0.71f, 0.68f}, 0.8f)},     {"wall1", pbr({0.55f, 0.29f, 0.2f}, 0.85f)},
+                       {"wall2", pbr({0.86f, 0.8f, 0.64f}, 0.85f)},     {"roofTiles", pbr({0.38f, 0.17f, 0.12f}, 0.7f)},
+                       {"roofFlat", pbr({0.42f, 0.42f, 0.42f}, 0.9f)},  {"concrete", pbr({0.62f, 0.62f, 0.6f}, 0.9f)},
+                       {"pavement", pbr({0.58f, 0.57f, 0.55f}, 0.85f)}, {"grass", pbr({0.28f, 0.42f, 0.16f}, 0.95f)}};
+        m_default = pbr({0.6f, 0.6f, 0.6f}, 0.8f);
+
+        auto modules = pbr({1.0f, 1.0f, 1.0f}, 0.3f, true);
+        m_modules["window"] = instanced(windowModule(), modules);
+        m_modules["shop"] = instanced(shopModule(), modules);
+        m_modules["door"] = instanced(doorModule(), modules);
+
+        // Trees: grown once; the leaves baked into one foliage mesh per kind
+        auto bark = pbr({0.3f, 0.22f, 0.15f}, 0.9f);
+        auto foliage = pbr({1.0f, 1.0f, 1.0f}, 0.85f, true);
+        const MeshData leafModel = ivfproc::leaf(4);
+        for (int k = 0; k < TreeKinds; ++k)
+        {
+            const auto seed = static_cast<std::uint32_t>(11 + k);
+            const auto crown = ivfproc::ellipsoidPoints({0.0f, 4.6f, 0.0f}, {2.2f, 1.9f, 2.2f}, 320, seed);
+            ivfproc::ColonizationSettings growth;
+            growth.influenceRadius = 2.0f;
+            growth.killRadius = 0.5f;
+            growth.segmentLength = 0.25f;
+            growth.tropism = {0.0f, 0.2f, 0.0f};
+            growth.tipRadius = 0.015f;
+            auto tree = ivfproc::colonize(crown, growth);
+            ivfproc::addLeaves(tree, {.maxRadius = 0.04f, .spacing = 0.22f, .sizeRange = {0.35f, 0.5f}, .spread = 60.0f,
+                                      .droop = 0.3f, .seed = seed});
+            m_wood[static_cast<std::size_t>(k)] =
+                instanced(ivfproc::branchMesh(tree, {.sides = 7, .minSides = 3, .minRadius = 0.02f}), bark);
+            m_foliage[static_cast<std::size_t>(k)] =
+                instanced(ivfproc::bakeInstances(leafModel, tree.leaves, 0.15f), foliage);
+        }
+
+        rebuild();
+
+        cameraManipulator()->setCameraPosition({95.0f, 70.0f, 105.0f});
+        cameraManipulator()->setCameraTarget({0.0f, 0.0f, 0.0f});
+        cameraManipulator()->setFarZ(2000.0);
+        return 0;
+    }
+
+    void rebuild()
+    {
+        if (m_building.valid())
+        {
+            m_pending = true; // the newest settings are built when the running build is done
+            return;
+        }
+#if defined(__EMSCRIPTEN__)
+        const auto policy = std::launch::deferred; // no threads in the browser
+#else
+        const auto policy = m_unattended ? std::launch::deferred : std::launch::async;
+#endif
+        m_building = std::async(policy, buildCity, m_settings);
+        if (policy == std::launch::deferred)
+            apply(m_building.get());
+    }
+
+    void apply(const City &city)
+    {
+        m_shapes = city.grammar.shapes;
+        m_milliseconds = city.milliseconds;
+        m_triangles = 0;
+        m_instances = 0;
+        for (auto &[name, node] : m_geometry)
+            node->createFromMeshData(MeshData{});
+        for (const auto &[name, mesh] : city.grammar.meshes)
+        {
+            auto &node = m_geometry[name];
+            if (!node)
+            {
+                node = MeshNode::create();
+                const auto material = m_materials.find(name);
+                node->setMaterial(material != m_materials.end() ? material->second : m_default);
+                add(node);
+            }
+            node->createFromMeshData(mesh);
+            m_triangles += mesh.indices.size();
+        }
+        for (auto &[name, node] : m_modules)
+        {
+            node->clearInstances();
+            if (const auto it = city.grammar.modules.find(name); it != city.grammar.modules.end())
+            {
+                ivfproc::addInstances(*node, it->second);
+                m_instances += it->second.size();
+            }
+        }
+        for (std::size_t k = 0; k < TreeKinds; ++k)
+        {
+            m_wood[k]->clearInstances();
+            m_foliage[k]->clearInstances();
+            ivfproc::addInstances(*m_wood[k], city.trees[k]);
+            ivfproc::addInstances(*m_foliage[k], city.trees[k], 0.1f);
+            m_instances += city.trees[k].size();
+        }
+    }
+
+    void onUpdate() override
+    {
+        if (m_building.valid() && m_building.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+        {
+            apply(m_building.get());
+            if (m_pending)
+            {
+                m_pending = false;
+                rebuild();
+            }
+        }
+    }
+
+    void onDrawUi() override
+    {
+        placeNextWindow(PanelPlacement::TopLeft);
+        ImGui::SetNextWindowSize({ImGui::GetFontSize() * 16.0f, 0.0f}, ImGuiCond_FirstUseEver);
+        ImGui::Begin("City");
+        bool changed = false;
+        changed |= ImGui::InputInt("Seed", &m_settings.seed);
+        changed |= ImGui::SliderInt("Blocks", &m_settings.blocks, 1, 6);
+        changed |= ImGui::SliderFloat("Parks", &m_settings.parks, 0.0f, 1.0f);
+        changed |= ImGui::SliderInt("Tower floors", &m_settings.maxFloors, 4, 30);
+        changed |= ImGui::SliderFloat("Tree spacing", &m_settings.treeSpacing, 4.0f, 20.0f);
+        if (changed)
+            rebuild();
+        ImGui::Separator();
+        ImGui::Text("%zu shapes in %.0f ms", m_shapes, m_milliseconds);
+        ImGui::Text("%zu triangles, %zu instances", m_triangles, m_instances);
+        if (m_building.valid())
+            ImGui::TextDisabled("Building...");
+        ImGui::End();
+    }
+};
+
+int main()
+{
+    auto app = GLFWApplication::create();
+    app->hint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    app->hint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    app->hint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    app->hint(GLFW_SAMPLES, 4);
+
+    auto win = CityWindow::create(1280, 720, "Procedural city");
+    app->addWindow(win);
+    return app->loop();
+}

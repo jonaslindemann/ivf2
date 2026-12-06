@@ -84,4 +84,11 @@ struct ScatterRules {
 void addInstances(ivf::InstancedMeshNode &node, std::span<const ScatterInstance> instances, float colorVariation = 0.0f,
                   glm::vec3 tint = glm::vec3(1.0f));
 
+/**
+ * @brief One mesh with a copy of @p model per placement (colours varied like addInstances()):
+ * to draw a few copies as one mesh, or to make a group (a tree's leaves) a model for instancing.
+ */
+[[nodiscard]] ivf::MeshData bakeInstances(const ivf::MeshData &model, std::span<const ScatterInstance> instances,
+                                          float colorVariation = 0.0f);
+
 } // namespace ivfproc

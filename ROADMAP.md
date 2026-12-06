@@ -8,7 +8,7 @@ the user guide have the details, and the git history of this file has the full d
 ## Status (December 2026)
 
 Latest release: **2.0.0-beta.1** (5 December 2026). In progress: procedural generation
-(3.9, `ROADMAP_PROCEDURAL.md`; phases 1-4 done); the Python bindings (3.2) after it or later.
+(3.9, `ROADMAP_PROCEDURAL.md`; phases 1-5 done); the Python bindings (3.2) after it or later.
 2.0.0 when the beta has been used for a while.
 
 | Phase | State |
@@ -16,7 +16,7 @@ Latest release: **2.0.0-beta.1** (5 December 2026). In progress: procedural gene
 | 0 - Build system | Done |
 | 1 - Foundations | Done (open items below) |
 | 2 - Rendering | Done (open items below) |
-| 3 - Differentiators | 3.1 `ivfvis`, 3.3 web target and 3.7 `ivfphysics` done; 3.9 procedural generation in progress (phases 1-4 done) |
+| 3 - Differentiators | 3.1 `ivfvis`, 3.3 web target and 3.7 `ivfphysics` done; 3.9 procedural generation in progress (phases 1-5 done) |
 | 4 - Reach | vcpkg port in the repository; registry submission open |
 
 ### Towards 2.0.0
@@ -164,11 +164,12 @@ Decisions that still shape the code:
    sampling, implicit surfaces (SDF) meshed with marching cubes, terrain with erosion,
    scattering through instancing, L-systems, trees and shape grammars, Wave Function
    Collapse and voxels, growth methods. Plan and decisions in `ROADMAP_PROCEDURAL.md`.
-   *Phases 1-4 done* (December 2026): `ivfproc` with noise and its GLSL twin, mesh
+   *Phases 1-5 done* (December 2026): `ivfproc` with noise and its GLSL twin, mesh
    operations, sampling, fields, `ProceduralNode`; marching cubes moved to the core; signed
    distance fields (`Sdf`, marching cubes and dual contouring, `SdfPreview`); terrain (height
    fields, erosion, `TerrainMaterial`); scattering with procedural rocks, bushes and grass;
-   `proc_noise1`, `proc_sdf1`, `proc_sdf2`, `proc_terrain1`, `proc_scatter1`.
+   L-systems, space colonisation and a shape grammar for buildings; `proc_noise1`,
+   `proc_sdf1`, `proc_sdf2`, `proc_terrain1`, `proc_scatter1`, `proc_lsystem1`, `proc_city1`.
 
 ### Phase 4 - Reach and distribution
 

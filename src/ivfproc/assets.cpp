@@ -121,3 +121,46 @@ ivf::MeshData ivfproc::bush(std::uint32_t seed, const BushSettings &s)
     projectSpherical(mesh);
     return mesh;
 }
+
+ivf::MeshData ivfproc::leaf(std::uint32_t seed, const LeafSettings &s)
+{
+    Random rng(seed, 0x6c656166ULL); // stream "leaf"
+    ivf::MeshData mesh;
+    const int segments = std::max(s.segments, 2);
+    const float width = s.width * rng.uniform(0.85f, 1.15f);
+    const float curl = s.curl * rng.uniform(0.6f, 1.4f);
+    const float skew = rng.uniform(-0.08f, 0.08f); // a slightly asymmetric blade
+    const float shade = rng.uniform(0.9f, 1.1f);
+    for (int k = 0; k <= segments; ++k)
+    {
+        const float t = static_cast<float>(k) / static_cast<float>(segments);
+        // Pointed blade, widest a little below the middle, a narrow stalk at the base
+        const float profile = std::pow(std::sin(std::numbers::pi_v<float> * std::pow(t, 0.8f)), 0.75f);
+        const float halfWidth = std::max(0.5f * width * s.length * profile, 0.01f * s.length);
+        const float y = t * s.length;
+        const float back = -curl * s.length * t * t; // the tip curls back
+        const glm::vec3 mid(skew * halfWidth, y, back);
+        const glm::vec3 base = glm::mix(glm::vec3(0.16f, 0.3f, 0.07f), glm::vec3(0.4f, 0.58f, 0.17f), t) * shade;
+        const float rise = s.fold * halfWidth; // V-fold: the edges stand up towards the face
+        mesh.positions.push_back(mid + glm::vec3(-halfWidth, 0.0f, rise));
+        mesh.positions.push_back(mid);
+        mesh.positions.push_back(mid + glm::vec3(halfWidth, 0.0f, rise));
+        mesh.texCoords.emplace_back(0.0f, 1.0f - t);
+        mesh.texCoords.emplace_back(0.5f, 1.0f - t);
+        mesh.texCoords.emplace_back(1.0f, 1.0f - t);
+        mesh.colors.emplace_back(base * 0.9f, 1.0f);
+        mesh.colors.emplace_back(glm::min(base * 1.25f, glm::vec3(1.0f)), 1.0f); // lighter midrib
+        mesh.colors.emplace_back(base * 0.9f, 1.0f);
+    }
+    for (int k = 0; k < segments; ++k)
+    {
+        const auto r = static_cast<std::uint32_t>(3 * k);
+        const std::uint32_t l0 = r, m0 = r + 1, r0 = r + 2, l1 = r + 3, m1 = r + 4, r1 = r + 5;
+        mesh.indices.emplace_back(l0, m0, m1);
+        mesh.indices.emplace_back(l0, m1, l1);
+        mesh.indices.emplace_back(m0, r0, r1);
+        mesh.indices.emplace_back(m0, r1, m1);
+    }
+    computeNormals(mesh);
+    return mesh;
+}

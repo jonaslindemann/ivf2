@@ -7,12 +7,13 @@ fit the scene graph, the render queue and the examples.
 Written December 2026 from a read of the ivf2 tree. Names of existing APIs were checked against
 the headers listed; verify signatures before relying on them.
 
-**Status (December 2026):** phases 1-4 done (library, noise with its GLSL twin, mesh
+**Status (December 2026):** phases 1-5 done (library, noise with its GLSL twin, mesh
 operations, sampling, fields, `ProceduralNode`; signed distance fields with two meshers and a GPU
 preview; terrain with erosion and a terrain material; scattering with procedural assets;
-examples `proc_noise1`, `proc_sdf1`, `proc_sdf2`, `proc_terrain1`, `proc_scatter1`; guide section
-"Procedural Generation"). Decisions 1, 2, 3 and 5 are taken (see the end); phase 5 (grammars) is
-next.
+L-systems, space colonisation and a shape grammar; examples `proc_noise1`, `proc_sdf1`,
+`proc_sdf2`, `proc_terrain1`, `proc_scatter1`, `proc_lsystem1`, `proc_city1`; guide section
+"Procedural Generation"). Decisions 1, 2, 3 and 5 are taken (see the end); phase 6 (grid and
+tile methods) is next.
 
 ## Goals and constraints
 
@@ -194,7 +195,7 @@ hydraulic erosion, meshes, chunks, colouring), `TerrainMaterial`, `proc_terrain1
 - [x] Output to `InstanceNode`s or an `InstancedMeshNode` (one draw call per kind).
 - [x] Simple procedural assets to scatter: rocks (noise-displaced icospheres), grass tufts
       (curved blade strips), bushes (blended blobs from a distance field); the phase 5 trees
-      later.
+      are scattered in `proc_city1`.
 
 **Example:** `proc_scatter1`: rocks and grass on the phase 3 terrain, thousands of instances.
 
@@ -207,17 +208,27 @@ units it dug pits into steep terrains).
 
 ## Phase 5 — Grammars
 
-- [ ] L-systems: parametric and stochastic rules, string rewriting, a 3D turtle (yaw, pitch,
-      roll, push/pop), branches turned into tubes with `path_frames` and the extrusion builder,
-      tapering radii, leaves as instanced quads.
-- [ ] Trees by space colonisation (attraction points in a crown volume), with the same tube
+- [x] L-systems: parametric and stochastic rules written as text (constants, conditions,
+      weights, expressions with `rand()`), string rewriting, a 3D turtle (yaw, pitch, roll,
+      push/pop, tropism), branches turned into tubes along rotation-minimising frames
+      (`path_frames`; the extrusion builder's per-station scaling did not fit per-point radii),
+      tapering radii (explicit or the pipe model), leaves as instanced models.
+      *Open:* context-sensitive rules, polygons (`{ }`) for leaf shapes.
+- [x] Trees by space colonisation (attraction points in a crown volume), with the same tube
       output.
-- [ ] A small shape grammar for buildings (CGA-style): split, repeat, component split,
-      extrude, roof; rules in C++ (later JSON); mass models with windows and doors as
-      instanced modules.
+- [x] A small shape grammar for buildings (CGA-style): split, repeat, component split,
+      extrude, part, inset, roof (flat, gable, hip, shed); rules in C++; mass models with
+      windows, shop fronts and doors as instanced modules. *Open:* rules in JSON, non-rectangular
+      footprints, occlusion queries between shapes.
 
 **Examples:** `proc_lsystem1` (classic plants, rules editable in a text field),
 `proc_city1` (a block of buildings from a grammar, with the phase 4 scattering for trees).
+
+*Done* (December 2026): `lsystem.h` (`LSystem`), `plant.h` (`interpret()`, `colonize()`,
+`pipeModel()`, `addLeaves()`, `branchMesh()`), `leaf()` in `assets.h`, `shape_grammar.h`
+(`ShapeGrammar`, `Shape`, `Scope`), `bakeInstances()` in `scatter.h`; both examples (the city:
+about 40 000 shapes in 20 ms, windows, shops, doors and trees in one draw call each); guide
+pages "Plants" and "Shape Grammars".
 
 ---
 

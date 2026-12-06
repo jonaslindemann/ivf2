@@ -78,6 +78,9 @@ nav = [
     { "Joints and Compound Bodies" = "physics/joints.md" },
     { "Interaction and Debugging" = "physics/interaction.md" },
   ] },
+  { "Procedural Generation" = [
+    { "Overview" = "procedural/index.md" },
+  ] },
   { "Creative Programming" = [
     { "Overview" = "creative/index.md" },
     { "Flow Fields" = "creative/flow_field.md" },

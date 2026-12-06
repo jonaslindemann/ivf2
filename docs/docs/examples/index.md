@@ -125,6 +125,14 @@ The `ivfphysics` examples; see [Physics](../physics/index.md) and the [Physics E
 | `frame_export1` | Exporting a PNG sequence at an exact frame rate for video | |
 | `solar_system` | Planets orbiting several suns: all planets in one instanced draw call, fading orbit trails in one mesh, glowing suns with point lights, bloom | |
 
+## Procedural generation
+
+The `ivfproc` examples; see [Procedural Generation](../procedural/index.md).
+
+| Example | Shows | Guide |
+|---------|-------|-------|
+| `proc_noise1` | Seeded noise (Perlin, simplex, value, Worley) with fBm, ridged, billow, turbulence and domain warping on a displaced sphere and a terrain, rebuilt on a worker thread; the same noise on the CPU and in a shader | [Procedural Generation](../procedural/index.md) |
+
 ## Interaction and UI
 
 | Example | Shows | Guide |

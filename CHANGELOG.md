@@ -20,6 +20,18 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   (`cmake/ivf2_example_catalog.cmake`); built examples missing from the index give a warning.
   See the guide page "Example Launcher".
 
+- `ivfproc` (CMake option `IVF2_BUILD_PROC`, target `ivf2::ivfproc` / `ivf2::proc`, vcpkg
+  feature `proc`, package component `Proc`): procedural generation, phase 1 of
+  `ROADMAP_PROCEDURAL.md`. Seeded `Random` (PCG32) and `Noise` (Perlin with analytic gradient,
+  simplex, value, Worley; fBm, ridged, billow, turbulence, domain warping) that give the same
+  values on every platform; `noise_glsl` and `NoiseTexture`, the same noise in shaders; mesh
+  operations (merge, transform, weld, crease-aware normals, tangents, Loop subdivision, UV
+  projections, displacement); Poisson-disk sampling in 2D, 3D and on surfaces; fields meshed
+  with marching cubes; `ProceduralNode`, a mesh node rebuilt on a worker thread. Example
+  `proc_noise1`, guide section "Procedural Generation".
+- `ivf::marchingCubes()` (`ivf/marching_cubes.h`): marching cubes moved from ivfvis into the
+  core, on a plain grid view; `ivfvis::extractIsosurface()` uses it.
+
 ### Fixed
 
 - Texture state of the stock shader: `useTexture`, `blendMode` and `blendFactor` were uniforms

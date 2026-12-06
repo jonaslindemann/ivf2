@@ -1,0 +1,18 @@
+#pragma once
+
+/**
+ * @file ivfproc.h
+ * @brief All of ivfproc: procedural generation for ivf2.
+ *
+ * Link `ivf2::ivfproc` (or `ivf2::proc`; CMake option `IVF2_BUILD_PROC`). Generators are
+ * GL-free functions that give the same result for the same seed on every platform;
+ * ProceduralNode puts their meshes in the scene, built on a worker thread.
+ */
+
+#include <ivfproc/field.h>
+#include <ivfproc/mesh_ops.h>
+#include <ivfproc/noise.h>
+#include <ivfproc/noise_glsl.h>
+#include <ivfproc/procedural_node.h>
+#include <ivfproc/random.h>
+#include <ivfproc/sampling.h>

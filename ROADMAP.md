@@ -7,16 +7,16 @@ the user guide have the details, and the git history of this file has the full d
 
 ## Status (December 2026)
 
-Latest release: **2.0.0-beta.1** (5 December 2026). Next: procedural generation (3.9, plan
-in `ROADMAP_PROCEDURAL.md`) or the Python bindings (3.2), not decided yet; 2.0.0 when the
-beta has been used for a while.
+Latest release: **2.0.0-beta.1** (5 December 2026). In progress: procedural generation
+(3.9, `ROADMAP_PROCEDURAL.md`; phase 1 done); the Python bindings (3.2) after it or later.
+2.0.0 when the beta has been used for a while.
 
 | Phase | State |
 |-------|-------|
 | 0 - Build system | Done |
 | 1 - Foundations | Done (open items below) |
 | 2 - Rendering | Done (open items below) |
-| 3 - Differentiators | 3.1 `ivfvis`, 3.3 web target and 3.7 `ivfphysics` done; next: 3.9 procedural generation or 3.2 Python bindings |
+| 3 - Differentiators | 3.1 `ivfvis`, 3.3 web target and 3.7 `ivfphysics` done; 3.9 procedural generation in progress (phase 1 done) |
 | 4 - Reach | vcpkg port in the repository; registry submission open |
 
 ### Towards 2.0.0
@@ -163,7 +163,9 @@ Decisions that still shape the code:
 9. **Procedural generation** (`ivfproc`): seeded noise with GLSL twins, mesh operations and
    sampling, implicit surfaces (SDF) meshed with marching cubes, terrain with erosion,
    scattering through instancing, L-systems, trees and shape grammars, Wave Function
-   Collapse and voxels, growth methods. Plan and open decisions in `ROADMAP_PROCEDURAL.md`.
+   Collapse and voxels, growth methods. Plan and decisions in `ROADMAP_PROCEDURAL.md`.
+   *Phase 1 done* (December 2026): `ivfproc` with noise and its GLSL twin, mesh operations,
+   sampling, fields, `ProceduralNode`; marching cubes moved to the core; `proc_noise1`.
 
 ### Phase 4 - Reach and distribution
 

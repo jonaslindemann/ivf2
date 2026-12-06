@@ -4,7 +4,7 @@
 #
 #   find_package(ivf2 CONFIG REQUIRED)
 #   add_executable(app main.cpp)
-#   target_link_libraries(app PRIVATE ivf2::ivf2)   # and/or ivf2::ivfmusic, ivf2::ivfvis, ivf2::ivfphysics
+#   target_link_libraries(app PRIVATE ivf2::ivf2)   # and/or ivf2::ivfmusic, ivf2::ivfvis, ivf2::ivfphysics, ivf2::ivfproc
 #   ivf2_copy_runtime_files(app)                     # shaders/ + fonts/ next to app
 
 include(GNUInstallDirs)
@@ -23,7 +23,7 @@ install(TARGETS ${_ivf2_targets}
     INCLUDES DESTINATION ${IVF2_INSTALL_INCLUDEDIR})
 
 # Public headers below include/ivf2/.
-foreach(_dir ivf ivfui ivfmath ivfmusic ivfvis ivfphysics ivfgenerator)
+foreach(_dir ivf ivfui ivfmath ivfmusic ivfvis ivfphysics ivfproc ivfgenerator)
     if(_dir STREQUAL "ivfmusic" AND NOT IVF2_BUILD_MUSIC)
         continue()
     endif()
@@ -31,6 +31,9 @@ foreach(_dir ivf ivfui ivfmath ivfmusic ivfvis ivfphysics ivfgenerator)
         continue()
     endif()
     if(_dir STREQUAL "ivfphysics" AND NOT IVF2_BUILD_PHYSICS)
+        continue()
+    endif()
+    if(_dir STREQUAL "ivfproc" AND NOT IVF2_BUILD_PROC)
         continue()
     endif()
     if(_dir STREQUAL "ivfgenerator" AND NOT IVF2_WITH_GENERATOR)

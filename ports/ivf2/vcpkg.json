@@ -89,6 +89,9 @@
         "reactphysics3d"
       ]
     },
+    "proc": {
+      "description": "ivfproc: procedural generation - noise, mesh operations, sampling, fields (ivf2::ivfproc)"
+    },
     "renoise": {
       "description": "Read Renoise songs (.xrns) in ivfmusic",
       "dependencies": [

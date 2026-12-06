@@ -1,12 +1,12 @@
 # ivf2 CMake package configuration
 #
-# Targets:  ivf2::ivf2 (everything except ivfmusic, ivfvis and ivfphysics), ivf2::ivf,
+# Targets:  ivf2::ivf2 (everything except ivfmusic, ivfvis, ivfphysics and ivfproc), ivf2::ivf,
 #           ivf2::ivfui, ivf2::ivfmath, and when built ivf2::ivfmusic, ivf2::ivfvis,
-#           ivf2::ivfphysics and ivf2::ivfgenerator (uses the generator library, LGPL).
-#           Short aliases: ivf2::core, ivf2::ui, ivf2::math, ivf2::music, ivf2::vis,
-#           ivf2::physics and ivf2::generator.
+#           ivf2::ivfphysics, ivf2::ivfproc and ivf2::ivfgenerator (uses the generator
+#           library, LGPL). Short aliases: ivf2::core, ivf2::ui, ivf2::math, ivf2::music,
+#           ivf2::vis, ivf2::physics, ivf2::proc and ivf2::generator.
 # Components (optional features), e.g. find_package(ivf2 REQUIRED COMPONENTS Physics):
-#           Assimp, FreeType, Audio, Midi, ImPlot, Music, Vis, Physics, Generator
+#           Assimp, FreeType, Audio, Midi, ImPlot, Music, Vis, Physics, Proc, Generator
 # Functions: ivf2_copy_runtime_files(<target> [ASSETS <dirs...>])
 #            ivf2_web_executable(<target> [ASSETS_ROOT <dir>] [ASSETS ...]) (web builds)
 #            ivfmusic_add_executable(<name> SOURCES ... [ASSETS <dir>])
@@ -54,6 +54,7 @@ set(IVF2_HAS_RENOISE @IVF2_WITH_RENOISE@)
 set(IVF2_HAS_VIS @IVF2_BUILD_VIS@)
 set(IVF2_HAS_VTK_XML @IVF2_WITH_VTK_XML@)
 set(IVF2_HAS_PHYSICS @IVF2_BUILD_PHYSICS@)
+set(IVF2_HAS_PROC @IVF2_BUILD_PROC@)
 set(IVF2_HAS_GENERATOR @IVF2_WITH_GENERATOR@)
 if(IVF2_HAS_GENERATOR)
     find_dependency(generator 1.0 CONFIG) # https://github.com/jonaslindemann/generator
@@ -95,6 +96,7 @@ set(ivf2_ImPlot_FOUND ${IVF2_HAS_IMPLOT})
 set(ivf2_Music_FOUND ${IVF2_HAS_MUSIC})
 set(ivf2_Vis_FOUND ${IVF2_HAS_VIS})
 set(ivf2_Physics_FOUND ${IVF2_HAS_PHYSICS})
+set(ivf2_Proc_FOUND ${IVF2_HAS_PROC})
 set(ivf2_Generator_FOUND ${IVF2_HAS_GENERATOR})
 
 check_required_components(ivf2)

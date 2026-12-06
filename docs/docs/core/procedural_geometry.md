@@ -84,6 +84,22 @@ Leave `colors` empty unless you need vertex colours.
 
 To sweep a profile along a path, with control over caps, twist and scaling along the way, use `Extrusion` and `ExtrusionBuilder`, which also produce `MeshData`. See [Complex Primitives](../primitives/complex_primitives.md).
 
+## Surfaces of scalar fields (marching cubes)
+
+`ivf::marchingCubes()` (`ivf/marching_cubes.h`) builds the surface where a grid of values
+crosses an iso value. The grid is borrowed through a `ScalarGridView`; values above the iso value
+are inside, and the normals point outwards:
+
+```cpp
+std::vector<float> values(n * n * n);                    // x fastest, then y, then z
+...                                                      // fill
+ivf::ScalarGridView grid{{n, n, n}, glm::vec3(-1.0f), glm::vec3(2.0f / (n - 1)), values};
+node->createFromMeshData(ivf::marchingCubes(grid, 0.5f).toMeshData());
+```
+
+`ivfvis` uses it for isosurfaces of data sets, and [`ivfproc`](../procedural/index.md) for meshes
+of distance fields (`meshField()`), with noise, mesh operations and sampling.
+
 ## The generator library (optional)
 
 Earlier versions of ivf2 built their primitives with the *generator* library by Markus Ilmola. It has about 80 building blocks: knots, springs, the teapot, and modifiers that repeat, mirror, subdivide and merge meshes. It is no longer part of ivf2, but the optional `ivfgenerator` library still uses it, from [jonaslindemann/generator](https://github.com/jonaslindemann/generator) (a fork with the changes ivf2 needs). Its licence is the LGPL-2.1-or-later: see [THIRD_PARTY_NOTICES.md](https://github.com/jonaslindemann/ivf2/blob/main/THIRD_PARTY_NOTICES.md) for what the LGPL asks of programs you distribute.

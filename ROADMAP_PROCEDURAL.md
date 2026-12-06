@@ -7,7 +7,9 @@ fit the scene graph, the render queue and the examples.
 Written December 2026 from a read of the ivf2 tree. Names of existing APIs were checked against
 the headers listed; verify signatures before relying on them.
 
-**Status:** plan only. The decisions at the end are open; phase 1 starts when they are taken.
+**Status (December 2026):** phase 1 done (library, noise with its GLSL twin, mesh operations,
+sampling, fields, `ProceduralNode`, example `proc_noise1`, guide section "Procedural
+Generation"). Decisions 1, 2, 3 and 5 are taken (see the end); phase 2 is next.
 
 ## Goals and constraints
 
@@ -78,48 +80,51 @@ Everything later builds on these.
 
 ### 1.1 Library and node wrapper
 
-- [ ] `ivfproc` target, CMake option, port feature, package component, header check, CI.
-- [ ] `ProceduralNode` (a `MeshNode`): holds a generator and its parameters (as
+- [x] `ivfproc` target, CMake option, port feature, package component, header check, CI.
+- [x] `ProceduralNode` (a `MeshNode`): holds a generator and its parameters (as
       `PropertyInspectable` properties, so the scene inspector edits them), a seed, and rebuilds
       when a parameter changes. `rebuild()` runs the generator on a worker thread and swaps the
       new `MeshData` in on the next frame; synchronous under `EMSCRIPTEN` and in visual tests
       (`IVF2_EXIT_AFTER_FRAMES`), so screenshots never catch a half-built scene.
-- [ ] Generation statistics (time, vertices, triangles) for the examples' panels.
+- [x] Generation statistics (time, vertices, triangles) for the examples' panels.
 
 ### 1.2 Noise
 
-- [ ] Seeded generators with their own permutation tables (no global state): gradient (Perlin)
+- [x] Seeded generators with their own permutation tables (no global state): gradient (Perlin)
       and simplex noise in 2D, 3D and 4D, value noise, Worley/cellular (F1, F2, F2-F1, cell id).
-- [ ] Fractal combinators: fBm, ridged multifractal, billow, turbulence; domain warping.
-- [ ] Analytic derivatives where cheap (gradient noise), for normals and erosion.
-- [ ] `noise_glsl.h`: the same functions as a GLSL include string, giving identical values for
+- [x] Fractal combinators: fBm, ridged multifractal, billow, turbulence; domain warping.
+- [x] Analytic derivatives where cheap (gradient noise), for normals and erosion.
+- [x] `noise_glsl.h`: the same functions as a GLSL include string, giving identical values for
       the same seed (permutation table uploaded as a small texture or uniform array), for
       `ShaderMaterial`, `GpuProceduralTexture` and vertex displacement.
-- [ ] Tests: ranges, determinism per seed, CPU/GLSL agreement at sample points (GLSL side
-      evaluated in a test example or the web shader check).
-- [ ] `proc_utils.h` stays as it is; its guide page points to `ivfproc` noise.
+- [x] Tests: ranges, determinism per seed, values pinned at fixed points (the same on MSVC, GCC
+      and Clang); CPU/GLSL agreement shown side by side in `proc_noise1`
+      (`IVF2_NOISE_SETTINGS=type,sum,warp` for screenshots); the GLSL compiles in the web
+      shader check.
+- [x] `proc_utils.h` stays as it is; its guide page points to `ivfproc` noise.
 
 ### 1.3 Mesh operations
 
-- [ ] On `MeshData`: merge, transform, weld (by distance), flip, recompute normals (by angle
+- [x] On `MeshData`: merge, transform, weld (by distance), flip, recompute normals (by angle
       threshold for hard edges), compute tangents.
-- [ ] Subdivision: Loop (triangles) and Catmull-Clark (quads from builders that make quads).
-- [ ] UV projection: planar, box (triplanar), cylindrical, spherical.
-- [ ] Displacement along normals by a field or noise.
-- [ ] Tests: area/volume changes within tolerance, closed meshes stay closed, winding kept.
+- [x] Subdivision: Loop. *Catmull-Clark deferred:* `MeshData` holds only triangles; it needs quad
+      faces from the builders first.
+- [x] UV projection: planar, box (triplanar), cylindrical, spherical.
+- [x] Displacement along normals by a field or noise.
+- [x] Tests: area/volume changes within tolerance, closed meshes stay closed, winding kept.
 
 ### 1.4 Sampling
 
-- [ ] Poisson-disk sampling (Bridson) in 2D rectangles, in 3D boxes and on mesh surfaces
+- [x] Poisson-disk sampling (Bridson) in 2D rectangles, in 3D boxes and on mesh surfaces
       (area-weighted, then rejection); variable radius from a density field.
-- [ ] Tests: minimum distance holds, counts within expected bounds, determinism.
+- [x] Tests: minimum distance holds, counts within expected bounds, determinism.
 
 ### 1.5 Fields and meshing
 
-- [ ] `Field`: a scalar function of position with bounds (`std::function<float(glm::vec3)>`
+- [x] `Field`: a scalar function of position with bounds (`std::function<float(glm::vec3)>`
       plus an optional gradient), sampled into a `UniformGrid`-like dense grid.
-- [ ] Marching cubes moved from ivfvis to a GL-free place both can use (decision 3); ivfvis
-      keeps its API on top of it.
+- [x] Marching cubes moved from ivfvis to the core: `ivf::marchingCubes()` on a
+      `ScalarGridView` (`ivf/marching_cubes.h`); `ivfvis::extractIsosurface()` wraps it.
 
 **Example:** `proc_noise1`: the noise types on a displaced sphere and a height-mapped plane,
 with sliders for frequency, octaves, gain and warp.
@@ -238,16 +243,12 @@ cascaded shadows; erosion steps adjustable live.
   avoids two implementations.
 - **Scope:** each phase is useful alone; phases 2-4 give the most visible results soonest.
 
-## Decisions to take
+## Decisions
 
-1. **Location:** a separate `ivfproc` library (proposed) or part of core `ivf`.
-2. **Noise:** own implementation (proposed: clean-room, MIT, about 500 lines plus the GLSL
-   twin) or FastNoiseLite (MIT, from vcpkg): quicker, one more dependency, and the GLSL side
-   would still be ours.
-3. **Marching cubes:** move it from ivfvis into `ivf` (proposed) or into `ivfproc` (then
-   ivfvis would depend on ivfproc).
+1. **Location:** *Taken:* a separate `ivfproc` library.
+2. **Noise:** *Taken:* own implementation (clean-room, MIT) with a GLSL twin.
+3. **Marching cubes:** *Taken:* in the core `ivf` (`ivf/marching_cubes.h`).
 4. **Order after phase 1:** phases 2-4 (shapes, terrain, scattering; proposed) or phase 5
    (trees, cities) first.
-5. **Web:** synchronous generation in the browser (proposed) or a pthreads build of the wasm
-   examples.
+5. **Web:** *Taken:* synchronous generation in the browser.
 6. **Python bindings (ROADMAP 3.2):** postponed behind this work, or kept as the next item.

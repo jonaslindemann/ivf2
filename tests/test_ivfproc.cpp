@@ -1,0 +1,419 @@
+// ivfproc: random numbers, noise, mesh operations, sampling, fields and ProceduralNode (no OpenGL).
+//
+// The pinned values (hash, random sequence, noise at fixed points) were recorded with MSVC; the
+// same values on GCC and Clang show that generators give the same result on every platform.
+
+#include "test_main.h"
+
+#include <ivf/geometry_builders.h>
+#include <ivf/logger.h>
+#include <ivfproc/ivfproc.h>
+
+#include <glm/gtc/matrix_transform.hpp>
+
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <numbers>
+#include <vector>
+
+using namespace ivfproc;
+
+// Pinned values (see the top of the file)
+// (print them with IVFPROC_PRINT_PINNED=1)
+#define PINNED_R0 304133009u
+#define PINNED_R1 2564000426u
+#define PINNED_HASH 1753845952u
+#define PINNED_HASHCOMBINE 3208561435u
+#define PINNED_NOISE                                                                                                   \
+    0.0419994f, -0.0227908f, -0.1241632f, 0.2219984f, 0.0890810f, -0.1110656f, -0.3153802f, 0.4873676f, 0.0292162f,    \
+        0.8624120f, 0.5821034f
+
+namespace {
+
+constexpr float Pi = std::numbers::pi_v<float>;
+
+ivf::MeshData sphere(int subdivisions = 3)
+{
+    return ivf::geometry::icoSphere(1.0, subdivisions);
+}
+
+ivf::MeshData unitBox()
+{
+    return ivf::geometry::box(glm::dvec3(0.5), glm::ivec3(1)); // half extents: a unit cube
+}
+
+bool printValues()
+{
+    const char *value = std::getenv("IVFPROC_PRINT_PINNED");
+    return value != nullptr && value[0] == '1';
+}
+
+} // namespace
+
+// ---------------------------------------------------------------------------------------------
+// Random numbers
+
+IVF_TEST(random_is_deterministic)
+{
+    Random a(42), b(42), c(43);
+    bool same = true, differs = false;
+    for (int i = 0; i < 100; ++i)
+    {
+        const std::uint32_t x = a.next(), y = b.next(), z = c.next();
+        same = same && x == y;
+        differs = differs || x != z;
+    }
+    IVF_CHECK(same);
+    IVF_CHECK(differs);
+}
+
+IVF_TEST(random_ranges)
+{
+    Random rng(7);
+    bool ok = true;
+    int counts[5] = {0, 0, 0, 0, 0};
+    for (int i = 0; i < 10000; ++i)
+    {
+        const float u = rng.uniform();
+        ok = ok && u >= 0.0f && u < 1.0f;
+        const int r = rng.range(0, 5);
+        ok = ok && r >= 0 && r < 5;
+        ++counts[r];
+        ok = ok && std::abs(glm::length(rng.onSphere()) - 1.0f) < 1e-4f;
+        ok = ok && glm::length(rng.inSphere()) <= 1.0001f;
+        ok = ok && glm::length(rng.inDisk()) <= 1.0001f;
+    }
+    IVF_CHECK(ok);
+    for (int c : counts)
+        IVF_CHECK(c > 1800 && c < 2200);
+}
+
+IVF_TEST(pinned_random_and_hash)
+{
+    Random rng(12345);
+    const std::uint32_t r0 = rng.next(), r1 = rng.next();
+    const std::uint32_t h = hash32(1u), hc = hashCombine(7u, 11u);
+    if (printValues())
+        std::printf("random: %u %u hash32(1): %u hashCombine(7,11): %u\n", r0, r1, h, hc);
+    IVF_CHECK(r0 == PINNED_R0);
+    IVF_CHECK(r1 == PINNED_R1);
+    IVF_CHECK(h == PINNED_HASH);
+    IVF_CHECK(hc == PINNED_HASHCOMBINE);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Noise
+
+IVF_TEST(noise_ranges)
+{
+    Noise noise(3);
+    Random rng(1);
+    float lo = 1e9f, hi = -1e9f;
+    bool ok = true;
+    for (int i = 0; i < 20000; ++i)
+    {
+        const glm::vec4 p(rng.uniform(-50.0f, 50.0f), rng.uniform(-50.0f, 50.0f), rng.uniform(-50.0f, 50.0f),
+                          rng.uniform(-50.0f, 50.0f));
+        for (float v :
+             {noise.perlin(glm::vec2(p)), noise.perlin(glm::vec3(p)), noise.perlin(p), noise.simplex(glm::vec2(p)),
+              noise.simplex(glm::vec3(p)), noise.simplex(p), noise.value(glm::vec2(p)), noise.value(glm::vec3(p)),
+              noise.fbm(glm::vec3(p)), noise.billow(glm::vec3(p))})
+        {
+            lo = std::min(lo, v);
+            hi = std::max(hi, v);
+        }
+        const float r = noise.ridged(glm::vec3(p)), t = noise.turbulence(glm::vec3(p));
+        ok = ok && r >= 0.0f && r <= 1.0f && t >= 0.0f && t <= 1.0f;
+        const WorleyResult w = noise.worley(glm::vec3(p));
+        ok = ok && w.f1 >= 0.0f && w.f1 <= w.f2 && w.f1 <= std::sqrt(3.0f);
+    }
+    IVF_CHECK(ok);
+    IVF_CHECK(lo >= -1.1f && hi <= 1.1f);
+    IVF_CHECK(lo < -0.5f && hi > 0.5f); // and they use most of the range
+}
+
+IVF_TEST(noise_properties)
+{
+    Noise noise(9), same(9), other(10);
+    const glm::vec3 p(1.3f, -2.7f, 0.4f);
+    IVF_CHECK(noise.simplex(p) == same.simplex(p));
+    IVF_CHECK(noise.simplex(p) != other.simplex(p));
+    // Gradient noise is zero at the lattice points
+    IVF_CHECK_NEAR(noise.perlin(glm::vec3(3.0f, -2.0f, 5.0f)), 0.0, 1e-6);
+    IVF_CHECK_NEAR(noise.perlin(glm::vec2(3.0f, -2.0f)), 0.0, 1e-6);
+    // Continuous
+    IVF_CHECK_NEAR(noise.simplex(p), noise.simplex(p + glm::vec3(1e-4f)), 1e-2);
+    IVF_CHECK_NEAR(noise.worley(p).f1, noise.worley(p + glm::vec3(1e-4f)).f1, 1e-3);
+}
+
+IVF_TEST(perlin_gradient_matches_finite_differences)
+{
+    Noise noise(5);
+    Random rng(2);
+    const float h = 1e-3f;
+    float worst = 0.0f;
+    for (int i = 0; i < 200; ++i)
+    {
+        const glm::vec3 p(rng.uniform(-10.0f, 10.0f), rng.uniform(-10.0f, 10.0f), rng.uniform(-10.0f, 10.0f));
+        glm::vec3 g;
+        static_cast<void>(noise.perlin(p, g));
+        for (int a = 0; a < 3; ++a)
+        {
+            glm::vec3 d(0.0f);
+            d[a] = h;
+            const float fd = (noise.perlin(p + d) - noise.perlin(p - d)) / (2.0f * h);
+            worst = std::max(worst, std::abs(fd - g[a]));
+        }
+    }
+    IVF_CHECK(worst < 5e-3f);
+}
+
+IVF_TEST(pinned_noise_values)
+{
+    // The same on every platform (and in noise_glsl.h)
+    Noise noise(2026);
+    const glm::vec3 p(0.37f, -1.62f, 2.91f);
+    const FractalSettings fractal{NoiseType::Simplex, 5, 0.7f, 2.0f, 0.5f};
+    const float values[] = {noise.perlin(glm::vec2(p)),
+                            noise.perlin(p),
+                            noise.perlin(glm::vec4(p, 0.6f)),
+                            noise.simplex(glm::vec2(p)),
+                            noise.simplex(p),
+                            noise.simplex(glm::vec4(p, 0.6f)),
+                            noise.value(p),
+                            noise.worley(p).f1,
+                            noise.fbm(p, fractal),
+                            noise.ridged(p, fractal),
+                            noise.warp(p, 0.5f).x};
+    if (printValues())
+    {
+        std::printf("noise:");
+        for (float v : values)
+            std::printf(" %.7ff,", static_cast<double>(v));
+        std::printf("\n");
+    }
+    const float expected[] = {PINNED_NOISE};
+    for (std::size_t i = 0; i < std::size(values); ++i)
+        IVF_CHECK_NEAR(values[i], expected[i], 1e-5);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Mesh operations
+
+IVF_TEST(normals_of_a_sphere_point_outwards)
+{
+    auto mesh = sphere();
+    computeNormals(mesh);
+    float worst = 1.0f;
+    for (std::size_t i = 0; i < mesh.positions.size(); ++i)
+        worst = std::min(worst, glm::dot(mesh.normals[i], glm::normalize(mesh.positions[i])));
+    IVF_CHECK(worst > 0.98f);
+}
+
+IVF_TEST(crease_angle_splits_hard_edges)
+{
+    auto box = unitBox();
+    IVF_CHECK(weld(box) > 0);
+    IVF_CHECK(box.positions.size() == 8);
+    IVF_CHECK_NEAR(volume(box), 1.0, 1e-4);
+    computeNormals(box, 30.0f); // the faces meet at 90 degrees: every corner splits in three
+    IVF_CHECK(box.positions.size() == 24);
+    computeNormals(box, 180.0f);
+    for (const auto &n : box.normals)
+        IVF_CHECK(std::abs(std::abs(n.x) - std::abs(n.y)) < 1e-4f); // smooth: diagonal normals
+}
+
+IVF_TEST(transform_flip_merge)
+{
+    auto box = unitBox();
+    transform(box, glm::scale(glm::mat4(1.0f), glm::vec3(2.0f, 3.0f, 4.0f)));
+    IVF_CHECK_NEAR(volume(box), 24.0, 1e-3);
+    transform(box, glm::scale(glm::mat4(1.0f), glm::vec3(-1.0f, 1.0f, 1.0f))); // mirror keeps it outward
+    IVF_CHECK_NEAR(volume(box), 24.0, 1e-3);
+    flip(box);
+    IVF_CHECK_NEAR(volume(box), -24.0, 1e-3);
+    const ivf::MeshData parts[] = {unitBox(), unitBox()};
+    const auto merged = merge(parts);
+    IVF_CHECK(merged.positions.size() == 2 * unitBox().positions.size());
+    IVF_CHECK_NEAR(surfaceArea(merged), 12.0, 1e-3);
+}
+
+IVF_TEST(loop_subdivision)
+{
+    auto mesh = sphere(1);
+    const std::size_t triangles = mesh.indices.size();
+    const auto once = subdivideLoop(mesh, 1);
+    const auto twice = subdivideLoop(mesh, 2);
+    IVF_CHECK(once.indices.size() == triangles * 4);
+    IVF_CHECK(twice.indices.size() == triangles * 16);
+    // Smoother and still closed around the inside of the sphere
+    const float v = volume(twice);
+    IVF_CHECK(v > 3.0f && v < 4.0f / 3.0f * Pi);
+    // A flat open grid stays flat and keeps its boundary
+    auto plane = ivf::geometry::plane(1.0, 1.0, 2, 2);
+    const auto smooth = subdivideLoop(plane, 1);
+    float maxY = 0.0f, maxX = 0.0f;
+    for (const auto &p : smooth.positions)
+    {
+        maxY = std::max(maxY, std::abs(p.y));
+        maxX = std::max(maxX, std::abs(p.x));
+    }
+    IVF_CHECK(maxY < 1e-6f);
+    IVF_CHECK_NEAR(maxX, 1.0, 1e-5);
+}
+
+IVF_TEST(uv_projections_and_tangents)
+{
+    auto mesh = sphere();
+    computeNormals(mesh);
+    projectSpherical(mesh);
+    bool ok = true;
+    for (const auto &uv : mesh.texCoords)
+        ok = ok && uv.x >= 0.0f && uv.x <= 1.0f && uv.y >= 0.0f && uv.y <= 1.0f;
+    IVF_CHECK(ok);
+    const auto tangents = computeTangents(mesh);
+    IVF_CHECK(tangents.size() == mesh.positions.size());
+    float worst = 0.0f;
+    for (std::size_t i = 0; i < tangents.size(); ++i)
+        worst = std::max(worst, std::abs(glm::dot(glm::vec3(tangents[i]), mesh.normals[i])));
+    IVF_CHECK(worst < 1e-3f);
+    auto plane = ivf::geometry::plane(2.0, 2.0, 1, 1);
+    projectPlanar(plane, glm::vec3(0, 1, 0), 0.5f);
+    for (const auto &uv : plane.texCoords)
+        IVF_CHECK(std::abs(uv.x) <= 1.0001f && std::abs(uv.y) <= 1.0001f);
+}
+
+IVF_TEST(displacement)
+{
+    auto mesh = sphere(3);
+    computeNormals(mesh);
+    displace(mesh, [](glm::vec3) { return 0.5f; }, 1.0f);
+    for (const auto &p : mesh.positions)
+        IVF_CHECK_NEAR(glm::length(p), 1.5, 1e-3);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sampling
+
+IVF_TEST(poisson_disk_2d)
+{
+    const float r = 0.5f;
+    const auto points = poissonDisk({0.0f, 0.0f}, {10.0f, 10.0f}, r, 11);
+    float closest = 1e9f;
+    for (std::size_t i = 0; i < points.size(); ++i)
+        for (std::size_t j = i + 1; j < points.size(); ++j)
+            closest = std::min(closest, glm::distance(points[i], points[j]));
+    IVF_CHECK(closest >= r);
+    // Close to the maximal packing density of such samples (about 0.7 per r^2 area unit)
+    IVF_CHECK(points.size() > 200 && points.size() < 400);
+    IVF_CHECK(poissonDisk({0.0f, 0.0f}, {10.0f, 10.0f}, r, 11) == points);
+
+    // Variable radius: dense on the left, sparse on the right
+    auto radiusAt = [](glm::vec2 p) { return 0.2f + 0.06f * p.x; };
+    const auto varied = poissonDisk({0.0f, 0.0f}, {10.0f, 10.0f}, radiusAt, 0.2f, 0.8f, 3);
+    int left = 0, right = 0;
+    bool ok = true;
+    for (std::size_t i = 0; i < varied.size(); ++i)
+    {
+        (varied[i].x < 5.0f ? left : right)++;
+        for (std::size_t j = i + 1; j < varied.size(); ++j)
+            ok =
+                ok && glm::distance(varied[i], varied[j]) >= std::max(radiusAt(varied[i]), radiusAt(varied[j])) - 1e-4f;
+    }
+    IVF_CHECK(ok);
+    IVF_CHECK(left > 2 * right);
+}
+
+IVF_TEST(poisson_disk_3d)
+{
+    const auto points = poissonDisk(glm::vec3(0.0f), glm::vec3(4.0f), 0.5f, 4);
+    float closest = 1e9f;
+    for (std::size_t i = 0; i < points.size(); ++i)
+        for (std::size_t j = i + 1; j < points.size(); ++j)
+            closest = std::min(closest, glm::distance(points[i], points[j]));
+    IVF_CHECK(closest >= 0.5f);
+    IVF_CHECK(points.size() > 150);
+}
+
+IVF_TEST(surface_sampling)
+{
+    auto mesh = sphere(4);
+    const auto random = sampleSurface(mesh, 1000, 5);
+    IVF_CHECK(random.size() == 1000);
+    bool ok = true;
+    for (const auto &s : random)
+        ok = ok && glm::length(s.position) <= 1.0001f && glm::length(s.position) > 0.98f &&
+             glm::dot(s.normal, glm::normalize(s.position)) > 0.9f;
+    IVF_CHECK(ok);
+
+    const auto even = poissonSampleSurface(mesh, 0.2f, 5);
+    float closest = 1e9f;
+    for (std::size_t i = 0; i < even.size(); ++i)
+        for (std::size_t j = i + 1; j < even.size(); ++j)
+            closest = std::min(closest, glm::distance(even[i].position, even[j].position));
+    IVF_CHECK(closest >= 0.2f);
+    IVF_CHECK(even.size() > 150); // about 4 pi / (0.2^2 * 0.9)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Fields and marching cubes
+
+IVF_TEST(sphere_from_a_distance_field)
+{
+    const auto mesh = meshField([](glm::vec3 p) { return glm::length(p) - 1.0f; }, {glm::vec3(-1.3f), glm::vec3(1.3f)},
+                                glm::ivec3(64));
+    IVF_CHECK(!mesh.indices.empty());
+    IVF_CHECK(mesh.texCoords.size() == mesh.positions.size());
+    IVF_CHECK_NEAR(surfaceArea(mesh), 4.0 * Pi, 4.0 * Pi * 0.02);
+    IVF_CHECK_NEAR(volume(mesh), 4.0 / 3.0 * Pi, 4.0 / 3.0 * Pi * 0.02);
+    float worst = 1.0f;
+    for (std::size_t i = 0; i < mesh.positions.size(); ++i)
+        worst = std::min(worst, glm::dot(mesh.normals[i], glm::normalize(mesh.positions[i])));
+    IVF_CHECK(worst > 0.95f); // outwards
+}
+
+IVF_TEST(marching_cubes_in_core)
+{
+    // A ball of values above the iso value: ivf::marchingCubes() keeps the ivfvis convention
+    const int n = 32;
+    std::vector<float> values(static_cast<std::size_t>(n * n * n));
+    const glm::vec3 origin(-1.0f), spacing(2.0f / static_cast<float>(n - 1));
+    ivf::ScalarGridView grid{{n, n, n}, origin, spacing, values};
+    for (int k = 0; k < n; ++k)
+        for (int j = 0; j < n; ++j)
+            for (int i = 0; i < n; ++i)
+                values[grid.index(i, j, k)] = 1.0f - glm::length(grid.position(i, j, k));
+    const auto surface = ivf::marchingCubes(grid, 0.2f);
+    const float r = 0.8f;
+    IVF_CHECK_NEAR(surface.area(), 4.0 * Pi * r * r, 4.0 * Pi * r * r * 0.03);
+    IVF_CHECK(surface.values.size() == surface.positions.size());
+}
+
+// ---------------------------------------------------------------------------------------------
+// ProceduralNode (CPU geometry only; no context needed until drawn)
+
+IVF_TEST(procedural_node_builds)
+{
+    auto node = ProceduralNode::create();
+    node->setAsync(false);
+    node->generate([] { return ivf::geometry::icoSphere(1.0, 2); });
+    IVF_CHECK(node->stats().builds == 1);
+    IVF_CHECK(node->stats().triangles == ivf::geometry::icoSphere(1.0, 2).indices.size());
+    IVF_CHECK(!node->building());
+
+    // Asynchronous: several requests while one runs; the newest wins
+    node->setAsync(true);
+    for (int level = 0; level < 4; ++level)
+        node->generate([level] { return ivf::geometry::icoSphere(1.0, level); });
+    node->finish();
+    IVF_CHECK(!node->building());
+    IVF_CHECK(node->stats().triangles == ivf::geometry::icoSphere(1.0, 3).indices.size());
+    IVF_CHECK(node->stats().builds >= 2 && node->stats().builds <= 5);
+}
+
+int main()
+{
+    ivf::Logger::instance()->setConsoleOutput(false);
+    return ivftest::runAll();
+}

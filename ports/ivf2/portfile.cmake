@@ -20,6 +20,7 @@ vcpkg_check_features(OUT_FEATURE_OPTIONS FEATURE_OPTIONS
         midi        IVF2_WITH_MIDI
         music       IVF2_BUILD_MUSIC
         physics     IVF2_BUILD_PHYSICS
+        proc        IVF2_BUILD_PROC
         renoise     IVF2_WITH_RENOISE
         vis         IVF2_BUILD_VIS
         vtk-xml     IVF2_WITH_VTK_XML

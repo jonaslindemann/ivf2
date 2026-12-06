@@ -17,6 +17,9 @@
 #include <ivf/vertex_shader.h>
 #include <ivfui/glfw_application.h>
 #include <ivfui/glfw_window.h>
+#if defined(IVF2_CHECK_PROC)
+#include <ivfproc/noise_glsl.h>
+#endif
 
 #include <filesystem>
 #include <string>
@@ -80,6 +83,27 @@ std::vector<Source> builtinShaders()
     };
     for (const auto &[name, code] : post)
         s.push_back({std::string(name) + ".frag", false, *code});
+#if defined(IVF2_CHECK_PROC)
+    // ivfproc's noise, with every function used
+    s.push_back({"ivfproc_noise.frag", false,
+                 std::string("#version 330 core
+out vec4 fragColor;
+") + ivfproc::noise_glsl +
+                     "void main()
+{
+    vec3 p = gl_FragCoord.xyz * 0.01;
+"
+                     "    float a = ivfPerlin(p.xy) + ivfSimplex(p.xy) + ivfValue(p.xy) + ivfWorley(p.xy).x;
+"
+                     "    float b = ivfFbm(p, IVF_NOISE_SIMPLEX, 4, 1.0, 2.0, 0.5) + ivfRidged(p, IVF_NOISE_PERLIN, 3, 1.0, 2.0, 0.5)"
+                     " + ivfBillow(p, IVF_NOISE_VALUE, 3, 1.0, 2.0, 0.5) + ivfTurbulence(p, IVF_NOISE_WORLEY, 3, 1.0, 2.0, 0.5);
+"
+                     "    vec3 w = ivfWarp(p, 0.5, IVF_NOISE_SIMPLEX, 3, 1.0, 2.0, 0.5);
+"
+                     "    fragColor = vec4(a, b, w.x, 1.0);
+}
+"});
+#endif
     return s;
 }
 

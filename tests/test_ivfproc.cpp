@@ -678,6 +678,122 @@ IVF_TEST(terrain_meshes)
 }
 
 // ---------------------------------------------------------------------------------------------
+// Scattering and assets
+
+IVF_TEST(scatter_on_terrain)
+{
+    HeightField flat(65, 65, 0.5f, 2.0f); // 32 x 32 units at height 2
+    ScatterRules rules;
+    rules.spacing = 1.0f;
+    rules.scaleRange = {0.5f, 1.5f};
+    const auto all = scatter(flat, rules);
+    IVF_CHECK(all.size() > 500 && all.size() < 1100);
+    bool ok = true;
+    float closest = 1e9f;
+    for (std::size_t i = 0; i < all.size(); ++i)
+    {
+        ok = ok && std::abs(all[i].position.y - 2.0f) < 1e-4f && all[i].normal.y > 0.9999f;
+        ok = ok && all[i].scale.x >= 0.5f && all[i].scale.x <= 1.5f && all[i].random >= 0.0f && all[i].random < 1.0f;
+        for (std::size_t j = i + 1; j < all.size(); ++j)
+            closest = std::min(closest, glm::distance(glm::vec2(all[i].position.x, all[i].position.z),
+                                                      glm::vec2(all[j].position.x, all[j].position.z)));
+    }
+    IVF_CHECK(ok);
+    IVF_CHECK(closest >= 1.0f);
+
+    const auto again = scatter(flat, rules);
+    IVF_CHECK(again.size() == all.size() && again.front().position == all.front().position);
+
+    ScatterRules filtered = rules;
+    filtered.heightRange = {3.0f, 10.0f};
+    IVF_CHECK(scatter(flat, filtered).empty());
+    filtered = rules;
+    filtered.slopeRange = {0.2f, 1.0f};
+    IVF_CHECK(scatter(flat, filtered).empty());
+    filtered = rules;
+    filtered.exclusions = {{{0.0f, 0.0f}, 5.0f}};
+    const auto holed = scatter(flat, filtered);
+    for (const auto &i : holed)
+        IVF_CHECK(glm::length(glm::vec2(i.position.x, i.position.z)) >= 5.0f);
+    IVF_CHECK(holed.size() < all.size());
+    filtered = rules;
+    filtered.density = [](glm::vec3 p, glm::vec3) { return p.x < 0.0f ? 1.0f : 0.0f; };
+    const auto half = scatter(flat, filtered);
+    for (const auto &i : half)
+        IVF_CHECK(i.position.x < 0.0f);
+    IVF_CHECK(half.size() > all.size() / 3 && half.size() < all.size() * 2 / 3);
+
+    // On a slope, aligned instances stand along the normal; sunk ones go below the surface
+    HeightField ramp(33, 33, 1.0f);
+    for (int j = 0; j < 33; ++j)
+        for (int i = 0; i < 33; ++i)
+            ramp.at(i, j) = 0.5f * static_cast<float>(i);
+    ScatterRules aligned;
+    aligned.spacing = 2.0f;
+    aligned.alignToNormal = 1.0f;
+    aligned.sink = 0.5f;
+    const auto leaning = scatter(ramp, aligned);
+    IVF_CHECK(!leaning.empty());
+    const glm::vec3 slopeNormal = glm::normalize(glm::vec3(-0.5f, 1.0f, 0.0f));
+    for (const auto &i : leaning)
+    {
+        const glm::vec3 up = i.rotation * glm::vec3(0.0f, 1.0f, 0.0f);
+        IVF_CHECK(glm::dot(up, slopeNormal) > 0.999f);
+        IVF_CHECK(i.position.y < ramp.sample(i.position.x, i.position.z));
+    }
+}
+
+IVF_TEST(scatter_on_mesh_and_instances)
+{
+    const auto sphere = ivf::geometry::icoSphere(2.0, 4);
+    ScatterRules rules;
+    rules.spacing = 0.5f;
+    rules.alignToNormal = 1.0f;
+    const auto points = scatter(sphere, rules);
+    IVF_CHECK(points.size() > 60); // area 50, about 0.6 points per spacing^2
+    for (const auto &p : points)
+        IVF_CHECK(std::abs(glm::length(p.position) - 2.0f) < 0.02f);
+
+    auto node = ivf::InstancedMeshNode::create(ivf::MeshNode::create());
+    addInstances(*node, points, 0.2f);
+    IVF_CHECK(node->instanceCount() == points.size());
+}
+
+IVF_TEST(procedural_assets)
+{
+    const auto a = rock(1), b = rock(2);
+    float lowest = 1e9f, highest = -1e9f;
+    for (const auto &p : a.positions)
+    {
+        lowest = std::min(lowest, p.y);
+        highest = std::max(highest, p.y);
+    }
+    IVF_CHECK_NEAR(lowest, 0.0, 1e-4);
+    IVF_CHECK(highest > 0.2f && highest < 1.0f);
+    IVF_CHECK(volume(a) > 0.05f);
+    IVF_CHECK(a.positions != b.positions);
+    IVF_CHECK(a.texCoords.size() == a.positions.size());
+
+    GrassSettings grassSettings;
+    grassSettings.blades = 5;
+    grassSettings.segments = 3;
+    const auto grass = grassTuft(4, grassSettings);
+    IVF_CHECK(grass.positions.size() == 5u * 4u * 2u);
+    IVF_CHECK(grass.indices.size() == 5u * 3u * 2u);
+    IVF_CHECK(grass.colors.size() == grass.positions.size());
+    for (const auto &p : grass.positions)
+        IVF_CHECK(p.y >= 0.0f && p.y <= grassSettings.height + 1e-4f);
+
+    const auto shrub = bush(5);
+    float bushLow = 1e9f;
+    for (const auto &p : shrub.positions)
+        bushLow = std::min(bushLow, p.y);
+    IVF_CHECK(!shrub.indices.empty());
+    IVF_CHECK(std::abs(bushLow) < 0.05f);
+    IVF_CHECK(volume(shrub) > 0.1f);
+}
+
+// ---------------------------------------------------------------------------------------------
 // ProceduralNode (CPU geometry only; no context needed until drawn)
 
 IVF_TEST(procedural_node_builds)

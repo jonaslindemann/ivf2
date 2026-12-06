@@ -7,11 +7,12 @@ fit the scene graph, the render queue and the examples.
 Written December 2026 from a read of the ivf2 tree. Names of existing APIs were checked against
 the headers listed; verify signatures before relying on them.
 
-**Status (December 2026):** phases 1-3 done (library, noise with its GLSL twin, mesh
+**Status (December 2026):** phases 1-4 done (library, noise with its GLSL twin, mesh
 operations, sampling, fields, `ProceduralNode`; signed distance fields with two meshers and a GPU
-preview; terrain with erosion and a terrain material; examples `proc_noise1`, `proc_sdf1`,
-`proc_sdf2`, `proc_terrain1`; guide section "Procedural Generation"). Decisions 1, 2, 3 and 5 are
-taken (see the end); phase 4 (scattering) is next.
+preview; terrain with erosion and a terrain material; scattering with procedural assets;
+examples `proc_noise1`, `proc_sdf1`, `proc_sdf2`, `proc_terrain1`, `proc_scatter1`; guide section
+"Procedural Generation"). Decisions 1, 2, 3 and 5 are taken (see the end); phase 5 (grammars) is
+next.
 
 ## Goals and constraints
 
@@ -176,6 +177,8 @@ for a tree of every node kind in the web shader check.
 
 **Example:** `proc_terrain1`: an eroded landscape with water, under a sky and the sun's
 cascaded shadows; erosion steps adjustable live.
+*Open:* lighter defaults in the web build (the whole pipeline runs on the main thread there:
+about 2.5 minutes to the first frame in headless Chrome with software rendering).
 
 *Done* (December 2026): `terrain.h` (`HeightField`, noise, stamps, terraces, thermal and
 hydraulic erosion, meshes, chunks, colouring), `TerrainMaterial`, `proc_terrain1`, guide page
@@ -185,14 +188,20 @@ hydraulic erosion, meshes, chunks, colouring), `TerrainMaterial`, `proc_terrain1
 
 ## Phase 4 — Scattering
 
-- [ ] Placement from phase 1 sampling on terrain or any mesh, with rules: density field,
+- [x] Placement from phase 1 sampling on terrain or any mesh, with rules: density field,
       slope and height ranges, minimum spacing, alignment to the normal or up, random rotation
       and scale ranges, exclusion zones.
-- [ ] Output to `InstanceNode`s or an `InstancedMeshNode` (one draw call per kind).
-- [ ] Simple procedural assets to scatter: rocks (noise-displaced icospheres), grass tufts
-      (instanced strips), and later the phase 5 trees.
+- [x] Output to `InstanceNode`s or an `InstancedMeshNode` (one draw call per kind).
+- [x] Simple procedural assets to scatter: rocks (noise-displaced icospheres), grass tufts
+      (curved blade strips), bushes (blended blobs from a distance field); the phase 5 trees
+      later.
 
 **Example:** `proc_scatter1`: rocks and grass on the phase 3 terrain, thousands of instances.
+
+*Done* (December 2026): `scatter.h` (`scatter()`, `addInstances()`), `assets.h` (`rock()`,
+`bush()`, `grassTuft()`), `proc_scatter1` (about 4 500 instances in nine draw calls), guide page
+"Scattering". Found on the way: `erodeHydraulic()` now runs on normalised heights (in world
+units it dug pits into steep terrains).
 
 ---
 

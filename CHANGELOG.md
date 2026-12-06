@@ -43,6 +43,12 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   `terrainMesh()` and `terrainChunks()` (with skirts), `colorizeTerrain()`; `TerrainMaterial`,
   sand, grass, rock and snow per pixel from height, slope and noise, wet ground along the flow,
   lit with the scene's lights and shadows. Example `proc_terrain1`, guide page "Terrain".
+- `ivfproc` scattering (phase 4 of `ROADMAP_PROCEDURAL.md`): `scatter()` on a `HeightField` or a
+  mesh (Poisson-disk spacing; density, height, slope and exclusion rules; alignment to the
+  normal, random turn, tilt, scale, squash and sink), `addInstances()` for
+  `InstancedMeshNode`; procedural assets `rock()`, `bush()` and `grassTuft()`. Example
+  `proc_scatter1`, guide page "Scattering". `erodeHydraulic()` works on heights normalised to
+  the field's range (in world units steep terrains were dug into pits).
 - `ivf::marchingCubes()` (`ivf/marching_cubes.h`): marching cubes moved from ivfvis into the
   core, on a plain grid view; `ivfvis::extractIsosurface()` uses it.
 

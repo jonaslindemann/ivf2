@@ -9,6 +9,7 @@
  * ProceduralNode puts their meshes in the scene, built on a worker thread.
  */
 
+#include <ivfproc/assets.h>
 #include <ivfproc/field.h>
 #include <ivfproc/mesh_ops.h>
 #include <ivfproc/noise.h>
@@ -16,6 +17,7 @@
 #include <ivfproc/procedural_node.h>
 #include <ivfproc/random.h>
 #include <ivfproc/sampling.h>
+#include <ivfproc/scatter.h>
 #include <ivfproc/sdf.h>
 #include <ivfproc/sdf_preview.h>
 #include <ivfproc/terrain.h>

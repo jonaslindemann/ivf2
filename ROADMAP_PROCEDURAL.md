@@ -7,9 +7,10 @@ fit the scene graph, the render queue and the examples.
 Written December 2026 from a read of the ivf2 tree. Names of existing APIs were checked against
 the headers listed; verify signatures before relying on them.
 
-**Status (December 2026):** phase 1 done (library, noise with its GLSL twin, mesh operations,
-sampling, fields, `ProceduralNode`, example `proc_noise1`, guide section "Procedural
-Generation"). Decisions 1, 2, 3 and 5 are taken (see the end); phase 2 is next.
+**Status (December 2026):** phases 1 and 2 done (library, noise with its GLSL twin, mesh
+operations, sampling, fields, `ProceduralNode`; signed distance fields with two meshers and a GPU
+preview; examples `proc_noise1`, `proc_sdf1`, `proc_sdf2`; guide section "Procedural
+Generation"). Decisions 1, 2, 3 and 5 are taken (see the end); phase 3 (terrain) is next.
 
 ## Goals and constraints
 
@@ -136,19 +137,26 @@ with sliders for frequency, octaves, gain and warp.
 
 ## Phase 2 — Implicit surfaces (signed distance fields)
 
-- [ ] SDF primitives: sphere, box, rounded box, torus, capsule, cylinder, cone, plane.
-- [ ] Operators: union, subtraction, intersection, and their smooth versions (polynomial smooth
+- [x] SDF primitives: sphere, box, rounded box, torus, capsule, cylinder, cone, plane.
+- [x] Operators: union, subtraction, intersection, and their smooth versions (polynomial smooth
       min), shell, offset; transforms; twist and bend; repetition (finite and infinite);
       displacement by noise.
-- [ ] Metaballs as a field.
-- [ ] Meshing: marching cubes with normals from the field gradient; adaptive resolution later;
-      dual contouring (sharp edges, from Hermite data) as a second mesher.
-- [ ] A node that remeshes when the SDF tree's parameters change (with the async rebuild).
-- [ ] Optional GPU preview: ray marching the same SDF in a fragment shader (generated GLSL
+- [x] Metaballs as a field.
+- [x] Meshing: marching cubes with normals from the field gradient; dual contouring (sharp
+      edges, from Hermite data) as a second mesher; grid sampling on all cores. *Open:* adaptive
+      (octree) resolution; corners that poke into a cell without an inside grid point are
+      rounded by up to a third of a cell.
+- [x] A node that remeshes when the SDF tree's parameters change (with the async rebuild).
+- [x] Optional GPU preview: ray marching the same SDF in a fragment shader (generated GLSL
       from the SDF tree), as a fast preview before meshing.
 
 **Examples:** `proc_sdf1` (smooth-blended shapes and metaballs edited live),
 `proc_sdf2` (a sculpted object: repetition, twist and noise displacement).
+
+*Done* (December 2026): `ivfproc::Sdf` (immutable expression trees, bounds from the tree),
+`meshSdf()`/`dualContour()`, `SdfPreview` (ray marching generated GLSL, depth written, back faces
+so the camera can be inside), both examples, guide page "Distance Fields", the preview's shaders
+for a tree of every node kind in the web shader check.
 
 ---
 

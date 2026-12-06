@@ -173,8 +173,11 @@ tests always show the finished geometry. `finish()` waits for running jobs.
 Subclasses with their own parameters override `job()` and call `regenerate()`; properties
 edited in the scene inspector call it too.
 
+Shapes built from signed distance fields, meshed with marching cubes or dual contouring and
+previewed on the GPU, are described in [Distance Fields](sdf.md).
+
 ## What comes next
 
-`ivfproc` grows in phases (see `ROADMAP_PROCEDURAL.md` in the repository): implicit surfaces with
-smooth blending, terrain with erosion, scattering through instancing, L-systems and trees,
-shape grammars, Wave Function Collapse and voxels.
+`ivfproc` grows in phases (see `ROADMAP_PROCEDURAL.md` in the repository): terrain with erosion,
+scattering through instancing, L-systems and trees, shape grammars, Wave Function Collapse and
+voxels.

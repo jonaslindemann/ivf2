@@ -53,8 +53,14 @@ struct SampledField {
     }
 };
 
-/** @brief Sample @p field at the points of a grid of @p resolution points covering @p bounds. */
-[[nodiscard]] SampledField sampleField(const ScalarFunction &field, const Bounds &bounds, glm::ivec3 resolution);
+/**
+ * @brief Sample @p field at the points of a grid of @p resolution points covering @p bounds.
+ *
+ * With @p parallel the grid is split between the processor's cores (not in web builds); the
+ * field must then be safe to call from several threads at once (Sdf is).
+ */
+[[nodiscard]] SampledField sampleField(const ScalarFunction &field, const Bounds &bounds, glm::ivec3 resolution,
+                                       bool parallel = false);
 
 /** @brief Sample @p field on a grid with points about @p cellSize apart covering @p bounds. */
 [[nodiscard]] SampledField sampleField(const ScalarFunction &field, const Bounds &bounds, float cellSize);
@@ -72,6 +78,6 @@ struct SampledField {
  * The surface is cut open where it leaves the bounds: give the shape some room.
  */
 [[nodiscard]] ivf::MeshData meshField(const ScalarFunction &field, const Bounds &bounds, glm::ivec3 resolution,
-                                      float isoValue = 0.0f);
+                                      float isoValue = 0.0f, bool parallel = false);
 
 } // namespace ivfproc

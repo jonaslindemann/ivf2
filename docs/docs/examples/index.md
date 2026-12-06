@@ -132,6 +132,8 @@ The `ivfproc` examples; see [Procedural Generation](../procedural/index.md).
 | Example | Shows | Guide |
 |---------|-------|-------|
 | `proc_noise1` | Seeded noise (Perlin, simplex, value, Worley) with fBm, ridged, billow, turbulence and domain warping on a displaced sphere and a terrain, rebuilt on a worker thread; the same noise on the CPU and in a shader | [Procedural Generation](../procedural/index.md) |
+| `proc_sdf1` | Signed distance fields: smooth blends, metaballs and a machined part, meshed with marching cubes or dual contouring next to the same shape ray marched on the GPU | [Distance Fields](../procedural/sdf.md) |
+| `proc_sdf2` | A sculpture from distance fields: noise-displaced rock, a twisted column with repeated rings, a pierced dome; PBR, sky and shadows | [Distance Fields](../procedural/sdf.md) |
 
 ## Interaction and UI
 

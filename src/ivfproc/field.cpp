@@ -2,10 +2,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <thread>
+#include <vector>
 
 using namespace ivfproc;
 
-SampledField ivfproc::sampleField(const ScalarFunction &field, const Bounds &bounds, glm::ivec3 resolution)
+SampledField ivfproc::sampleField(const ScalarFunction &field, const Bounds &bounds, glm::ivec3 resolution,
+                                  bool parallel)
 {
     SampledField sampled;
     sampled.dimensions = glm::max(resolution, glm::ivec3(2));
@@ -15,13 +18,34 @@ SampledField ivfproc::sampleField(const ScalarFunction &field, const Bounds &bou
     const auto ny = static_cast<std::size_t>(sampled.dimensions.y);
     const auto nz = static_cast<std::size_t>(sampled.dimensions.z);
     sampled.values.resize(nx * ny * nz);
-    std::size_t index = 0;
-    for (std::size_t k = 0; k < nz; ++k)
-        for (std::size_t j = 0; j < ny; ++j)
-            for (std::size_t i = 0; i < nx; ++i)
-                sampled.values[index++] =
-                    field(sampled.origin + sampled.spacing * glm::vec3(static_cast<float>(i), static_cast<float>(j),
-                                                                       static_cast<float>(k)));
+
+    // Slices of constant z, each written by one thread
+    auto sampleSlices = [&](std::size_t kBegin, std::size_t kEnd) {
+        for (std::size_t k = kBegin; k < kEnd; ++k)
+            for (std::size_t j = 0; j < ny; ++j)
+                for (std::size_t i = 0; i < nx; ++i)
+                    sampled.values[i + nx * (j + ny * k)] =
+                        field(sampled.origin + sampled.spacing * glm::vec3(static_cast<float>(i), static_cast<float>(j),
+                                                                           static_cast<float>(k)));
+    };
+
+#if defined(__EMSCRIPTEN__)
+    static_cast<void>(parallel); // no threads in the browser
+    sampleSlices(0, nz);
+#else
+    const std::size_t threads =
+        parallel ? std::min<std::size_t>(std::max(1u, std::thread::hardware_concurrency()), nz) : 1;
+    if (threads <= 1)
+    {
+        sampleSlices(0, nz);
+        return sampled;
+    }
+    std::vector<std::thread> workers;
+    for (std::size_t t = 0; t < threads; ++t)
+        workers.emplace_back(sampleSlices, nz * t / threads, nz * (t + 1) / threads);
+    for (auto &w : workers)
+        w.join();
+#endif
     return sampled;
 }
 
@@ -44,7 +68,7 @@ ivf::MeshData ivfproc::meshField(const SampledField &field, float isoValue)
 }
 
 ivf::MeshData ivfproc::meshField(const ScalarFunction &field, const Bounds &bounds, glm::ivec3 resolution,
-                                 float isoValue)
+                                 float isoValue, bool parallel)
 {
-    return meshField(sampleField(field, bounds, resolution), isoValue);
+    return meshField(sampleField(field, bounds, resolution, parallel), isoValue);
 }

@@ -19,6 +19,7 @@
 #include <ivfui/glfw_window.h>
 #if defined(IVF2_CHECK_PROC)
 #include <ivfproc/noise_glsl.h>
+#include <ivfproc/sdf_preview.h>
 #endif
 
 #include <filesystem>
@@ -97,6 +98,24 @@ void main()
     fragColor = vec4(a, b, w.x, 1.0);
 }
 )"});
+    // The ray-marching preview of a distance field with every kind of node
+    {
+        using ivfproc::Sdf;
+        const ivfproc::Noise noise(3);
+        const Sdf all = smoothUnion(Sdf::box({1, 1, 1}).twisted(0.5f), Sdf::torus(1.0f, 0.2f).bent(0.3f), 0.2f) -
+                            Sdf::sphere(0.3f).repeated({0.8f, 0.0f, 0.8f}) |
+                        (Sdf::roundedBox({1, 1, 1}, 0.2f) & Sdf::plane({0, 1, 0}, 0.5f)).shell(0.1f) |
+                        smoothIntersect(Sdf::cylinder(0.5f, 1.0f), Sdf::cone(1.0f, 2.0f), 0.1f) |
+                        smoothSubtract(Sdf::capsule({0, 0, 0}, {1, 1, 1}, 0.2f), Sdf::sphere(0.2f), 0.1f) |
+                        Sdf::metaballs({{{0, 2, 0}, 1.0f}, {{1, 2, 0}, 0.8f}})
+                            .displaced(noise, 0.1f)
+                            .rotated(glm::angleAxis(0.4f, glm::vec3(1, 0, 0)))
+                            .scaled(1.5f)
+                            .rounded(0.05f) |
+                        Sdf::sphere(0.2f).repeated({0.5f, 0.5f, 0.5f}, {3, 2, 3}).translated({0, 4, 0});
+        s.push_back({"ivfproc_sdf_preview.vert", true, ivfproc::SdfPreview::vertexShaderSource()});
+        s.push_back({"ivfproc_sdf_preview.frag", false, ivfproc::SdfPreview::fragmentShaderSource(all)});
+    }
 #endif
     return s;
 }

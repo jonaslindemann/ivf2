@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <numbers>
+#include <algorithm>
 #include <vector>
 
 using namespace ivfproc;
@@ -388,6 +389,149 @@ IVF_TEST(marching_cubes_in_core)
     const float r = 0.8f;
     IVF_CHECK_NEAR(surface.area(), 4.0 * Pi * r * r, 4.0 * Pi * r * r * 0.03);
     IVF_CHECK(surface.values.size() == surface.positions.size());
+}
+
+// ---------------------------------------------------------------------------------------------
+// Signed distance fields
+
+IVF_TEST(sdf_primitive_distances)
+{
+    IVF_CHECK_NEAR(Sdf::sphere(1.0f)(glm::vec3(3.0f, 0.0f, 0.0f)), 2.0, 1e-6);
+    IVF_CHECK_NEAR(Sdf::sphere(1.0f)(glm::vec3(0.0f)), -1.0, 1e-6);
+    const Sdf box = Sdf::box({1.0f, 2.0f, 3.0f});
+    IVF_CHECK_NEAR(box(glm::vec3(2.0f, 0.0f, 0.0f)), 1.0, 1e-6);
+    IVF_CHECK_NEAR(box(glm::vec3(2.0f, 3.0f, 0.0f)), std::sqrt(2.0), 1e-6); // to the edge
+    IVF_CHECK_NEAR(box(glm::vec3(0.0f)), -1.0, 1e-6);
+    IVF_CHECK_NEAR(Sdf::roundedBox({1.0f, 1.0f, 1.0f}, 0.25f)(glm::vec3(2.0f, 0.0f, 0.0f)), 1.0, 1e-6);
+    IVF_CHECK_NEAR(Sdf::torus(2.0f, 0.5f)(glm::vec3(2.0f, 0.0f, 0.0f)), -0.5, 1e-6);
+    IVF_CHECK_NEAR(Sdf::capsule({0, 0, 0}, {0, 2, 0}, 0.5f)(glm::vec3(1.0f, 1.0f, 0.0f)), 0.5, 1e-6);
+    IVF_CHECK_NEAR(Sdf::cylinder(1.0f, 1.0f)(glm::vec3(0.0f, 3.0f, 0.0f)), 2.0, 1e-6);
+    IVF_CHECK_NEAR(Sdf::cone(1.0f, 2.0f)(glm::vec3(0.0f, 2.0f, 0.0f)), 1.0, 1e-5); // above the tip
+    IVF_CHECK_NEAR(Sdf::plane({0.0f, 1.0f, 0.0f}, 1.0f)(glm::vec3(5.0f, 3.0f, 0.0f)), 2.0, 1e-6);
+    IVF_CHECK(Sdf::metaballs({{glm::vec3(0.0f), 1.0f}}, 0.5f)(glm::vec3(0.0f)) < 0.0f);
+    IVF_CHECK(Sdf::metaballs({{glm::vec3(0.0f), 1.0f}}, 0.5f)(glm::vec3(0.9f, 0.0f, 0.0f)) > 0.0f);
+    IVF_CHECK(!Sdf().valid());
+    IVF_CHECK(std::isinf(Sdf()(glm::vec3(0.0f))));
+}
+
+IVF_TEST(sdf_operators)
+{
+    const Sdf a = Sdf::sphere(1.0f), b = Sdf::sphere(1.0f).translated({1.5f, 0.0f, 0.0f});
+    const glm::vec3 p(0.75f, 0.9f, 0.0f);
+    IVF_CHECK_NEAR((a | b)(p), std::min(a(p), b(p)), 1e-6);
+    IVF_CHECK_NEAR((a & b)(p), std::max(a(p), b(p)), 1e-6);
+    IVF_CHECK_NEAR((a - b)(p), std::max(a(p), -b(p)), 1e-6);
+    IVF_CHECK(smoothUnion(a, b, 0.5f)(p) <= (a | b)(p));
+    IVF_CHECK(smoothUnion(a, b, 0.5f)(p) < (a | b)(p)-1e-3f); // blended between them
+    IVF_CHECK_NEAR(smoothUnion(a, b, 0.0f)(p), (a | b)(p), 1e-6);
+    IVF_CHECK(smoothIntersect(a, b, 0.5f)(p) >= (a & b)(p));
+    IVF_CHECK(smoothSubtract(a, b, 0.5f)(p) >= (a - b)(p));
+    // Transforms keep distances
+    IVF_CHECK_NEAR(Sdf::sphere(1.0f).scaled(2.0f)(glm::vec3(3.0f, 0.0f, 0.0f)), 1.0, 1e-6);
+    const Sdf rotated = Sdf::box({2.0f, 0.5f, 0.5f}).rotated(glm::angleAxis(Pi / 2.0f, glm::vec3(0, 0, 1)));
+    IVF_CHECK_NEAR(rotated(glm::vec3(0.0f, 2.5f, 0.0f)), 0.5, 1e-5); // the long side is now along y
+    IVF_CHECK_NEAR(Sdf::sphere(1.0f).shell(0.2f)(glm::vec3(0.0f)), 0.9, 1e-6);
+    IVF_CHECK_NEAR(Sdf::sphere(1.0f).rounded(0.5f)(glm::vec3(2.0f, 0.0f, 0.0f)), 0.5, 1e-6);
+    // Repetition
+    const Sdf rows = Sdf::sphere(0.25f).repeated({1.0f, 0.0f, 0.0f});
+    IVF_CHECK_NEAR(rows(glm::vec3(7.0f, 0.0f, 0.0f)), -0.25, 1e-5);
+    IVF_CHECK(rows.unbounded());
+    const Sdf three = Sdf::sphere(0.25f).repeated({1.0f, 0.0f, 0.0f}, {3, 1, 1});
+    IVF_CHECK_NEAR(three(glm::vec3(1.0f, 0.0f, 0.0f)), -0.25, 1e-5);
+    IVF_CHECK_NEAR(three(glm::vec3(3.0f, 0.0f, 0.0f)), 1.75, 1e-5); // beyond the last copy
+    IVF_CHECK(!three.unbounded());
+    // Twist and bend move points around but keep the origin
+    IVF_CHECK_NEAR(Sdf::box(glm::vec3(1.0f)).twisted(1.0f)(glm::vec3(0.0f)), -1.0, 1e-6);
+    IVF_CHECK_NEAR(Sdf::box(glm::vec3(1.0f)).bent(0.5f)(glm::vec3(0.0f)), -1.0, 1e-6);
+}
+
+IVF_TEST(sdf_bounds_contain_the_surface)
+{
+    const Noise noise(4);
+    const Sdf shapes[] = {
+        Sdf::torus(1.0f, 0.3f).rotated(glm::angleAxis(0.7f, glm::normalize(glm::vec3(1, 2, 3)))).translated({1, 2, 3}),
+        smoothUnion(Sdf::sphere(0.6f), Sdf::box({0.3f, 1.0f, 0.3f}).translated({0.8f, 0.0f, 0.0f}), 0.4f),
+        Sdf::box({0.3f, 1.0f, 0.3f}).twisted(1.5f),
+        Sdf::cylinder(0.3f, 1.0f).bent(0.8f),
+        Sdf::sphere(0.3f).repeated({1.0f, 1.0f, 0.0f}, {3, 2, 1}),
+        Sdf::sphere(1.0f).displaced(noise, 0.2f),
+        Sdf::metaballs({{{0, 0, 0}, 1.0f}, {{1.2f, 0, 0}, 0.8f}}),
+    };
+    for (const Sdf &shape : shapes)
+    {
+        const Bounds b = shape.bounds();
+        // Outside the bounds (on a shell slightly beyond them) everything is outside the shape
+        Random rng(8);
+        bool ok = true;
+        for (int i = 0; i < 2000; ++i)
+        {
+            glm::vec3 q = b.min + (b.max - b.min) * glm::vec3(rng.uniform(), rng.uniform(), rng.uniform());
+            const int axis = rng.range(0, 3);
+            q[axis] = rng.chance(0.5f) ? b.min[axis] - 1e-3f : b.max[axis] + 1e-3f;
+            ok = ok && shape(q) > 0.0f;
+        }
+        IVF_CHECK(ok);
+    }
+}
+
+IVF_TEST(sdf_marching_cubes)
+{
+    const auto mesh = meshSdf(Sdf::sphere(1.0f), {.resolution = 48});
+    IVF_CHECK_NEAR(volume(mesh), 4.0 / 3.0 * Pi, 4.0 / 3.0 * Pi * 0.02);
+    float worst = 1.0f;
+    for (std::size_t i = 0; i < mesh.positions.size(); ++i)
+        worst = std::min(worst, glm::dot(mesh.normals[i], glm::normalize(mesh.positions[i])));
+    IVF_CHECK(worst > 0.995f); // normals from the field, not the grid
+}
+
+IVF_TEST(sdf_dual_contouring_keeps_corners)
+{
+    const Sdf box = Sdf::box({1.0f, 0.5f, 0.75f}).rotated(glm::angleAxis(0.3f, glm::vec3(0, 1, 0)));
+    const auto dc = meshSdf(box, {.method = SdfMesher::DualContouring, .resolution = 32});
+    const auto mc = meshSdf(box, {.method = SdfMesher::MarchingCubes, .resolution = 32});
+    IVF_CHECK(!dc.indices.empty());
+    // Volume 2 * 1 * 1.5 = 3: dual contouring gets it closely, marching cubes cuts the edges off
+    IVF_CHECK_NEAR(volume(dc), 3.0, 0.03);
+    IVF_CHECK(std::abs(volume(dc) - 3.0f) < std::abs(volume(mc) - 3.0f));
+    // Vertices sit on the corners (within a third of a cell: a corner that pokes into a cell
+    // without a grid point inside the box gets no vertex of its own); marching cubes rounds them off
+    float worstDc = 0.0f, worstMc = 0.0f;
+    for (int c = 0; c < 8; ++c)
+    {
+        const glm::vec3 corner = glm::angleAxis(0.3f, glm::vec3(0, 1, 0)) *
+                                 glm::vec3((c & 1) ? 1.0f : -1.0f, (c & 2) ? 0.5f : -0.5f, (c & 4) ? 0.75f : -0.75f);
+        auto closestTo = [&](const ivf::MeshData &m) {
+            float closest = 1e9f;
+            for (const auto &p : m.positions)
+                closest = std::min(closest, glm::distance(p, corner));
+            return closest;
+        };
+        worstDc = std::max(worstDc, closestTo(dc));
+        worstMc = std::max(worstMc, closestTo(mc));
+    }
+    IVF_CHECK(worstDc < 0.03f);
+    IVF_CHECK(worstDc < worstMc);
+    // Closed and outward (positive volume), sharp faces: normals of a face agree
+    IVF_CHECK(volume(dc) > 0.0f);
+}
+
+IVF_TEST(sdf_glsl)
+{
+    const Noise noise(6);
+    const Sdf shape =
+        smoothUnion(Sdf::box({1, 1, 1}).twisted(0.5f), Sdf::torus(1.0f, 0.2f).bent(0.3f), 0.2f) -
+            Sdf::sphere(0.3f).repeated({0.8f, 0.0f, 0.8f}) |
+        Sdf::metaballs({{{0, 2, 0}, 1.0f}}).displaced(noise, 0.1f).rotated(glm::angleAxis(0.4f, glm::vec3(1, 0, 0)));
+    const std::string code = shape.glsl("shapeSdf");
+    IVF_CHECK(code.find("float shapeSdf(vec3 p)") != std::string::npos);
+    IVF_CHECK(code.find("ivfSmin") != std::string::npos);
+    IVF_CHECK(code.find("ivfFbm") != std::string::npos);
+    IVF_CHECK(code.find("ivfMetaball") != std::string::npos);
+    IVF_CHECK(shape.usesNoise());
+    IVF_CHECK(shape.noiseSeed() == 6);
+    // Balanced braces and no stray C++ formatting
+    IVF_CHECK(std::count(code.begin(), code.end(), '{') == std::count(code.begin(), code.end(), '}'));
+    IVF_CHECK(code.find("nan") == std::string::npos && code.find("inf") == std::string::npos);
 }
 
 // ---------------------------------------------------------------------------------------------

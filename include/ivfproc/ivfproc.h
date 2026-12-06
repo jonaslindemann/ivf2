@@ -16,3 +16,5 @@
 #include <ivfproc/procedural_node.h>
 #include <ivfproc/random.h>
 #include <ivfproc/sampling.h>
+#include <ivfproc/sdf.h>
+#include <ivfproc/sdf_preview.h>

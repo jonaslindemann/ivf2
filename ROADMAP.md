@@ -162,6 +162,9 @@ Decisions that still shape the code:
 ### Phase 4 - Reach and distribution
 
 - vcpkg registry (see "Towards 2.0.0"); optionally a Conan recipe.
+- **Example launcher** `ivf2_launcher`: the examples as a walkable museum with descriptions,
+  source code and a Run button, generated from the example index. *Done* (December 2026);
+  plan, decisions and open items in `ROADMAP_LAUNCHER.md`.
 - A template repository (`ivf2-starter`) with a minimal app, presets and `vcpkg.json`,
   linked from "Your First App".
 - Documentation: a concepts page on the render loop and resource lifetime, and a migration

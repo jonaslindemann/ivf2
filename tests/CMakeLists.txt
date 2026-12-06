@@ -35,6 +35,15 @@ endif()
 if(TARGET ivf2::ivfgenerator)
     ivf2_add_test(test_ivfgenerator LIBS ivf2::ivfgenerator)
 endif()
+# The example launcher's catalog, source tokenizer and child processes (examples/launcher)
+if(IVF2_BUILD_EXAMPLES AND IVF2_BUILD_LAUNCHER AND NOT EMSCRIPTEN)
+    set(_launcher_dir "${PROJECT_SOURCE_DIR}/examples/launcher")
+    ivf2_add_test(test_launcher LIBS ivf2::ivfui nlohmann_json::nlohmann_json)
+    target_sources(test_launcher PRIVATE "${_launcher_dir}/catalog.cpp" "${_launcher_dir}/code_view.cpp"
+                                         "${_launcher_dir}/process_runner.cpp")
+    target_include_directories(test_launcher PRIVATE "${_launcher_dir}")
+    target_compile_definitions(test_launcher PRIVATE IVF2_TEST_CMAKE="${CMAKE_COMMAND}")
+endif()
 
 # Public headers must compile on their own with only public dependencies.
 include(${CMAKE_CURRENT_SOURCE_DIR}/header_check.cmake)

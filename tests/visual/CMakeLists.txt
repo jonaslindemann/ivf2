@@ -69,3 +69,5 @@ foreach(example IN LISTS _ivf2_visual_examples)
 endforeach()
 # Ray marching is slow on the software renderer: the picture is static, a few frames suffice
 ivf2_add_visual_test(vis_volume1 FRAMES 3)
+# The launcher's lobby (its pictures are the references above, so it changes when they do)
+ivf2_add_visual_test(ivf2_launcher)

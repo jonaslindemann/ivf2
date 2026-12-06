@@ -50,6 +50,8 @@ options.
 5. If the change alters what examples look like, the visual tests in CI will fail; download the
    `visual-tests` artifact and update `tests/visual/reference/` (see the
    [diagnostics guide](docs/docs/advanced/diagnostics.md#visual-regression-tests)).
+   A new example also needs a row in [docs/docs/examples/index.md](docs/docs/examples/index.md):
+   the example launcher (`ivf2_launcher`) and the gallery are generated from it.
 6. Add an entry to the `[Unreleased]` section of [CHANGELOG.md](CHANGELOG.md) for changes
    users will notice.
 7. Open a pull request and describe what changed and how you tested it.

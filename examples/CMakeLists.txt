@@ -79,6 +79,9 @@ function(ivf2_example_subdirectory name)
         return()
     endif()
     add_subdirectory(${name})
+    if(TARGET ${name})
+        set_property(GLOBAL APPEND PROPERTY IVF2_EXAMPLE_TARGETS ${name}) # for the launcher's catalog
+    endif()
 endfunction()
 
 ivf2_example_subdirectory(hello_ivf)
@@ -167,3 +170,33 @@ ivf2_example_subdirectory(reflection1)
 ivf2_example_subdirectory(frame_export1)
 ivf2_example_subdirectory(multi_window1)
 ivf2_example_subdirectory(embedding1)
+
+# The example launcher (examples/launcher): a museum of all examples above. Desktop only;
+# the web build has its own start page.
+if(IVF2_BUILD_LAUNCHER AND NOT EMSCRIPTEN)
+    add_subdirectory(launcher)
+endif()
+
+# Optional: install the examples (and the launcher) into one self-contained directory with the
+# runtime data beside them, e.g. <prefix>/bin/ivf2-examples/ivf2_launcher.
+if(IVF2_INSTALL AND IVF2_INSTALL_EXAMPLES AND NOT EMSCRIPTEN)
+    include(GNUInstallDirs)
+    set(IVF2_INSTALL_EXAMPLES_DIR "${CMAKE_INSTALL_BINDIR}/ivf2-examples" CACHE STRING
+        "Directory (below the install prefix) for IVF2_INSTALL_EXAMPLES")
+    get_property(_ivf2_installed_examples GLOBAL PROPERTY IVF2_EXAMPLE_TARGETS)
+    if(TARGET ivf2_launcher)
+        list(APPEND _ivf2_installed_examples ivf2_launcher)
+        install(DIRECTORY "$<TARGET_FILE_DIR:ivf2_launcher>/launcher" DESTINATION "${IVF2_INSTALL_EXAMPLES_DIR}")
+    endif()
+    install(TARGETS ${_ivf2_installed_examples} RUNTIME DESTINATION "${IVF2_INSTALL_EXAMPLES_DIR}")
+    install(DIRECTORY "${IVF2_RUNTIME_DATA_DIR}/shaders" "${IVF2_RUNTIME_DATA_DIR}/fonts"
+                      "${CMAKE_CURRENT_SOURCE_DIR}/assets"
+        DESTINATION "${IVF2_INSTALL_EXAMPLES_DIR}")
+    # Shared libraries of the dependencies (vcpkg's dynamic triplets copy them next to the
+    # executables)
+    if(WIN32)
+        install(DIRECTORY "${IVF2_RUNTIME_OUTPUT_DIR}/" DESTINATION "${IVF2_INSTALL_EXAMPLES_DIR}"
+            FILES_MATCHING PATTERN "*.dll"
+            PATTERN "launcher" EXCLUDE PATTERN "shaders" EXCLUDE PATTERN "fonts" EXCLUDE PATTERN "assets" EXCLUDE)
+    endif()
+endif()

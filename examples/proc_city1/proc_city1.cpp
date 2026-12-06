@@ -18,6 +18,7 @@
 #include <ivf/geometry_builders.h>
 #include <ivf/gl.h>
 #include <ivf/instanced_mesh_node.h>
+#include <ivf/logger.h>
 #include <ivf/nodes.h>
 #include <ivf/pbr_material.h>
 #include <ivf/skybox.h>
@@ -26,6 +27,7 @@
 
 #include <array>
 #include <chrono>
+#include <format>
 #include <future>
 #include <map>
 
@@ -272,7 +274,7 @@ private:
     std::future<City> m_building;
     bool m_pending{false};
     bool m_unattended{false};
-    std::size_t m_shapes{0}, m_instances{0}, m_triangles{0};
+    std::size_t m_shapes{0}, m_instances{0}, m_triangles{0}, m_treeTriangles{0};
     double m_milliseconds{0.0};
 
 public:
@@ -352,7 +354,7 @@ public:
         // Trees: grown once; the leaves baked into one foliage mesh per kind
         auto bark = pbr({0.3f, 0.22f, 0.15f}, 0.9f);
         auto foliage = pbr({1.0f, 1.0f, 1.0f}, 0.85f, true);
-        const MeshData leafModel = ivfproc::leaf(4);
+        const MeshData leafModel = ivfproc::leaf(4, {.segments = 3}); // small on screen: few triangles
         for (int k = 0; k < TreeKinds; ++k)
         {
             const auto seed = static_cast<std::uint32_t>(11 + k);
@@ -364,15 +366,17 @@ public:
             growth.tropism = {0.0f, 0.2f, 0.0f};
             growth.tipRadius = 0.015f;
             auto tree = ivfproc::colonize(crown, growth);
-            ivfproc::addLeaves(tree, {.maxRadius = 0.04f, .spacing = 0.22f, .sizeRange = {0.35f, 0.5f}, .spread = 60.0f,
+            ivfproc::addLeaves(tree, {.maxRadius = 0.04f, .spacing = 0.3f, .sizeRange = {0.45f, 0.62f}, .spread = 60.0f,
                                       .droop = 0.3f, .seed = seed});
-            m_wood[static_cast<std::size_t>(k)] =
-                instanced(ivfproc::branchMesh(tree, {.sides = 7, .minSides = 3, .minRadius = 0.02f}), bark);
-            m_foliage[static_cast<std::size_t>(k)] =
-                instanced(ivfproc::bakeInstances(leafModel, tree.leaves, 0.15f), foliage);
+            const MeshData wood = ivfproc::branchMesh(tree, {.sides = 6, .minSides = 3, .minRadius = 0.025f});
+            const MeshData leaves = ivfproc::bakeInstances(leafModel, tree.leaves, 0.15f);
+            m_treeTriangles += (wood.indices.size() + leaves.indices.size()) / TreeKinds;
+            m_wood[static_cast<std::size_t>(k)] = instanced(wood, bark);
+            m_foliage[static_cast<std::size_t>(k)] = instanced(leaves, foliage);
         }
 
         rebuild();
+        ivf::logInfo(std::format("{} shapes, {} instances; trees of {} triangles", m_shapes, m_instances, m_treeTriangles), "City");
 
         cameraManipulator()->setCameraPosition({95.0f, 70.0f, 105.0f});
         cameraManipulator()->setCameraTarget({0.0f, 0.0f, 0.0f});
@@ -466,6 +470,7 @@ public:
         ImGui::Separator();
         ImGui::Text("%zu shapes in %.0f ms", m_shapes, m_milliseconds);
         ImGui::Text("%zu triangles, %zu instances", m_triangles, m_instances);
+        ImGui::Text("Trees: %zu triangles each", m_treeTriangles);
         if (m_building.valid())
             ImGui::TextDisabled("Building...");
         ImGui::End();

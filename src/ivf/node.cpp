@@ -5,6 +5,7 @@
 #include <ivf/selection_manager.h>
 #include <ivf/transform_manager.h>
 #include <ivf/shader_manager.h>
+#include <ivf/texture_manager.h>
 
 using namespace ivf;
 
@@ -198,8 +199,22 @@ std::shared_ptr<Texture> ivf::Node::texture(size_t index)
 
 void ivf::Node::bindTextures()
 {
-    auto program = RenderContext::currentOrFallback()->shaders()->currentProgram();
-    
+    auto context = RenderContext::currentOrFallback();
+    auto program = context->shaders()->currentProgram();
+    auto textureManager = context->textures();
+
+    // The stock shader's texture switch and blend state are uniforms of the program, shared by
+    // all draws: set them for this node's draw, so nothing drawn before (a TextNode turns
+    // texturing off, a texture with its own blend mode) leaks into it. The blend mode comes from
+    // the first texture if it has its own (Texture::setUseLocalBlendMode()), else from the
+    // TextureManager; TextureManager::setUseTexture(false) turns texturing off everywhere.
+    const std::shared_ptr<Texture> first = m_textures.empty() ? m_texture : m_textures.front();
+    const bool local = first && first->useLocalBlendMode() != 0;
+    program->uniformBool("useTexture", first != nullptr && textureManager->useTexture());
+    program->uniformInt("blendMode",
+                        static_cast<int>(local ? first->blendMode() : textureManager->textureBlendMode()));
+    program->uniformFloat("blendFactor", local ? first->blendFactor() : textureManager->blendFactor());
+
     if (m_useMultiTexturing && m_textures.size() > 1) {
         // Multitexture path - using span for safe access
         program->uniformBool("useMultiTexturing", true);

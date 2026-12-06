@@ -20,6 +20,17 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   (`cmake/ivf2_example_catalog.cmake`); built examples missing from the index give a warning.
   See the guide page "Example Launcher".
 
+### Fixed
+
+- Texture state of the stock shader: `useTexture`, `blendMode` and `blendFactor` were uniforms
+  shared by all draws, so a textured node drawn after a `TextNode` (which turns texturing off)
+  was drawn untextured, untextured nodes were textured while `TextureManager::setUseTexture(true)`
+  was on, and a texture's local blend mode was left in place for the next node. Now
+  `Node::bindTextures()` sets them for each node's draw (the texture's own blend mode, else the
+  `TextureManager`'s) and the renderer turns texturing off for nodes without textures. The
+  shader's defaults are the `TextureManager`'s (Normal, factor 1); `Texture::bind()` no longer
+  changes the `TextureManager`.
+
 ## [2.0.0-beta.1] - 2026-12-05
 
 The first beta: the API is meant to stay as it is until 2.0.0. This release adds rigid body

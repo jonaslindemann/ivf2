@@ -48,14 +48,6 @@ Open:
 - **Render queue and context (1.2, 2.1):** materials applied with the renderer's explicit
   context instead of `RenderContext::currentOrFallback()`; `setMaterialOverride()` (decided,
   opt-in).
-- **Texture state of the stock shader:** `useTexture`, `blendMode` and `blendFactor` are global
-  uniforms. `Material::apply()` does not set `useTexture` (only `TextureManager::setUseTexture()`
-  does), and `TextNode` turns it off after every label, so a textured node drawn after any text
-  in the same pass is drawn untextured; the multiply blend mode is the shader's default until a
-  `TextureManager` sets one. Fix: the renderer (or `Node::bindTextures()`/`unbindTextures()`)
-  sets `useTexture` and the blend state per draw item from the node's textures. Changes how
-  some examples render, so it needs new visual references. The launcher works around it
-  (`CanvasNode` in `examples/launcher/corridor_builder.cpp`).
 - **Dependencies (1.3):** ImGui out of the core (`DebugDraw::drawUi()` labels).
 - **Error handling (1.6):** `GpuProceduralTexture`, `ShaderWatcher` and `Effect::load()` to
   `Result`.

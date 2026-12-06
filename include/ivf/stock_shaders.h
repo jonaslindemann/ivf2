@@ -149,8 +149,8 @@ vec4 sampleTextureUnit(int i, vec2 uv, vec2 dx, vec2 dy)
 
 uniform Material material;
 
-uniform int blendMode = TEX_BLEND_MULTIPLY;
-uniform float blendFactor = 0.5;
+uniform int blendMode = TEX_BLEND_NORMAL; // TextureManager's defaults; set per draw by Node::bindTextures()
+uniform float blendFactor = 1.0;
 
 uniform bool selectionRendering = false;
 uniform uint objectId;

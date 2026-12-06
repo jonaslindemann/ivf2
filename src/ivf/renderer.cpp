@@ -3,7 +3,9 @@
 #include <ivf/material.h>
 #include <ivf/mesh_node.h>
 #include <ivf/node.h>
+#include <ivf/program.h>
 #include <ivf/render_context.h>
+#include <ivf/shader_manager.h>
 #include <ivf/transform_manager.h>
 
 #include <glad/glad.h>
@@ -121,6 +123,11 @@ void Renderer::execute(const RenderQueue &queue, const Frustum &frustum, const S
         }
         if (inheritTextures)
             item.textureSource->bindTextures();
+        else if (!node->m_useTexture)
+        {
+            if (auto program = ctx.shaders()->currentProgram())
+                program->uniformBool("useTexture", false); // no textures: untextured
+        }
 
         const DrawContext drawContext{ctx, m_pass, item, view, projection, instances};
         auto drawNode = [node, &drawContext] {

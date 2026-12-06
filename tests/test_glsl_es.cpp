@@ -199,7 +199,7 @@ IVF_TEST(builtin_shaders_translate_without_warnings)
     const auto dither = translateToGlslEs(dither_frag_shader_source);
     IVF_CHECK(findDefault(dither, "ditherMatrix") != nullptr && findDefault(dither, "ditherMatrix")->arraySize == 16);
     const auto stock = translateToGlslEs(basic_frag_shader_source);
-    IVF_CHECK(findDefault(stock, "blendMode") != nullptr && findDefault(stock, "blendMode")->values[0] == 1.0);
+    IVF_CHECK(findDefault(stock, "blendFactor") != nullptr && findDefault(stock, "blendFactor")->values[0] == 1.0);
 }
 
 IVF_TEST_MAIN()

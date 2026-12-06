@@ -51,11 +51,7 @@ void Texture::bind()
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, m_wrapT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, m_minFilter);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, m_magFilter);
-    if (m_useLocalBlendMode)
-    {
-        RenderContext::currentOrFallback()->textures()->setTextureBlendMode(m_blendMode);
-        RenderContext::currentOrFallback()->textures()->setBlendFactor(m_blendFactor);
-    }
+    // A local blend mode is applied per draw by Node::bindTextures(), not here
     GL_ERR_END("Texture::bind()");
 }
 
@@ -161,8 +157,6 @@ void Texture::setImage(int width, int height, int channels, const unsigned char 
 
 void Texture::unbind()
 {
-    if (m_useLocalBlendMode)
-        RenderContext::currentOrFallback()->textures()->restoreState();
     GL_ERR(glBindTexture(GL_TEXTURE_2D, 0));
 }
 

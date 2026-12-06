@@ -61,11 +61,11 @@ public:
         if (!renderContext()->shaders()->loadBumpShader())
             return -1; // the reason is already logged
 
-        // Enable texture sampling in the basic shader (used by the left sphere).
-        // The bump shader gets useTexture forwarded from the material in BumpMaterial::apply().
+        // Textures multiply the lit colour (the default, Normal, shows them unlit), so the light
+        // and the normal map's bumps show on both spheres.
         auto texMgr = renderContext()->textures();
-        texMgr->setUseTexture(true);
-        texMgr->apply();
+        texMgr->setTextureBlendMode(TextureBlendMode::Multiply);
+        texMgr->setBlendFactor(1.0f);
 
         // Single orbiting point light for maximum bump-map impact.
         auto lightMgr = renderContext()->lights();

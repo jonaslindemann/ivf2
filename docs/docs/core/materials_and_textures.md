@@ -74,22 +74,32 @@ box->setPos(glm::vec3(3.0, 0.0, 0.0));
 
 There are some propoerties the control how the texture is applied to the node. The `setWrapT()` and `setWrapS()` methods control how the texture is wrapped around the node. The `setMinFilter()` and `setMagFilter()` methods control how the texture is filtered when it is scaled. 
 
-How textures are applied is controlled by the `TextureManager` of the window's render context.
+How a texture is combined with the lit colour of the material is its blend mode: `Normal` shows
+the texture as it is (unlit), `Multiply` multiplies it with the lit colour (so lights and shadows
+show on it), `Add`, `Screen`, `Overlay` and `Decal` mix them in other ways. The blend factor
+fades between the material colour (0) and the blended result (1). The `TextureManager` of the
+render context holds the mode used by default (`Normal`, factor 1), and can turn texturing off
+everywhere:
 
 ```cpp
 auto texMgr = renderContext()->textures();
-texMgr->setTextureBlendMode(TextureBlendMode::Normal);
-texMgr->setUseTextures(true);
-texMgr->setBlendFactor(0.5);
+texMgr->setTextureBlendMode(TextureBlendMode::Multiply);
+texMgr->setBlendFactor(1.0f);
+texMgr->setUseTexture(true); // the default; false draws every node untextured
 ```
 
-The `Texture` class can also control blending if `setUseLocalBlending` is set to true. This will use the local blending mode for the texture. The `setBlendFactor` method of the class controls how much of the texture is blended with the material. A value of 0 means no blending, while a value of 1 means full blending.
+A texture can have a blend mode of its own instead, used for the nodes it is on:
 
 ```cpp
 auto tex = Texture::create();
 tex->load("assets/pop_cat.png");
-tex->setUseLocalBlending(true);
-tex->setBlendFactor(0.5);
+tex->setUseLocalBlendMode(true);
+tex->setBlendMode(TextureBlendMode::Multiply);
+tex->setBlendFactor(0.5f);
 ```
+
+The texture state is set for each node as it is drawn: a node with textures (its own, or
+inherited from a group) is drawn textured with its blend mode, a node without is drawn
+untextured, whatever was drawn before it (text, other textures).
 
 

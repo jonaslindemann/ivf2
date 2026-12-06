@@ -8,12 +8,8 @@
 #include <ivf/logger.h>
 #include <ivf/mesh_data.h>
 #include <ivf/plane.h>
-#include <ivf/program.h>
-#include <ivf/render_context.h>
 #include <ivf/render_layer.h>
-#include <ivf/shader_manager.h>
 #include <ivf/skybox.h>
-#include <ivf/texture_manager.h>
 #include <ivf/text_node.h>
 #include <ivf/version.h>
 
@@ -50,27 +46,6 @@ glm::quat facing(glm::vec3 normal)
     return glm::angleAxis(std::atan2(normal.x, normal.z), glm::vec3(0.0f, 1.0f, 0.0f));
 }
 
-// A picture. The stock shader's useTexture switch and texture blend mode are global state
-// (TextNode turns texturing off after each label), so the canvas sets them around its own draw.
-class CanvasNode : public ivf::MeshNode {
-protected:
-    void doPreDraw() override
-    {
-        MeshNode::doPreDraw();
-        const auto material = this->material();
-        const bool textured = material && material->useTexture() && texture();
-        auto program = ivf::RenderContext::currentOrFallback()->shaders()->currentProgram();
-        program->uniformBool("useTexture", textured);
-        program->uniformInt("blendMode", static_cast<int>(ivf::TextureBlendMode::Normal)); // the picture as it is
-        program->uniformFloat("blendFactor", 1.0f);
-    }
-    void doPostDraw() override
-    {
-        ivf::RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool("useTexture", false);
-        MeshNode::doPostDraw();
-    }
-};
-
 // A quad in the XY plane facing +Z, texture upright.
 std::shared_ptr<ivf::MeshNode> makeQuad(float width, float height)
 {
@@ -81,7 +56,7 @@ std::shared_ptr<ivf::MeshNode> makeQuad(float width, float height)
     data.normals.assign(4, {0.0f, 0.0f, 1.0f});
     data.texCoords = {{0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}};
     data.indices = {{3, 2, 1}, {3, 1, 0}};
-    auto node = std::make_shared<CanvasNode>();
+    auto node = ivf::MeshNode::create();
     node->createFromMeshData(data);
     return node;
 }

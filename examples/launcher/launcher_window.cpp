@@ -828,8 +828,14 @@ void LauncherWindow::applySearchHighlight()
     for (auto &spot : m_plan.spots)
     {
         const bool match = matchesSearch(spot.exhibit);
-        if (m_builder->thumbnail(spot.exhibit))
-            spot.canvasMaterial->setUseTexture(match);
+        if (auto thumbnail = m_builder->thumbnail(spot.exhibit))
+        {
+            const bool shown = spot.canvas->texture() != nullptr;
+            if (match && !shown)
+                spot.canvas->setTexture(thumbnail);
+            else if (!match && shown)
+                spot.canvas->clearTextures();
+        }
         else
             spot.canvasMaterial->setDiffuseColor({glm::vec3(0.22f, 0.24f, 0.28f) * (match ? 1.0f : 0.3f), 1.0f});
     }

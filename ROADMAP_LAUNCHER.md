@@ -252,8 +252,8 @@ Differences from the plan:
 - Lighting: no ceiling and no per-wing lights. A procedural HDR sky (`EnvironmentMap`) lights
   the PBR materials and is the skybox; a sun with cascaded PCSS shadows; six spot lights that
   follow the viewer and fade between the nearest pictures (three with shadows: four shadow
-  maps in all); 4x MSAA and `SsaoEffect`. Pictures are unshaded textures (`CanvasNode` sets
-  the stock shader's global `useTexture`/blend state around its draw). No fog.
+  maps in all); 4x MSAA and `SsaoEffect`. Pictures are unshaded textures (blend mode Normal;
+  the texture state is set per draw since the fix of the stock shader's global texture state). No fog.
 - Looking: drag with the left or the right mouse button; a left click without dragging goes
   to the picture.
 - The scene window's A, S and digit shortcuts are taken over for walking and halls

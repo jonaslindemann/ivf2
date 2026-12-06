@@ -9,6 +9,7 @@
 #include <ivf/plane.h>
 #include <ivf/program.h>
 #include <ivf/render_context.h>
+#include <ivf/render_layer.h>
 #include <ivf/shader_manager.h>
 #include <ivf/texture_manager.h>
 #include <ivf/text_node.h>
@@ -232,6 +233,9 @@ void CorridorBuilder::addLabel(ivf::CompositeNodePtr root, const std::string &te
     label->setColor(color);
     label->setPos(pos + normal * 0.02f);
     label->setRotation(facing(normal));
+    // Drawn after the opaque geometry: the clear parts of the glyph quads must not hide the
+    // plaque behind them (opaque items are drawn front to back)
+    label->setRenderLayer(ivf::RenderLayer::Transparent);
     root->add(label);
 #else
     // Without FreeType the window shows labels with ImGui instead

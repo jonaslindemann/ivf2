@@ -12,8 +12,10 @@
 #include "catalog.h"
 
 #include <ivf/composite_node.h>
+#include <ivf/environment_map.h>
 #include <ivf/material.h>
 #include <ivf/mesh_node.h>
+#include <ivf/pbr_material.h>
 #include <ivf/texture.h>
 #include <ivf/transform_node.h>
 
@@ -50,7 +52,9 @@ struct ExhibitSpot {
     float width{0.0f};                     ///< Picture width.
     bool lobby{false};                     ///< The large copy in the lobby.
     std::shared_ptr<ivf::MeshNode> canvas; ///< The picture (picked by the mouse).
-    ivf::MaterialPtr frameMaterial;        ///< Frame material (highlighted on hover).
+    ivf::PBRMaterialPtr frameMaterial;     ///< Frame material (gold when current, glows on hover).
+    glm::vec3 lightPosition{0.0f};         ///< Where a spot light for the picture hangs.
+    glm::vec3 lightTarget{0.0f};           ///< Where it points.
     ivf::MaterialPtr canvasMaterial;       ///< Picture material (dimmed by the search).
 };
 
@@ -81,6 +85,12 @@ struct FloorPlan {
 /** @brief Eye height when walking. */
 inline constexpr float EyeHeight = 1.7f;
 
+/** @brief Walnut colour of a frame. */
+inline constexpr glm::vec3 FrameColor{0.10f, 0.065f, 0.04f};
+
+/** @brief Direction towards the sun (the sky's and the sun light's). */
+[[nodiscard]] glm::vec3 sunDirection();
+
 /** @brief View direction for a yaw (radians, 0 = -Z, positive turns towards +X) and pitch. */
 [[nodiscard]] glm::vec3 viewDirection(float yaw, float pitch = 0.0f);
 
@@ -110,6 +120,7 @@ public:
 
 private:
     ivf::TexturePtr loadThumbnail(const std::filesystem::path &file, bool grey);
+    ivf::PBRMaterialPtr pbr(glm::vec3 albedo, float roughness, float metallic = 0.0f);
     void addWall(ivf::CompositeNodePtr root, FloorPlan &plan, glm::vec2 a, glm::vec2 b, float height);
     void addLabel(ivf::CompositeNodePtr root, const std::string &text, glm::vec3 pos, glm::vec3 normal, float size,
                   glm::vec3 color);
@@ -119,6 +130,7 @@ private:
     const Catalog &m_catalog;
     std::map<int, ivf::TexturePtr> m_thumbnails;
     ivf::MaterialPtr m_wallMaterial;
+    ivf::EnvironmentMapPtr m_environment;
 };
 
 } // namespace launcher

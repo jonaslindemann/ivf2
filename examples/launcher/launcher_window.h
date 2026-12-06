@@ -10,6 +10,8 @@
 #include "corridor_builder.h"
 #include "process_runner.h"
 
+#include <ivf/spot_light.h>
+#include <ivf/ssao_effect.h>
 #include <ivfui/glfw_scene_window.h>
 
 #include <filesystem>
@@ -61,6 +63,7 @@ private:
     void updateProximity();
     void updateHover();
     void applyCamera();
+    void updateSpotLights(float dt);
     [[nodiscard]] bool collides(glm::vec2 p) const;
 
     // Running
@@ -95,8 +98,21 @@ private:
     float m_yaw{0.0f};
     float m_pitch{0.0f};
     bool m_looking{false};
+    bool m_leftDown{false}; ///< Left button held: a drag looks around, a click travels.
+    bool m_dragged{false};
+    double m_pressX{0.0};
+    double m_pressY{0.0};
     double m_lastMouseX{0.0};
     double m_lastMouseY{0.0};
+
+    // Gallery spot lights that follow the viewer: the pictures nearest to the eye are lit
+    struct SpotSlot {
+        ivf::SpotLightPtr light;
+        int spot{-1};      ///< Index in FloorPlan::spots, -1 if free.
+        float level{0.0f}; ///< Fade 0..1.
+    };
+    std::vector<SpotSlot> m_spotSlots;
+    ivf::SsaoEffectPtr m_ssao;
 
     // Travel along a path of points
     bool m_traveling{false};

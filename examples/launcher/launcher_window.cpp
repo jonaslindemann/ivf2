@@ -98,24 +98,63 @@ int LauncherWindow::onSetup()
     disableHeadlight();
     disableAxis();
     disableGrid();
-    setClearColor({0.05f, 0.05f, 0.06f, 1.0f});
+    setClearColor({0.55f, 0.62f, 0.72f, 1.0f});
 
+    // Lighting: the sun (cascaded soft shadows) and a cool fill from the sky; the sky itself
+    // lights the PBR materials (CorridorBuilder's environment map)
     auto lights = renderContext()->lights();
     lights->clearLights();
     lights->enableLighting();
-    auto key = lights->addDirectionalLight();
-    key->setDirection({-0.35f, -1.0f, -0.55f});
-    key->setDiffuseColor(glm::vec3(0.75f, 0.72f, 0.66f));
-    key->setAmbientColor(glm::vec3(0.38f, 0.38f, 0.40f));
-    key->setSpecularColor(glm::vec3(0.3f, 0.3f, 0.3f));
-    key->setEnabled(true);
+    lights->setUseShadows(true);
+    auto sun = lights->addDirectionalLight();
+    sun->setDirection(-sunDirection());
+    sun->setDiffuseColor(glm::vec3(3.2f, 3.0f, 2.7f));
+    sun->setSpecularColor(glm::vec3(3.2f, 3.0f, 2.7f));
+    sun->setAmbientColor(glm::vec3(0.0f));
+    sun->setCastShadows(true);
+    sun->setShadowCascades(3);
+    sun->setShadowDistance(45.0f);
+    sun->setShadowMapSize(2048, 2048);
+    sun->setShadowFilter(ivf::ShadowFilter::Pcss);
+    sun->setShadowSoftness(0.03f);
+    sun->setShadowNormalBias(1.0f);
+    sun->setEnabled(true);
     auto fill = lights->addDirectionalLight();
-    fill->setDirection({0.6f, -0.5f, 0.7f});
-    fill->setDiffuseColor(glm::vec3(0.30f, 0.32f, 0.38f));
-    fill->setAmbientColor(glm::vec3(0.0f));
+    fill->setDirection({-0.5f, -0.6f, -0.7f});
+    fill->setDiffuseColor(glm::vec3(0.25f, 0.28f, 0.36f));
     fill->setSpecularColor(glm::vec3(0.0f));
+    fill->setAmbientColor(glm::vec3(0.0f));
     fill->setEnabled(true);
+
+    // Gallery spot lights for the pictures near the viewer (updateSpotLights()); the first three
+    // cast shadows (with the sun, the four shadow maps there are)
+    for (int i = 0; i < 6; ++i)
+    {
+        SpotSlot slot;
+        slot.light = lights->addSpotLight();
+        slot.light->setCutoff(22.0f, 30.0f);
+        slot.light->setAttenuation(1.0f, 0.09f, 0.032f);
+        slot.light->setAmbientColor(glm::vec3(0.0f));
+        slot.light->setDiffuseColor(glm::vec3(0.0f));
+        slot.light->setSpecularColor(glm::vec3(0.0f));
+        slot.light->setEnabled(false);
+        if (i < 3)
+        {
+            slot.light->setCastShadows(true);
+            slot.light->setShadowMapSize(1024, 1024);
+            slot.light->setShadowFilter(ivf::ShadowFilter::Pcf);
+            slot.light->setShadowFilterRadius(2);
+        }
+        m_spotSlots.push_back(slot);
+    }
     lights->apply();
+
+    // Offscreen rendering: 4x MSAA and ambient occlusion in corners and under the frames
+    setRenderToTexture(true);
+    setMsaaSamples(4);
+    m_ssao = ivf::SsaoEffect::create();
+    m_ssao->load();
+    addEffect(m_ssao);
 
     m_builder = std::make_unique<CorridorBuilder>(m_catalog);
     m_plan = m_builder->build(scene());
@@ -133,8 +172,8 @@ int LauncherWindow::onSetup()
     if (m_current < 0)
         select(m_catalog.find("hello_ivf") >= 0 ? m_catalog.find("hello_ivf") : 0);
 
-    // IVF2_LAUNCHER_EXHIBIT=<name> starts in front of an example, IVF2_LAUNCHER_CODE=1 with its
-    // source shown (screenshots, testing)
+    // IVF2_LAUNCHER_EXHIBIT=<name> starts in front of an example, IVF2_LAUNCHER_HALL=<n> at the
+    // entrance of hall n, IVF2_LAUNCHER_CODE=1 with the source shown (screenshots, testing)
     if (const char *name = std::getenv("IVF2_LAUNCHER_EXHIBIT"); name && name[0] != '\0')
     {
         if (const ExhibitSpot *spot = m_plan.spotOf(m_catalog.find(name)))
@@ -146,12 +185,21 @@ int LauncherWindow::onSetup()
         else
             ivf::logWarning(std::string("IVF2_LAUNCHER_EXHIBIT: no example ") + name, "Launcher");
     }
+    if (const char *hall = std::getenv("IVF2_LAUNCHER_HALL"); hall && hall[0] != 0)
+    {
+        const int h = std::atoi(hall) - 1;
+        if (h >= 0 && h < static_cast<int>(m_plan.halls.size()))
+        {
+            m_eye = m_plan.halls[h].entrance;
+            m_yaw = m_plan.halls[h].yaw;
+        }
+    }
     if (envSet("IVF2_LAUNCHER_CODE"))
         m_showCode = std::string(std::getenv("IVF2_LAUNCHER_CODE")) != "0";
     applyCamera();
 
     addShortcutHelp("W A S D", "Walk (Shift: faster)", "Launcher");
-    addShortcutHelp("Right mouse", "Look around", "Launcher");
+    addShortcutHelp("Left or right drag", "Look around", "Launcher");
     addShortcutHelp("Left click", "Go to a picture", "Launcher");
     addShortcutHelp("Double click", "Run the picture's example", "Launcher");
     addShortcutHelp("Left / Right", "Previous / next example", "Launcher");
@@ -372,18 +420,73 @@ void LauncherWindow::updateHover()
     }
     m_hoverSpot = hover;
 
-    // Frames: gold for the current exhibit, the hall colour under the mouse
+    // Frames: walnut, gold for the current exhibit, glowing in the hall colour under the mouse
     for (int i = 0; i < static_cast<int>(m_plan.spots.size()); ++i)
     {
         const auto &spot = m_plan.spots[i];
-        glm::vec3 color{0.16f, 0.12f, 0.09f};
-        if (spot.exhibit == m_current)
-            color = {0.85f, 0.66f, 0.25f};
-        if (i == hover)
-            color = hallColor(m_catalog.exhibits[spot.exhibit].hallIndex) * 1.1f;
-        spot.frameMaterial->setDiffuseColor({color, 1.0f});
-        spot.frameMaterial->setAmbientColor({color * 0.5f, 1.0f});
+        const bool current = spot.exhibit == m_current;
+        spot.frameMaterial->setAlbedo(current ? glm::vec4(1.0f, 0.78f, 0.34f, 1.0f) : glm::vec4(FrameColor, 1.0f));
+        spot.frameMaterial->setMetallic(current ? 1.0f : 0.0f);
+        spot.frameMaterial->setRoughness(current ? 0.25f : 0.45f);
+        spot.frameMaterial->setEmissive(i == hover ? hallColor(m_catalog.exhibits[spot.exhibit].hallIndex) * 1.5f
+                                                   : glm::vec3(0.0f));
     }
+}
+
+void LauncherWindow::updateSpotLights(float dt)
+{
+    // The pictures nearest to the eye (in front of their wall) get a spot light each; lights
+    // fade out before they move to another picture
+    std::vector<std::pair<float, int>> nearest;
+    for (int i = 0; i < static_cast<int>(m_plan.spots.size()); ++i)
+    {
+        const auto &spot = m_plan.spots[i];
+        if (glm::dot(m_eye - spot.canvasCenter, spot.normal) <= 0.0f)
+            continue; // behind the wall
+        nearest.emplace_back(glm::distance(m_eye, spot.canvasCenter), i);
+    }
+    const std::size_t count = std::min(nearest.size(), m_spotSlots.size());
+    std::partial_sort(nearest.begin(), nearest.begin() + static_cast<std::ptrdiff_t>(count), nearest.end());
+    std::vector<int> wanted;
+    for (std::size_t i = 0; i < count; ++i)
+        wanted.push_back(nearest[i].second);
+
+    const float step = dt * 4.0f;
+    for (auto &slot : m_spotSlots)
+        if (slot.spot >= 0)
+        {
+            const bool keep = std::find(wanted.begin(), wanted.end(), slot.spot) != wanted.end();
+            slot.level = std::clamp(slot.level + (keep ? step : -step), 0.0f, 1.0f);
+            if (!keep && slot.level <= 0.0f)
+                slot.spot = -1;
+        }
+    for (int spot : wanted)
+    {
+        bool lit = false;
+        for (const auto &slot : m_spotSlots)
+            lit = lit || slot.spot == spot;
+        if (lit)
+            continue;
+        for (auto &slot : m_spotSlots)
+            if (slot.spot < 0)
+            {
+                const auto &s = m_plan.spots[spot];
+                slot.spot = spot;
+                slot.level = 0.0f;
+                slot.light->setPosition(s.lightPosition);
+                slot.light->setDirection(glm::normalize(s.lightTarget - s.lightPosition));
+                slot.light->setCutoff(s.lobby ? 32.0f : 22.0f, s.lobby ? 40.0f : 30.0f);
+                break;
+            }
+    }
+    for (auto &slot : m_spotSlots)
+    {
+        const glm::vec3 color = glm::vec3(9.0f, 7.8f, 6.2f) * slot.level;
+        slot.light->setDiffuseColor(color);
+        slot.light->setSpecularColor(color);
+        slot.light->setEnabled(slot.spot >= 0 && slot.level > 0.0f);
+    }
+    renderContext()->lights()->apply();
 }
 
 void LauncherWindow::applyCamera()
@@ -452,11 +555,28 @@ void LauncherWindow::onMouseButton(ivf::MouseButton button, ivf::InputAction act
         return;
     }
 
-    if (button == ivf::MouseButton::Left && action == ivf::InputAction::Press && !overUi && m_hoverSpot >= 0)
+    // Left button: a drag looks around, a click goes to the picture under the mouse
+    if (button == ivf::MouseButton::Left)
     {
-        const ExhibitSpot &spot = m_plan.spots[m_hoverSpot];
-        select(spot.exhibit);
-        travelTo(spot.standPoint, spot.yaw);
+        if (action == ivf::InputAction::Press && !overUi)
+        {
+            m_leftDown = true;
+            m_dragged = false;
+            m_pressX = m_lastMouseX = mouseX();
+            m_pressY = m_lastMouseY = mouseY();
+        }
+        else if (action == ivf::InputAction::Release && m_leftDown)
+        {
+            if (!m_dragged && m_hoverSpot >= 0)
+            {
+                const ExhibitSpot &spot = m_plan.spots[m_hoverSpot];
+                select(spot.exhibit);
+                travelTo(spot.standPoint, spot.yaw);
+            }
+            m_leftDown = false;
+            m_dragged = false;
+            m_looking = false;
+        }
     }
 }
 
@@ -469,6 +589,12 @@ void LauncherWindow::onDoubleClick(ivf::MouseButton button, ivf::Modifiers /*mod
 
 void LauncherWindow::onMousePosition(double x, double y)
 {
+    if (m_leftDown && !m_dragged && std::hypot(x - m_pressX, y - m_pressY) > 4.0)
+    {
+        m_dragged = true;
+        m_looking = true;
+        m_traveling = false;
+    }
     if (m_looking)
     {
         constexpr float sensitivity = 0.0035f;
@@ -535,6 +661,7 @@ void LauncherWindow::onUpdate()
     if (!m_traveling)
         updateProximity();
     updateHover();
+    updateSpotLights(dt);
     applySearchHighlight();
     applyCamera();
 

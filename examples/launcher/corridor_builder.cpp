@@ -3,6 +3,7 @@
 #include <ivf/box.h>
 #include <ivf/config.h>
 #include <ivf/cylinder.h>
+#include <ivf/environment_map.h>
 #include <ivf/image_io.h>
 #include <ivf/logger.h>
 #include <ivf/mesh_data.h>
@@ -11,6 +12,7 @@
 #include <ivf/render_context.h>
 #include <ivf/render_layer.h>
 #include <ivf/shader_manager.h>
+#include <ivf/skybox.h>
 #include <ivf/texture_manager.h>
 #include <ivf/text_node.h>
 #include <ivf/version.h>
@@ -136,6 +138,25 @@ glm::vec3 hallColor(int index)
 CorridorBuilder::CorridorBuilder(const Catalog &catalog) : m_catalog(catalog)
 {}
 
+glm::vec3 sunDirection()
+{
+    return glm::normalize(glm::vec3(0.45f, 0.8f, 0.35f));
+}
+
+ivf::PBRMaterialPtr CorridorBuilder::pbr(glm::vec3 albedo, float roughness, float metallic)
+{
+    auto material = ivf::PBRMaterial::create();
+    material->setAlbedo(glm::vec4(albedo, 1.0f));
+    material->setRoughness(roughness);
+    material->setMetallic(metallic);
+    if (m_environment)
+    {
+        material->setEnvironment(m_environment);  // ambient light and reflections from the sky
+        material->setEnvironmentIntensity(0.55f); // leaves room for the sun's shadows
+    }
+    return material;
+}
+
 ivf::TexturePtr CorridorBuilder::loadThumbnail(const std::filesystem::path &file, bool grey)
 {
     int width = 0, height = 0, channels = 0;
@@ -236,6 +257,7 @@ void CorridorBuilder::addLabel(ivf::CompositeNodePtr root, const std::string &te
     // Drawn after the opaque geometry: the clear parts of the glyph quads must not hide the
     // plaque behind them (opaque items are drawn front to back)
     label->setRenderLayer(ivf::RenderLayer::Transparent);
+    label->setCastShadows(false);
     root->add(label);
 #else
     // Without FreeType the window shows labels with ImGui instead
@@ -264,10 +286,13 @@ ExhibitSpot CorridorBuilder::addExhibit(ivf::CompositeNodePtr root, int exhibit,
     spot.lobby = lobby;
     spot.standPoint = glm::vec3(center.x, EyeHeight, center.z) + normal * (ViewDistance * width / CanvasWidth);
     spot.yaw = yawOf(-normal);
+    // A gallery spot light high in front of the picture, aimed at it
+    spot.lightPosition = glm::vec3(center.x, WallHeight - 0.3f, center.z) + normal * (1.6f * width / CanvasWidth);
+    spot.lightTarget = center - glm::vec3(0.0f, 0.15f * width / CanvasWidth, 0.0f);
 
     // Frame: a thin box behind the picture
     const float border = 0.09f * width / CanvasWidth;
-    spot.frameMaterial = makeMaterial({0.16f, 0.12f, 0.09f}, true, 40.0f);
+    spot.frameMaterial = pbr(FrameColor, 0.45f);
     auto frame = makeBox(center - normal * 0.03f, {width + 2 * border, height + 2 * border, 0.06f}, spot.frameMaterial);
     frame->setRotation(rotation);
     frame->setPos(center - normal * 0.03f);
@@ -287,6 +312,7 @@ ExhibitSpot CorridorBuilder::addExhibit(ivf::CompositeNodePtr root, int exhibit,
     spot.canvas->setName("canvas:" + ex.name);
     spot.canvas->setPos(center + normal * 0.005f);
     spot.canvas->setRotation(rotation);
+    spot.canvas->setCastShadows(false); // lies on the frame
     if (texture)
     {
         spot.canvasMaterial->setUseTexture(true);
@@ -303,7 +329,7 @@ ExhibitSpot CorridorBuilder::addExhibit(ivf::CompositeNodePtr root, int exhibit,
 
     // Name plaque below the picture
     const glm::vec3 plaqueCenter = center - glm::vec3(0.0f, height * 0.5f + border + 0.28f, 0.0f);
-    auto plaque = makeBox(plaqueCenter, {std::min(width, 1.5f), 0.32f, 0.04f}, makeMaterial(color * 0.55f));
+    auto plaque = makeBox(plaqueCenter, {std::min(width, 1.5f), 0.32f, 0.04f}, pbr(color * 0.45f, 0.55f));
     plaque->setRotation(rotation);
     plaque->setPos(plaqueCenter);
     root->add(plaque);
@@ -314,7 +340,7 @@ ExhibitSpot CorridorBuilder::addExhibit(ivf::CompositeNodePtr root, int exhibit,
     {
         const glm::vec3 side = glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), normal);
         const glm::vec3 base = glm::vec3(center.x, 0.0f, center.z) + normal * 0.9f;
-        auto brass = makeMaterial({0.78f, 0.62f, 0.28f}, true, 64.0f);
+        auto brass = pbr({1.0f, 0.78f, 0.45f}, 0.3f, 1.0f);
         for (float s : {-1.0f, 1.0f})
         {
             auto post = ivf::Cylinder::create(0.04, 0.95, 12, 1);
@@ -323,7 +349,7 @@ ExhibitSpot CorridorBuilder::addExhibit(ivf::CompositeNodePtr root, int exhibit,
             root->add(post);
         }
         auto rope =
-            makeBox(base + glm::vec3(0.0f, 0.85f, 0.0f), {width, 0.035f, 0.035f}, makeMaterial({0.6f, 0.08f, 0.1f}));
+            makeBox(base + glm::vec3(0.0f, 0.85f, 0.0f), {width, 0.035f, 0.035f}, pbr({0.55f, 0.05f, 0.07f}, 0.9f));
         rope->setRotation(rotation);
         rope->setPos(base + glm::vec3(0.0f, 0.85f, 0.0f));
         root->add(rope);
@@ -334,7 +360,19 @@ ExhibitSpot CorridorBuilder::addExhibit(ivf::CompositeNodePtr root, int exhibit,
 FloorPlan CorridorBuilder::build(ivf::CompositeNodePtr root)
 {
     FloorPlan plan;
-    m_wallMaterial = makeMaterial({0.82f, 0.80f, 0.76f}, true, 8.0f);
+    // The sky: background, ambient light and reflections of the PBR materials
+    m_environment = ivf::EnvironmentMap::create();
+    ivf::SkySettings sky;
+    sky.sunDirection = sunDirection();
+    sky.zenithColor = {0.20f, 0.36f, 0.75f};
+    sky.horizonColor = {0.80f, 0.84f, 0.92f};
+    sky.groundColor = {0.30f, 0.26f, 0.22f};
+    if (auto loaded = m_environment->loadSky(sky); !loaded)
+        m_environment.reset(); // logged; the materials do without
+    else
+        root->add(ivf::Skybox::create(m_environment->cubemap()));
+
+    m_wallMaterial = pbr({0.80f, 0.78f, 0.74f}, 0.9f);
     const int hallCount = static_cast<int>(m_catalog.halls.size());
 
     // Wings along the spine, alternating left (-x) and right (+x)
@@ -367,13 +405,8 @@ FloorPlan CorridorBuilder::build(ivf::CompositeNodePtr root)
     const glm::vec2 boundsCenter = plan.bounds.center();
     auto floor = ivf::Plane::create(boundsSize.x * 0.5, boundsSize.y * 0.5, 1, 1);
     floor->setPos({boundsCenter.x, 0.0f, boundsCenter.y});
-    floor->setMaterial(makeMaterial({0.30f, 0.27f, 0.24f}, true, 24.0f));
+    floor->setMaterial(pbr({0.22f, 0.14f, 0.08f}, 0.42f)); // polished wood; open to the sky above
     root->add(floor);
-    auto ceiling = ivf::Plane::create(boundsSize.x * 0.5, boundsSize.y * 0.5, 1, 1);
-    ceiling->setPos({boundsCenter.x, WallHeight, boundsCenter.y});
-    ceiling->setRotation(glm::angleAxis(std::numbers::pi_v<float>, glm::vec3(1.0f, 0.0f, 0.0f)));
-    ceiling->setMaterial(makeMaterial({0.55f, 0.55f, 0.56f}, true, 4.0f));
-    root->add(ceiling);
 
     // Lobby: back wall, side walls, front wall with the opening to the spine
     addWall(root, plan, {-LobbyHalfWidth, LobbyDepth}, {LobbyHalfWidth, LobbyDepth}, WallHeight);
@@ -394,7 +427,7 @@ FloorPlan CorridorBuilder::build(ivf::CompositeNodePtr root)
                                     true, hallColor(m_catalog.exhibits[lobbyExhibit].hallIndex)));
     const glm::vec3 signNormal{0.0f, 0.0f, 1.0f};
     const glm::vec3 signCenter{lobbyPanelX, 2.4f, 0.0f};
-    auto sign = makeBox(signCenter + signNormal * 0.13f, {5.0f, 2.6f, 0.05f}, makeMaterial({0.12f, 0.13f, 0.16f}));
+    auto sign = makeBox(signCenter + signNormal * 0.13f, {5.0f, 2.6f, 0.05f}, pbr({0.04f, 0.045f, 0.06f}, 0.35f));
     root->add(sign);
     const glm::vec3 signFront = signCenter + signNormal * 0.17f;
     addLabel(root, ivf::version_name, signFront + glm::vec3(0.0f, 0.85f, 0.0f), signNormal, 0.55f,
@@ -403,7 +436,7 @@ FloorPlan CorridorBuilder::build(ivf::CompositeNodePtr root)
              {0.9f, 0.9f, 0.9f});
     addLabel(root, std::to_string(m_catalog.exhibits.size()) + " examples in " + std::to_string(hallCount) + " halls",
              signFront + glm::vec3(0.0f, -0.1f, 0.0f), signNormal, 0.22f, {0.78f, 0.78f, 0.8f});
-    addLabel(root, "Walk: WASD, look: right mouse", signFront + glm::vec3(0.0f, -0.55f, 0.0f), signNormal, 0.17f,
+    addLabel(root, "Walk: WASD, look: drag the mouse", signFront + glm::vec3(0.0f, -0.55f, 0.0f), signNormal, 0.17f,
              {0.62f, 0.62f, 0.66f});
     addLabel(root, "Halls: 1-9, next: arrows, run: Enter", signFront + glm::vec3(0.0f, -0.85f, 0.0f), signNormal, 0.17f,
              {0.62f, 0.62f, 0.66f});
@@ -452,15 +485,14 @@ FloorPlan CorridorBuilder::build(ivf::CompositeNodePtr root)
 
         // Coloured floor strip at the entrance and down the middle of the wing
         const float stripLength = wingLength[h] - 0.5f;
-        root->add(makeBox({x0 + side * stripLength * 0.5f, 0.006f, c}, {stripLength, 0.012f, 1.2f},
-                          makeMaterial(color * 0.8f, true, 4.0f)));
         root->add(
-            makeBox({x0 + side * 0.6f, 0.008f, c}, {1.2f, 0.016f, WingWidth - 0.6f}, makeMaterial(color, true, 4.0f)));
+            makeBox({x0 + side * stripLength * 0.5f, 0.006f, c}, {stripLength, 0.012f, 1.2f}, pbr(color * 0.7f, 0.6f)));
+        root->add(makeBox({x0 + side * 0.6f, 0.008f, c}, {1.2f, 0.016f, WingWidth - 0.6f}, pbr(color, 0.6f)));
 
         // Banner over the entrance, turned towards the lobby so it reads from the spine
         const glm::vec3 bannerNormal = glm::normalize(glm::vec3(-side, 0.0f, 0.9f));
         const glm::vec3 bannerPos{x0 - side * 0.3f, 3.45f, zTop - 0.9f};
-        auto banner = makeBox(bannerPos - bannerNormal * 0.04f, {3.6f, 0.62f, 0.05f}, makeMaterial(color * 0.6f));
+        auto banner = makeBox(bannerPos - bannerNormal * 0.04f, {3.6f, 0.62f, 0.05f}, pbr(color * 0.5f, 0.5f));
         banner->setRotation(facing(bannerNormal));
         banner->setPos(bannerPos - bannerNormal * 0.04f);
         root->add(banner);

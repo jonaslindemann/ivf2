@@ -69,8 +69,9 @@ void setEnv(const char *name, const char *value)
 IVF_TEST(brief_of_a_source_file)
 {
     const fs::path dir = tempDir("brief");
-    writeFile(dir / "a.cpp", "/**\n * @file a.cpp\n * @brief Shows a thing\n *        over two lines.\n * @ingroup x\n */\n"
-                             "int main() {}\n");
+    writeFile(dir / "a.cpp",
+              "/**\n * @file a.cpp\n * @brief Shows a thing\n *        over two lines.\n * @ingroup x\n */\n"
+              "int main() {}\n");
     IVF_CHECK(readBrief(dir / "a.cpp") == "Shows a thing over two lines.");
     writeFile(dir / "b.cpp", "#include <x>\n/** @brief Too late */\n");
     IVF_CHECK(readBrief(dir / "b.cpp").empty());
@@ -196,9 +197,9 @@ IVF_TEST(child_process_exit_codes_and_environment)
                                    "  message(FATAL_ERROR \"removed variable still set\")\n"
                                    "endif()\n"
                                    "file(WRITE marker.txt ok)\n");
-    started = runner.start(cmake, dir,
-                           {{"IVF2_TEST_LAUNCHER_ADDED", "hello world"}, {"IVF2_TEST_LAUNCHER_REMOVED", ""}},
-                           {"-P", (dir / "check.cmake").string()});
+    started =
+        runner.start(cmake, dir, {{"IVF2_TEST_LAUNCHER_ADDED", "hello world"}, {"IVF2_TEST_LAUNCHER_REMOVED", ""}},
+                     {"-P", (dir / "check.cmake").string()});
     IVF_CHECK(started.has_value());
     IVF_CHECK(runToEnd(runner) == 0);
     IVF_CHECK(fs::exists(dir / "marker.txt"));

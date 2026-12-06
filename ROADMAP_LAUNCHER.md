@@ -249,8 +249,13 @@ Differences from the plan:
   included. Sources are the example directory's `*.cpp`, `*.h`, `*.hpp`, `*.md` and
   `CMakeLists.txt`, main file first.
 - The copy step is the target `ivf2_launcher_data`.
-- Lighting: two directional lights (the stock shader has 8 point lights, fewer than the halls);
-  pictures are unlit. No fog.
+- Lighting: no ceiling and no per-wing lights. A procedural HDR sky (`EnvironmentMap`) lights
+  the PBR materials and is the skybox; a sun with cascaded PCSS shadows; six spot lights that
+  follow the viewer and fade between the nearest pictures (three with shadows: four shadow
+  maps in all); 4x MSAA and `SsaoEffect`. Pictures are unshaded textures (`CanvasNode` sets
+  the stock shader's global `useTexture`/blend state around its draw). No fog.
+- Looking: drag with the left or the right mouse button; a left click without dragging goes
+  to the picture.
 - The scene window's A, S and digit shortcuts are taken over for walking and halls
   (`LauncherWindow::doKey()`); walking also works with the up and down arrow keys.
 - Travel follows the doors (wing, spine, lobby) instead of a straight line through walls.

@@ -22,9 +22,9 @@ changes to its own directory, where the examples find their `shaders/`, `fonts/`
 | Input | Action |
 |-------|--------|
 | **W A S D** (or the arrow keys up and down) | Walk; Shift walks faster |
-| Right mouse button held | Look around |
+| Drag with the left (or right) mouse button | Look around |
 | Mouse wheel | Step forward or back |
-| Left click on a picture | Walk to it |
+| Click on a picture | Walk to it |
 | Double click on a picture | Run its example |
 | **Left** / **Right** | Previous / next example, in the order of the index |
 | **1** - **9** | Go to a hall; **0** goes back to the lobby |
@@ -93,8 +93,12 @@ they go, with the launcher and the data they need, to one directory
 
 The launcher is also a larger example itself (`examples/launcher/`): a `GLFWSceneWindow` with
 its own camera control, geometry generated from data, ray picking of the pictures, several
-ImGui panels and child processes.
+ImGui panels and child processes. The museum is open to a procedural HDR sky
+(`EnvironmentMap::loadSky()`) that lights the PBR materials and shows as the skybox; the sun
+casts cascaded soft shadows (PCSS), six spot lights follow the viewer and fade between the
+nearest pictures (three of them with shadows), and the image is rendered with 4x MSAA and
+`SsaoEffect`.
 
 For screenshots and testing, `IVF2_LAUNCHER_EXHIBIT=<name>` starts the launcher in front of an
-example and `IVF2_LAUNCHER_CODE=1` opens its source. Runs with `IVF2_SCREENSHOT` or
+example, `IVF2_LAUNCHER_HALL=<n>` at the entrance of hall n, and `IVF2_LAUNCHER_CODE=1` opens its source. Runs with `IVF2_SCREENSHOT` or
 `IVF2_EXIT_AFTER_FRAMES` (the visual tests) ignore `launcher.ini` and have no attract mode.

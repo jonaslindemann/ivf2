@@ -111,13 +111,13 @@ struct SplitPart {
 
 /** @brief Symbols for the faces of a box in Shape::faces() (empty: no shape). */
 struct BoxFaces {
-    std::string sides;  ///< All four sides, where front/back/left/right are not given.
-    std::string front;  ///< Local +Z side.
-    std::string back;   ///< Local -Z side.
-    std::string left;   ///< Local -X side.
-    std::string right;  ///< Local +X side.
-    std::string top;    ///< Local +Y (local y of the face runs towards -Z).
-    std::string bottom; ///< Local -Y.
+    std::string sides{};  ///< All four sides, where front/back/left/right are not given.
+    std::string front{};  ///< Local +Z side.
+    std::string back{};   ///< Local -Z side.
+    std::string left{};   ///< Local -X side.
+    std::string right{};  ///< Local +X side.
+    std::string top{};    ///< Local +Y (local y of the face runs towards -Z).
+    std::string bottom{}; ///< Local -Y.
 };
 
 /** @brief Roof shapes for Shape::roof(). */

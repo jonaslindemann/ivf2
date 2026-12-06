@@ -3,7 +3,7 @@
 
 #include <algorithm>
 #include <cctype>
-#include <charconv>
+#include <cstdlib>
 #include <cmath>
 #include <format>
 
@@ -346,10 +346,12 @@ private:
                     ((m_text[end] == 'e' || m_text[end] == 'E') && end + 1 < m_text.size() &&
                      (std::isdigit(static_cast<unsigned char>(m_text[end + 1])) || m_text[end + 1] == '-'))))
                 end += (m_text[end] == 'e' || m_text[end] == 'E') ? 2 : 1;
-            float value = 0.0f;
-            const auto [ptr, ec] = std::from_chars(m_text.data() + m_pos, m_text.data() + end, value);
-            if (ec != std::errc() || ptr != m_text.data() + end)
-                return fail(std::format("bad number '{}'", m_text.substr(m_pos, end - m_pos)));
+            // strtof (libc++ has no floating-point from_chars); "C" locale digits only reach here
+            const std::string digits(m_text.substr(m_pos, end - m_pos));
+            char *parsed = nullptr;
+            const float value = std::strtof(digits.c_str(), &parsed);
+            if (parsed != digits.c_str() + digits.size())
+                return fail(std::format("bad number '{}'", digits));
             m_pos = end;
             return m_pool.add(Node{Op::Number, Fn::Sin, value, -1, -1});
         }

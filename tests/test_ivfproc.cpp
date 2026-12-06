@@ -519,8 +519,8 @@ IVF_TEST(sdf_glsl)
 {
     const Noise noise(6);
     const Sdf shape =
-        smoothUnion(Sdf::box({1, 1, 1}).twisted(0.5f), Sdf::torus(1.0f, 0.2f).bent(0.3f), 0.2f) -
-            Sdf::sphere(0.3f).repeated({0.8f, 0.0f, 0.8f}) |
+        (smoothUnion(Sdf::box({1, 1, 1}).twisted(0.5f), Sdf::torus(1.0f, 0.2f).bent(0.3f), 0.2f) -
+         Sdf::sphere(0.3f).repeated({0.8f, 0.0f, 0.8f})) |
         Sdf::metaballs({{{0, 2, 0}, 1.0f}}).displaced(noise, 0.1f).rotated(glm::angleAxis(0.4f, glm::vec3(1, 0, 0)));
     const std::string code = shape.glsl("shapeSdf");
     IVF_CHECK(code.find("float shapeSdf(vec3 p)") != std::string::npos);

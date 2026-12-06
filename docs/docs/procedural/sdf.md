@@ -55,6 +55,9 @@ All are centred at the origin; move them with `translated()`.
 | `a.rounded(r)` | Grown by r (rounds the edges) |
 | `a.displaced(noise, amplitude, fractal)` | Surface moved by fractal noise ([noise](index.md#noise)) |
 
+The operators follow C++ precedence (`-` before `&` before `|`); write parentheses when mixing
+them, `(a - b) | c` (GCC warns otherwise).
+
 Primitives, unions, translations, rotations and uniform scaling keep true distances. The other
 operations give fields that still have the right sign but are only estimates of the distance:
 fine for meshing; the GPU preview takes smaller steps for them (`setStepScale()`).

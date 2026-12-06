@@ -102,8 +102,8 @@ void main()
     {
         using ivfproc::Sdf;
         const ivfproc::Noise noise(3);
-        const Sdf all = smoothUnion(Sdf::box({1, 1, 1}).twisted(0.5f), Sdf::torus(1.0f, 0.2f).bent(0.3f), 0.2f) -
-                            Sdf::sphere(0.3f).repeated({0.8f, 0.0f, 0.8f}) |
+        const Sdf all = (smoothUnion(Sdf::box({1, 1, 1}).twisted(0.5f), Sdf::torus(1.0f, 0.2f).bent(0.3f), 0.2f) -
+                         Sdf::sphere(0.3f).repeated({0.8f, 0.0f, 0.8f})) |
                         (Sdf::roundedBox({1, 1, 1}, 0.2f) & Sdf::plane({0, 1, 0}, 0.5f)).shell(0.1f) |
                         smoothIntersect(Sdf::cylinder(0.5f, 1.0f), Sdf::cone(1.0f, 2.0f), 0.1f) |
                         smoothSubtract(Sdf::capsule({0, 0, 0}, {1, 1, 1}, 0.2f), Sdf::sphere(0.2f), 0.1f) |

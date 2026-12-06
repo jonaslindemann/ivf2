@@ -55,7 +55,8 @@ gain); its frequency decides the size of the features: 0.02 gives mountains abou
   where they speed up and drop it where they slow down, carving valleys, sharpening ridges and
   filling basins with sediment. `HydraulicErosion` sets the number of drops (more: deeper
   valleys; about one per point is a good start), their inertia, capacity, erosion and deposition
-  rates and the brush radius. The optional flow map records where the water ran (0 to 1): rivers
+  rates and the brush radius. The simulation runs on the heights normalised to the field's range,
+  so its strength does not depend on how high the terrain is. The optional flow map records where the water ran (0 to 1): rivers
   and gullies, used by the material.
 - **Thermal erosion** (`erodeThermal()`) lets material slide down wherever the slope is steeper
   than the talus angle: cliffs crumble into screes. A few dozen iterations soften the terrain;

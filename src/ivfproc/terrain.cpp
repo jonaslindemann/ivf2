@@ -215,10 +215,20 @@ void ivfproc::erodeHydraulic(HeightField &terrain, const HydraulicErosion &s, st
 {
     const int w = terrain.width(), d = terrain.depth();
     auto &heights = terrain.heights();
-    // The simulation works in cells: heights in cell units, so slopes are dimensionless
-    const float cell = terrain.cellSize();
+    // The simulation works on heights normalised to [0, 1] over the grid (as the published
+    // parameters assume): its strength does not depend on the terrain's height or cell size.
+    // In world units a steep terrain gives slopes near 1, where capacities explode and drops dig
+    // pits.
+    const glm::vec2 range = terrain.range();
+    const float span = range.y - range.x;
+    if (span <= 1e-6f || s.droplets <= 0)
+    {
+        if (flow)
+            flow->assign(heights.size(), 0.0f);
+        return;
+    }
     for (float &h : heights)
-        h /= cell;
+        h = (h - range.x) / span;
 
     auto index = [w](int i, int j) {
         return static_cast<std::size_t>(j) * static_cast<std::size_t>(w) + static_cast<std::size_t>(i);
@@ -305,8 +315,10 @@ void ivfproc::erodeHydraulic(HeightField &terrain, const HydraulicErosion &s, st
                     const int bi = ci + brushOffsets[b].x, bj = cj + brushOffsets[b].y;
                     if (bi < 0 || bj < 0 || bi >= w || bj >= d)
                         continue;
-                    const float removed = amount * brushWeights[b];
-                    heights[index(bi, bj)] -= removed;
+                    // Never below the lowest point (S. Lague's guard against pits)
+                    float &target = heights[index(bi, bj)];
+                    const float removed = std::min(amount * brushWeights[b], std::max(target, 0.0f));
+                    target -= removed;
                     sediment += removed;
                 }
             }
@@ -318,7 +330,7 @@ void ivfproc::erodeHydraulic(HeightField &terrain, const HydraulicErosion &s, st
     }
 
     for (float &h : heights)
-        h *= cell;
+        h = h * span + range.x;
 
     if (flow)
     {

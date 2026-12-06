@@ -4,7 +4,8 @@ A shape grammar builds structured models, typically buildings, by repeatedly rep
 with smaller boxes: a lot becomes a building, the building's sides become facades, a facade
 becomes floors, a floor tiles with windows. `ivfproc::ShapeGrammar` follows the ideas of CGA
 shape (Müller et al., 2006) with rules written in C++ or JSON. The example `proc_city1` builds a
-city district (blocks, lots, four kinds of buildings, parks and street trees) from one grammar.
+city district (blocks, lots, four kinds of buildings, parks and street trees) from one grammar;
+press P to walk its streets at eye height (W A S D, drag to look around).
 
 ```cpp
 #include <ivfproc/ivfproc.h>

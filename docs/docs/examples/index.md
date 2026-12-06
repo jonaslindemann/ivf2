@@ -136,7 +136,7 @@ The `ivfproc` examples; see [Procedural Generation](../procedural/index.md).
 | `proc_terrain1` | An eroded island: noise with ridges and warping, a crater, hydraulic and thermal erosion, a terrain material (sand, grass, rock, snow, wet valleys) and reflecting water under a sky | [Terrain](../procedural/terrain.md) |
 | `proc_scatter1` | Rocks, bushes and grass scattered by rules (spacing, height, slope, a meadow density) on a terrain; procedural assets drawn with one instanced draw call per variant | [Scattering](../procedural/scatter.md) |
 | `proc_lsystem1` | Plants from L-systems written as text (parametric, stochastic, four presets, edited live) next to a tree grown by space colonisation; branches as tubes with instanced leaves | [Plants](../procedural/plants.md) |
-| `proc_city1` | A city district from a shape grammar: blocks, lots, towers, offices and houses with floors, windows, shop fronts, doors and roofs; modules instanced, trees from space colonisation scattered on parks and along the streets | [Shape Grammars](../procedural/grammars.md) |
+| `proc_city1` | A city district from a shape grammar: blocks, lots, towers, offices and houses with floors, windows, shop fronts, doors and roofs; modules instanced, trees from space colonisation scattered on parks and along the streets; P walks the streets at eye height | [Shape Grammars](../procedural/grammars.md) |
 | `proc_sdf2` | A sculpture from distance fields: noise-displaced rock, a twisted column with repeated rings, a pierced dome; PBR, sky and shadows | [Distance Fields](../procedural/sdf.md) |
 
 ## Interaction and UI

@@ -15,6 +15,10 @@
  *    the panel ("Rules") or with IVF2_CITY_RULES=json
  *  - Parks: ivfproc::scatter() places trees on them; trees are colonize()d, leaves baked with
  *    bakeInstances() so a whole tree is one instanced model
+ *  - Walking: P (or "Walk" in the panel) puts the camera at eye height in a street; W A S D or
+ *    the arrow keys walk (Shift runs), dragging looks around. Walls stop the walker and steps
+ *    are climbed, both by ray casts (ivf::pick()) against the city's geometry.
+ *    IVF2_CITY_WALK=1 starts walking.
  */
 
 #include <imgui.h>
@@ -29,8 +33,10 @@
 #include <ivfproc/ivfproc.h>
 #include <ivfui/ui.h>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <format>
 #include <future>
 #include <map>
@@ -64,6 +70,7 @@ constexpr int TreeKinds = 3;
 struct City {
     ivfproc::GrammarResult grammar;
     std::array<std::vector<ivfproc::ScatterInstance>, TreeKinds> trees;
+    MeshData openings; // boxes over the doors, shop fronts and windows near the ground (walking)
     double milliseconds{0.0};
 };
 
@@ -331,6 +338,18 @@ City buildCity(const Settings &s)
         const auto placed = ivfproc::scatter(lawn, rules);
         trees.insert(trees.end(), placed.begin(), placed.end());
     }
+    // The modules are drawn instanced (no meshes to cast rays at): boxes stand in for the ones a
+    // walker could reach
+    MeshData opening;
+    addBox(opening, {0.0f, 0.0f, -0.2f}, {1.0f, 1.0f, 0.05f}, glm::vec3(1.0f));
+    for (const char *name : {"door", "shop", "window"})
+    {
+        std::vector<ivfproc::ScatterInstance> low;
+        for (const auto &placement : city.grammar.modules[name])
+            if (placement.position.y < 4.0f)
+                low.push_back(placement);
+        ivfproc::append(city.openings, ivfproc::bakeInstances(opening, low));
+    }
     for (const auto &tree : trees)
         city.trees[std::min(static_cast<std::size_t>(tree.random * TreeKinds), std::size_t{TreeKinds - 1})].push_back(tree);
     city.milliseconds = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
@@ -353,6 +372,20 @@ private:
     bool m_unattended{false};
     std::size_t m_shapes{0}, m_instances{0}, m_triangles{0}, m_treeTriangles{0};
     double m_milliseconds{0.0};
+
+    // Walking: the city's geometry as a queue for ray casts, the walker's feet and view
+    static constexpr float EyeHeight = 1.7f;
+    static constexpr float BodyRadius = 0.4f;
+    static constexpr float StepHeight = 0.5f;
+    RenderQueue m_colliders;
+    MeshNodePtr m_openings; // not in the scene: only for ray casts
+    bool m_walking{false};
+    glm::vec3 m_feet{0.0f};
+    float m_yaw{0.0f}, m_pitch{0.0f};
+    bool m_looking{false};
+    double m_lastX{0.0}, m_lastY{0.0};
+    glm::vec3 m_flyPosition{0.0f}, m_flyTarget{0.0f};
+    double m_flyNear{1.0};
 
 public:
     CityWindow(int w, int h, const std::string &title) : GLFWSceneWindow(w, h, title)
@@ -460,7 +493,156 @@ public:
         cameraManipulator()->setCameraPosition({95.0f, 70.0f, 105.0f});
         cameraManipulator()->setCameraTarget({0.0f, 0.0f, 0.0f});
         cameraManipulator()->setFarZ(2000.0);
+
+        addShortcutHelp("P", "Walk in the streets / fly again", "City");
+        addShortcutHelp("W A S D, arrows", "Walk (Shift: run)", "City");
+        addShortcutHelp("Left drag", "Look around while walking", "City");
+        if (const char *walk = std::getenv("IVF2_CITY_WALK"); walk != nullptr && std::string_view(walk) == "1")
+            setWalking(true);
         return 0;
+    }
+
+    // Where the walker stands: the highest surface at most a step above the feet
+    float groundAt(glm::vec2 p, float feet) const
+    {
+        const Ray down{{p.x, feet + StepHeight, p.y}, {0.0f, -1.0f, 0.0f}};
+        const RayHit hit = ivf::pick(m_colliders, down, {.boundsFallback = false, .maxDistance = StepHeight + 2.0f});
+        return hit ? hit.position.y : 0.0f;
+    }
+
+    // A wall, shop front or door within the body's radius in direction @p dir (a unit vector), at
+    // two heights: above the kerbs and at the shop windows
+    bool blocked(glm::vec2 from, glm::vec2 dir, float distance) const
+    {
+        for (const float height : {0.3f, 1.2f})
+        {
+            const Ray ray{{from.x, m_feet.y + height, from.y}, {dir.x, 0.0f, dir.y}};
+            if (ivf::pick(m_colliders, ray, {.boundsFallback = false, .maxDistance = distance + BodyRadius}))
+                return true;
+        }
+        return false;
+    }
+
+    glm::vec3 viewDirection() const
+    {
+        return {std::cos(m_pitch) * std::sin(m_yaw), std::sin(m_pitch), -std::cos(m_pitch) * std::cos(m_yaw)};
+    }
+
+    void applyWalkCamera()
+    {
+        const glm::vec3 eye = m_feet + glm::vec3(0.0f, EyeHeight, 0.0f);
+        cameraManipulator()->setCameraPosition(eye);
+        cameraManipulator()->setCameraTarget(eye + viewDirection());
+    }
+
+    void setWalking(bool walking)
+    {
+        if (walking == m_walking)
+            return;
+        m_walking = walking;
+        m_looking = false;
+        auto camera = cameraManipulator();
+        camera->setManipulationBlocked(walking);
+        if (walking)
+        {
+            m_flyPosition = camera->cameraPosition();
+            m_flyTarget = camera->cameraTarget();
+            m_flyNear = camera->nearZ();
+            // Start in a street between the blocks (district edge if there is only one block),
+            // looking along it
+            const float side = static_cast<float>(m_settings.blocks) * 43.0f;
+            const float x = -0.5f * side + 43.0f * static_cast<float>(m_settings.blocks / 2);
+            m_feet = {x, 0.0f, -0.5f * side + 6.0f};
+            m_feet.y = groundAt({m_feet.x, m_feet.z}, 0.0f);
+            m_yaw = 3.14159265f; // towards +z
+            m_pitch = 0.05f;
+            camera->setNearZ(0.1);
+            applyWalkCamera();
+        }
+        else
+        {
+            camera->setNearZ(m_flyNear);
+            camera->setCameraPosition(m_flyPosition);
+            camera->setCameraTarget(m_flyTarget);
+        }
+    }
+
+    void updateWalking(float dt)
+    {
+        if (ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantTextInput)
+            return;
+        GLFWwindow *window = ref();
+        auto down = [window](int key) { return glfwGetKey(window, key) == GLFW_PRESS; };
+        glm::vec2 move{0.0f};
+        if (down(GLFW_KEY_W) || down(GLFW_KEY_UP))
+            move.y += 1.0f;
+        if (down(GLFW_KEY_S) || down(GLFW_KEY_DOWN))
+            move.y -= 1.0f;
+        if (down(GLFW_KEY_D) || down(GLFW_KEY_RIGHT))
+            move.x += 1.0f;
+        if (down(GLFW_KEY_A) || down(GLFW_KEY_LEFT))
+            move.x -= 1.0f;
+        if (move != glm::vec2(0.0f))
+        {
+            const float speed = (down(GLFW_KEY_LEFT_SHIFT) || down(GLFW_KEY_RIGHT_SHIFT)) ? 12.0f : 4.0f;
+            const glm::vec2 forward{std::sin(m_yaw), -std::cos(m_yaw)};
+            const glm::vec2 right{std::cos(m_yaw), std::sin(m_yaw)};
+            const glm::vec2 delta = glm::normalize(forward * move.y + right * move.x) * speed * std::min(dt, 0.1f);
+            // Slide along walls: each axis on its own
+            glm::vec2 p{m_feet.x, m_feet.z};
+            if (delta.x != 0.0f && !blocked(p, {delta.x > 0.0f ? 1.0f : -1.0f, 0.0f}, std::abs(delta.x)))
+                p.x += delta.x;
+            if (delta.y != 0.0f && !blocked(p, {0.0f, delta.y > 0.0f ? 1.0f : -1.0f}, std::abs(delta.y)))
+                p.y += delta.y;
+            m_feet = {p.x, groundAt(p, m_feet.y), p.y};
+        }
+        applyWalkCamera();
+    }
+
+    void doKey(ivf::Key key, int scancode, ivf::InputAction action, ivf::Modifiers mods) override
+    {
+        // While walking, W A S D move the walker instead of the scene window's shortcuts
+        const bool typing = ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantTextInput;
+        const bool plain = !(mods.control() || mods.alt() || mods.super());
+        const bool walkKey =
+            key == ivf::Key::W || key == ivf::Key::A || key == ivf::Key::S || key == ivf::Key::D;
+        if (m_walking && !typing && plain && walkKey)
+        {
+            GLFWWindow::doKey(key, scancode, action, mods);
+            return;
+        }
+        GLFWSceneWindow::doKey(key, scancode, action, mods);
+    }
+
+    void onKey(ivf::Key key, int /*scancode*/, ivf::InputAction action, ivf::Modifiers mods) override
+    {
+        if (action != ivf::InputAction::Press || mods.control() || mods.alt() || mods.super())
+            return;
+        if (ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantTextInput)
+            return;
+        if (key == ivf::Key::P)
+            setWalking(!m_walking);
+    }
+
+    void onMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers /*mods*/) override
+    {
+        const bool overUi = ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantCaptureMouse;
+        if (button == ivf::MouseButton::Left)
+            m_looking = m_walking && action == ivf::InputAction::Press && !overUi;
+        m_lastX = mouseX();
+        m_lastY = mouseY();
+    }
+
+    void onMousePosition(double x, double y) override
+    {
+        if (m_looking)
+        {
+            constexpr float sensitivity = 0.0035f;
+            m_yaw += static_cast<float>(x - m_lastX) * sensitivity;
+            m_pitch = std::clamp(m_pitch - static_cast<float>(y - m_lastY) * sensitivity, -1.3f, 1.3f);
+        }
+        m_lastX = x;
+        m_lastY = y;
     }
 
     void rebuild()
@@ -518,6 +700,17 @@ public:
             ivfproc::addInstances(*m_foliage[k], city.trees[k], 0.1f);
             m_instances += city.trees[k].size();
         }
+
+        // The walker collides with the grammar's geometry (walls, roofs, pavement) and modules
+        m_colliders.clear();
+        for (const auto &[name, node] : m_geometry)
+            node->collect(m_colliders, CollectState{});
+        if (!m_openings)
+            m_openings = MeshNode::create();
+        m_openings->createFromMeshData(city.openings);
+        m_openings->collect(m_colliders, CollectState{});
+        if (m_walking)
+            m_feet.y = groundAt({m_feet.x, m_feet.z}, m_feet.y);
     }
 
     void onUpdate() override
@@ -531,6 +724,8 @@ public:
                 rebuild();
             }
         }
+        if (m_walking)
+            updateWalking(static_cast<float>(frameTime()));
     }
 
     void onDrawUi() override
@@ -547,6 +742,11 @@ public:
         changed |= ImGui::SliderFloat("Tree spacing", &m_settings.treeSpacing, 4.0f, 20.0f);
         if (changed)
             rebuild();
+        bool walking = m_walking;
+        if (ImGui::Checkbox("Walk (P)", &walking))
+            setWalking(walking);
+        if (m_walking)
+            ImGui::TextDisabled("W A S D: walk, Shift: run, drag: look");
         ImGui::Separator();
         ImGui::Text("%zu shapes in %.0f ms", m_shapes, m_milliseconds);
         ImGui::Text("%zu triangles, %zu instances", m_triangles, m_instances);

@@ -71,7 +71,8 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   level of detail (`terrainLodChunks()`, `TerrainLodNode`), drainage networks
   (`flowAccumulation()`) and river water surfaces (`riverMesh()`). `proc_city1` has terraced
   rows (blind walls where houses touch), L-shaped and cut-corner offices and its rules also as
-  `assets/grammars/city.json`; `proc_terrain1` has rivers and level of detail; `proc_sdf1` an
+  `assets/grammars/city.json`, and a walk mode (P: eye height in the streets, W A S D, walls
+  and steps by ray casts with `ivf::pick()`); `proc_terrain1` has rivers and level of detail; `proc_sdf1` an
   "Adaptive" slider. The heavy `proc_*` examples have lighter defaults in the browser.
 - `ivf::marchingCubes()` (`ivf/marching_cubes.h`): marching cubes moved from ivfvis into the
   core, on a plain grid view; `ivfvis::extractIsosurface()` uses it.

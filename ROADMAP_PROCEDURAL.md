@@ -7,10 +7,11 @@ fit the scene graph, the render queue and the examples.
 Written December 2026 from a read of the ivf2 tree. Names of existing APIs were checked against
 the headers listed; verify signatures before relying on them.
 
-**Status (December 2026):** phases 1 and 2 done (library, noise with its GLSL twin, mesh
+**Status (December 2026):** phases 1-3 done (library, noise with its GLSL twin, mesh
 operations, sampling, fields, `ProceduralNode`; signed distance fields with two meshers and a GPU
-preview; examples `proc_noise1`, `proc_sdf1`, `proc_sdf2`; guide section "Procedural
-Generation"). Decisions 1, 2, 3 and 5 are taken (see the end); phase 3 (terrain) is next.
+preview; terrain with erosion and a terrain material; examples `proc_noise1`, `proc_sdf1`,
+`proc_sdf2`, `proc_terrain1`; guide section "Procedural Generation"). Decisions 1, 2, 3 and 5 are
+taken (see the end); phase 4 (scattering) is next.
 
 ## Goals and constraints
 
@@ -162,18 +163,23 @@ for a tree of every node kind in the web shader check.
 
 ## Phase 3 — Terrain
 
-- [ ] Height fields from noise (fBm, ridged, domain-warped), with stamping (plateaus, craters)
+- [x] Height fields from noise (fBm, ridged, domain-warped), with stamping (plateaus, craters)
       and terracing.
-- [ ] Erosion: thermal (talus angle) and simple particle-based hydraulic erosion, deterministic
+- [x] Erosion: thermal (talus angle) and simple particle-based hydraulic erosion, deterministic
       per seed.
-- [ ] Meshing in chunks with skirts; level of detail by distance later.
-- [ ] Materials by slope and height: vertex colours, or splat weights for a PBR terrain shader
-      (grass, rock, snow) using the phase 1 noise in GLSL to break up tiling.
-- [ ] Water plane with `WaterMaterial` / `PlanarReflection`; optional rivers from the erosion's
-      flow map.
+- [x] Meshing in chunks with skirts (`terrainChunks()`). *Open:* level of detail by distance.
+- [x] Materials by slope and height: vertex colours (`colorizeTerrain()`) or `TerrainMaterial`,
+      which chooses sand, grass, rock and snow per pixel with the phase 1 noise in GLSL (lit by
+      the scene's lights with shadows; not PBR yet).
+- [x] Water plane with `WaterMaterial` / `PlanarReflection` (in the example); the erosion's flow
+      map darkens wet ground in `TerrainMaterial`. *Open:* river water surfaces from the flow.
 
 **Example:** `proc_terrain1`: an eroded landscape with water, under a sky and the sun's
 cascaded shadows; erosion steps adjustable live.
+
+*Done* (December 2026): `terrain.h` (`HeightField`, noise, stamps, terraces, thermal and
+hydraulic erosion, meshes, chunks, colouring), `TerrainMaterial`, `proc_terrain1`, guide page
+"Terrain", the material's shaders in the web shader check.
 
 ---
 

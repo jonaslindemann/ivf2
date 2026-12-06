@@ -18,3 +18,5 @@
 #include <ivfproc/sampling.h>
 #include <ivfproc/sdf.h>
 #include <ivfproc/sdf_preview.h>
+#include <ivfproc/terrain.h>
+#include <ivfproc/terrain_material.h>

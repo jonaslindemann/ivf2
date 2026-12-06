@@ -174,10 +174,11 @@ Subclasses with their own parameters override `job()` and call `regenerate()`; p
 edited in the scene inspector call it too.
 
 Shapes built from signed distance fields, meshed with marching cubes or dual contouring and
-previewed on the GPU, are described in [Distance Fields](sdf.md).
+previewed on the GPU, are described in [Distance Fields](sdf.md); landscapes with erosion and a
+terrain material in [Terrain](terrain.md).
 
 ## What comes next
 
-`ivfproc` grows in phases (see `ROADMAP_PROCEDURAL.md` in the repository): terrain with erosion,
-scattering through instancing, L-systems and trees, shape grammars, Wave Function Collapse and
+`ivfproc` grows in phases (see `ROADMAP_PROCEDURAL.md` in the repository): scattering through
+instancing, L-systems and trees, shape grammars, Wave Function Collapse and
 voxels.

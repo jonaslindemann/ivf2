@@ -20,6 +20,7 @@
 #if defined(IVF2_CHECK_PROC)
 #include <ivfproc/noise_glsl.h>
 #include <ivfproc/sdf_preview.h>
+#include <ivfproc/terrain_material.h>
 #endif
 
 #include <filesystem>
@@ -116,6 +117,8 @@ void main()
         s.push_back({"ivfproc_sdf_preview.vert", true, ivfproc::SdfPreview::vertexShaderSource()});
         s.push_back({"ivfproc_sdf_preview.frag", false, ivfproc::SdfPreview::fragmentShaderSource(all)});
     }
+    s.push_back({"ivfproc_terrain.vert", true, ivfproc::TerrainMaterial::vertexShaderSource()});
+    s.push_back({"ivfproc_terrain.frag", false, ivfproc::TerrainMaterial::fragmentShaderSource()});
 #endif
     return s;
 }

@@ -535,6 +535,149 @@ IVF_TEST(sdf_glsl)
 }
 
 // ---------------------------------------------------------------------------------------------
+// Terrain
+
+IVF_TEST(height_field_basics)
+{
+    HeightField t(5, 3, 2.0f, 1.0f);
+    IVF_CHECK(t.width() == 5 && t.depth() == 3);
+    IVF_CHECK(t.position(0, 0) == glm::vec2(-4.0f, -2.0f));
+    IVF_CHECK(t.position(4, 2) == glm::vec2(4.0f, 2.0f));
+    t.at(2, 1) = 3.0f;
+    IVF_CHECK_NEAR(t.sample(0.0f, 0.0f), 3.0, 1e-6);
+    IVF_CHECK_NEAR(t.sample(1.0f, 0.0f), 2.0, 1e-6); // halfway to the neighbour (height 1)
+    IVF_CHECK(t.range() == glm::vec2(1.0f, 3.0f));
+    HeightField flat(4, 4, 1.0f);
+    IVF_CHECK(flat.normal(1, 1) == glm::vec3(0.0f, 1.0f, 0.0f));
+    IVF_CHECK_NEAR(flat.slope(1, 1), 0.0, 1e-6);
+}
+
+IVF_TEST(terrain_noise_and_stamps)
+{
+    HeightField t(65, 65, 1.0f);
+    TerrainNoise shape;
+    shape.height = 10.0f;
+    shape.ridges = 0.5f;
+    shape.warp = 0.5f;
+    addNoise(t, Noise(3), shape);
+    const glm::vec2 r = t.range();
+    IVF_CHECK(r.x >= -0.01f && r.y <= 10.01f && r.y - r.x > 3.0f);
+
+    HeightField a(65, 65, 1.0f), b(65, 65, 1.0f);
+    addNoise(a, Noise(3), shape);
+    addNoise(b, Noise(3), shape);
+    IVF_CHECK(a.heights() == b.heights());
+
+    HeightField island(65, 65, 1.0f);
+    shape.island = 1.0f;
+    addNoise(island, Noise(3), shape);
+    IVF_CHECK(island.at(0, 0) < 0.0f && island.at(64, 32) < 0.0f); // the edges sink
+
+    HeightField c(65, 65, 1.0f);
+    stampCrater(c, {0.0f, 0.0f}, 10.0f, 4.0f, 0.3f);
+    IVF_CHECK_NEAR(c.at(32, 32), -4.0, 1e-3); // the rim adds a trace here
+    IVF_CHECK(c.at(42, 32) > 0.5f);           // the rim
+
+    HeightField p(65, 65, 1.0f);
+    stampPlateau(p, {0.0f, 0.0f}, 5.0f, 7.0f, 5.0f);
+    IVF_CHECK_NEAR(p.at(32, 32), 7.0, 1e-6);
+    IVF_CHECK(p.at(40, 32) > 0.0f && p.at(40, 32) < 7.0f); // in the falloff
+    IVF_CHECK_NEAR(p.at(0, 0), 0.0, 1e-6);
+
+    HeightField steps(4, 4, 1.0f);
+    steps.heights() = {0.1f, 0.9f, 1.1f, 1.9f, 2.1f, 2.4f, 2.6f, 3.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+    terrace(steps, 1.0f, 1.0f);
+    IVF_CHECK_NEAR(steps.heights()[0], 0.0, 1e-4);
+    IVF_CHECK_NEAR(steps.heights()[1], 1.0, 1e-4);
+    IVF_CHECK_NEAR(steps.heights()[4], 2.0, 1e-4);
+}
+
+IVF_TEST(thermal_erosion)
+{
+    // A spike: material slides down until the slopes are at most the talus angle
+    HeightField t(33, 33, 1.0f);
+    t.at(16, 16) = 20.0f;
+    const auto total = [](const HeightField &f) {
+        double sum = 0.0;
+        for (float h : f.heights())
+            sum += h;
+        return sum;
+    };
+    const double before = total(t);
+    erodeThermal(t, 400, 30.0f, 0.4f);
+    IVF_CHECK_NEAR(total(t), before, 1e-2); // mass is kept
+    float steepest = 0.0f;
+    for (int j = 0; j < 32; ++j)
+        for (int i = 0; i < 32; ++i)
+            steepest =
+                std::max({steepest, std::abs(t.at(i + 1, j) - t.at(i, j)), std::abs(t.at(i, j + 1) - t.at(i, j))});
+    IVF_CHECK(steepest < std::tan(glm::radians(30.0f)) * 1.15f);
+    IVF_CHECK(t.at(16, 16) < 10.0f);
+}
+
+IVF_TEST(hydraulic_erosion)
+{
+    HeightField a(97, 97, 1.0f);
+    TerrainNoise shape;
+    shape.height = 15.0f;
+    shape.fractal.frequency = 0.04f;
+    addNoise(a, Noise(5), shape);
+    HeightField b = a, original = a;
+    HydraulicErosion erosion;
+    erosion.droplets = 5000;
+    std::vector<float> flow;
+    erodeHydraulic(a, erosion, &flow);
+    erodeHydraulic(b, erosion);
+    IVF_CHECK(a.heights() == b.heights()); // deterministic, and the flow map does not change it
+    IVF_CHECK(a.heights() != original.heights());
+    IVF_CHECK(flow.size() == a.heights().size());
+    IVF_CHECK(*std::max_element(flow.begin(), flow.end()) == 1.0f);
+    IVF_CHECK(*std::min_element(flow.begin(), flow.end()) >= 0.0f);
+    // Erosion lowers the peaks
+    IVF_CHECK(a.range().y < original.range().y + 0.5f);
+    erosion.seed = 2;
+    HeightField c = original;
+    erodeHydraulic(c, erosion);
+    IVF_CHECK(c.heights() != a.heights());
+}
+
+IVF_TEST(terrain_meshes)
+{
+    HeightField t(17, 9, 0.5f);
+    addNoise(t, Noise(1), {});
+    const auto mesh = terrainMesh(t);
+    IVF_CHECK(mesh.positions.size() == 17u * 9u);
+    IVF_CHECK(mesh.indices.size() == 2u * 16u * 8u);
+    IVF_CHECK(mesh.colors.empty());
+    bool up = true;
+    for (const auto &tri : mesh.indices)
+    {
+        const glm::vec3 n =
+            glm::cross(mesh.positions[tri.y] - mesh.positions[tri.x], mesh.positions[tri.z] - mesh.positions[tri.x]);
+        up = up && n.y > 0.0f;
+    }
+    IVF_CHECK(up); // counter-clockwise seen from above
+    IVF_CHECK(surfaceArea(mesh) >= 8.0f * 4.0f - 1e-3f);
+
+    const std::vector<float> wet(t.heights().size(), 0.25f);
+    const auto skirted = terrainMesh(t, {.skirt = 1.0f, .wetness = wet});
+    IVF_CHECK(skirted.positions.size() == 17u * 9u + 2u * (17u + 9u));
+    IVF_CHECK(skirted.colors.size() == skirted.positions.size());
+    IVF_CHECK(skirted.colors[0].r == 0.25f);
+
+    const auto chunks = terrainChunks(t, 8, 0.5f);
+    IVF_CHECK(chunks.size() == 2u); // 16 x 8 cells in chunks of 8
+    std::size_t triangles = 0;
+    for (const auto &c : chunks)
+        triangles += c.indices.size();
+    IVF_CHECK(triangles > mesh.indices.size()); // the same cells plus the skirts
+
+    auto colored = terrainMesh(t);
+    colorizeTerrain(colored);
+    IVF_CHECK(colored.colors.size() == colored.positions.size());
+}
+
+// ---------------------------------------------------------------------------------------------
 // ProceduralNode (CPU geometry only; no context needed until drawn)
 
 IVF_TEST(procedural_node_builds)

@@ -81,6 +81,7 @@ nav = [
   { "Procedural Generation" = [
     { "Overview" = "procedural/index.md" },
     { "Distance Fields" = "procedural/sdf.md" },
+    { "Terrain" = "procedural/terrain.md" },
   ] },
   { "Creative Programming" = [
     { "Overview" = "creative/index.md" },

@@ -29,11 +29,18 @@ using namespace ivfui;
 
 namespace {
 
+// Lighter defaults in the browser (WebGL; CI renders it in software)
+#if defined(__EMSCRIPTEN__)
+constexpr bool Web = true;
+#else
+constexpr bool Web = false;
+#endif
+
 struct ScatterSettings {
     int seed{4};
     float rockSpacing{2.4f};
     float bushSpacing{3.2f};
-    float grassSpacing{0.7f};
+    float grassSpacing{Web ? 1.0f : 0.7f};
     float meadows{0.6f}; // how much of the flat ground grass covers
 };
 
@@ -190,9 +197,9 @@ public:
         sun->setSpecularColor(glm::vec3(1.6f, 1.5f, 1.35f));
         sun->setAmbientColor(glm::vec3(0.0f));
         sun->setCastShadows(true);
-        sun->setShadowCascades(3);
+        sun->setShadowCascades(Web ? 2 : 3);
         sun->setShadowDistance(80.0f);
-        sun->setShadowMapSize(2048, 2048);
+        sun->setShadowMapSize(Web ? 1024 : 2048, Web ? 1024 : 2048);
         sun->setShadowNormalBias(1.5f);
         sun->setEnabled(true);
         lights->apply();

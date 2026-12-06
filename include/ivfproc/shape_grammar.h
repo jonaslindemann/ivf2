@@ -33,12 +33,21 @@
  * seen from outside, y up on the sides). Modules are modelled in a unit box: x and y in [0, 1]
  * are stretched over the scope; on flat scopes z stays in model units (depth in front of or
  * behind the face).
+ *
+ * Outlines: a footprint, a box (as a prism) or a face can have a polygon outline instead of
+ * filling its rectangle (Shape::outline(), or derive() with an outline). Extrude, split, repeat,
+ * part and inset clip or offset it; faces() makes one side per polygon edge; fill() and roof()
+ * follow it (hip roofs on convex outlines; other roof types and concave outlines get flat roofs).
+ *
+ * Rules can also be written in JSON (ShapeGrammar::parseJson(), see the guide page "Shape
+ * Grammars").
  */
 
 #include <ivfproc/random.h>
 #include <ivfproc/scatter.h>
 
 #include <ivf/mesh_data.h>
+#include <ivf/result.h>
 
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -47,7 +56,9 @@
 #include <deque>
 #include <functional>
 #include <map>
+#include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -124,8 +135,15 @@ struct BoxFaces {
 enum class RoofType {
     Flat,  ///< A slab.
     Gable, ///< Two slopes with the ridge along the longer side, gable ends below.
-    Hip,   ///< Slopes on all four sides (a pyramid on a square).
+    Hip,   ///< Slopes on all sides (a pyramid on a square; any convex outline).
     Shed   ///< One slope rising along local y.
+};
+
+/** @brief How much of a shape lies inside occluders (Shape::occlusion()). */
+enum class Occlusion {
+    None,    ///< Nothing.
+    Partial, ///< Some of it.
+    Full     ///< All of it.
 };
 
 /** @brief What ShapeGrammar::derive() produces. */
@@ -221,13 +239,40 @@ public:
     /** @brief Place module @p name in the scope (a ScatterInstance in GrammarResult::modules). */
     void insert(const std::string &name);
 
+    /**
+     * @brief The outline: a polygon in the scope's plane (x, z of a footprint or a box, x, y of a
+     * face), relative to the scope's origin; empty when the shape fills its rectangle.
+     */
+    [[nodiscard]] const std::vector<glm::vec2> &outline() const
+    {
+        return m_outline;
+    }
+
+    /**
+     * @brief A shape with the polygon @p points (in the scope's plane, see outline()) as its
+     * outline; its scope is the polygon's bounding rectangle.
+     */
+    void outline(std::span<const glm::vec2> points, const std::string &symbol);
+
+    /** @brief Make this shape's volume an occluder for occlusion() queries of later shapes. */
+    void occluder();
+
+    /**
+     * @brief How much of this shape is inside occluders: for a flat shape, points @p distance in
+     * front of it are tested (a facade against a neighbouring building), for a box points inside
+     * it. Occluders are the shapes that called occluder() before (shapes are derived breadth
+     * first, so all shapes of a lower depth), except this shape itself.
+     */
+    [[nodiscard]] Occlusion occlusion(float distance = 0.1f) const;
+
 private:
     friend class ShapeGrammar;
     struct Context;
 
     Shape(Context &context, Scope scope, std::string symbol, int depth, std::uint32_t seed);
 
-    void push(const Scope &scope, const std::string &symbol, int index, int count);
+    void push(const Scope &scope, const std::string &symbol, int index, int count,
+              std::vector<glm::vec2> outline = {});
     ivf::MeshData &mesh(const std::string &material);
 
     Context *m_context;
@@ -240,6 +285,8 @@ private:
     std::uint32_t m_children{0};
     Random m_random;
     std::vector<std::pair<std::string, float>> m_attributes;
+    std::vector<glm::vec2> m_outline;
+    std::size_t m_serial{0}; // position in the derivation (tells occluders apart)
 };
 
 /** @brief Rules by symbol; derive() applies them to an axiom shape. */
@@ -260,8 +307,32 @@ public:
     [[nodiscard]] GrammarResult derive(const Scope &axiom, const std::string &symbol, std::uint32_t seed = 1,
                                        int maxDepth = 64, std::size_t maxShapes = 2'000'000) const;
 
+    /** @brief Derive from an axiom with a polygon @p outline (see Shape::outline()). */
+    [[nodiscard]] GrammarResult derive(const Scope &axiom, std::span<const glm::vec2> outline,
+                                       const std::string &symbol, std::uint32_t seed = 1, int maxDepth = 64,
+                                       std::size_t maxShapes = 2'000'000) const;
+
+    /**
+     * @brief Rules from JSON (format in the guide page "Shape Grammars"): "axiom", "constants"
+     * and "rules", each rule a list of operations with numbers or expressions. @p constants
+     * replace (or add to) the file's constants, e.g. settings of the application.
+     */
+    [[nodiscard]] static ivf::Result<ShapeGrammar> parseJson(std::string_view json,
+                                                             const std::map<std::string, float> &constants = {});
+
+    /** @brief parseJson() of a file. */
+    [[nodiscard]] static ivf::Result<ShapeGrammar> loadJson(const std::string &path,
+                                                            const std::map<std::string, float> &constants = {});
+
+    /** @brief The axiom's symbol given in JSON ("axiom"; empty if none). */
+    [[nodiscard]] const std::string &axiom() const
+    {
+        return m_axiom;
+    }
+
 private:
     std::map<std::string, Rule> m_rules;
+    std::string m_axiom;
 };
 
 } // namespace ivfproc

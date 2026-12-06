@@ -5,10 +5,14 @@
  *
  * Demonstrates ivfproc's shape grammar (phase 5 of ROADMAP_PROCEDURAL.md):
  *  - ShapeGrammar: one set of rules splits the district into blocks, lots and buildings
- *    (towers, offices, houses), their facades into floors, tiles, windows, shop fronts and
+ *    (towers, offices, houses, terraced rows), their facades into floors, tiles, windows, shop fronts and
  *    doors, and puts roofs on top (flat with rooftop plant, hip, gable)
  *  - Geometry per material (walls, roofs, pavement) and modules (window, shop, door, tree spots)
  *    drawn with InstancedMeshNode: one draw call per module
+ *  - Occlusion: buildings are occluders, so floors and tiles against a neighbour (terraced
+ *    houses) become blind walls; offices on L-shaped and cut-corner outlines (polygons)
+ *  - The same rules in JSON (assets/grammars/city.json, ShapeGrammar::loadJson()), chosen in
+ *    the panel ("Rules") or with IVF2_CITY_RULES=json
  *  - Parks: ivfproc::scatter() places trees on them; trees are colonize()d, leaves baked with
  *    bakeInstances() so a whole tree is one instanced model
  */
@@ -39,12 +43,20 @@ using ivfproc::SplitSize;
 
 namespace {
 
+// Lighter defaults in the browser (WebGL; CI renders it in software)
+#if defined(__EMSCRIPTEN__)
+constexpr bool Web = true;
+#else
+constexpr bool Web = false;
+#endif
+
 struct Settings {
     int seed{2};
-    int blocks{3};       // blocks along each side
+    int blocks{Web ? 2 : 3}; // blocks along each side
     float parks{0.25f};  // share of blocks that are parks
     int maxFloors{14};   // of the towers
     float treeSpacing{8.0f};
+    int rules{0};        // 0: the C++ rules below, 1: the same in assets/grammars/city.json
 };
 
 constexpr int TreeKinds = 3;
@@ -152,32 +164,82 @@ ivfproc::ShapeGrammar cityRules(const Settings &settings)
         s.split(ScopeAxis::Z, {{SplitSize::fill(s.random().uniform(0.8f, 1.2f)), "Lot"}, {SplitSize::fill(1.0f), "Lot"}});
     });
     g.rule("Lot", [=](Shape &s) {
-        // Style: 0 tower, 1 office, 2 house
+        // Style: 0 tower, 1 office, 2 house, 3 terraced houses
         const float r = s.random().uniform();
-        const int style = r < 0.25f ? 0 : (r < 0.62f ? 1 : 2);
+        const int style = r < 0.2f ? 0 : (r < 0.5f ? 1 : (r < 0.72f ? 2 : 3));
         s.setAttribute("style", static_cast<float>(style));
+        if (style == 3)
+        {
+            // A row across the whole lot: the houses touch their neighbours (and the next lot's row)
+            s.part({0.0f, 0.0f, 1.5f}, {s.size().x, 0.0f, s.size().z - 3.0f}, "Row");
+            return;
+        }
         const int floors = style == 0 ? s.random().range(settings.maxFloors / 2, settings.maxFloors + 1)
                                       : (style == 1 ? s.random().range(3, 7) : s.random().range(1, 3));
         s.setAttribute("floors", static_cast<float>(floors));
-        s.inset(style == 2 ? 1.5f : 0.8f, "Building");
+        s.inset(style == 2 ? 1.5f : 0.8f, style == 1 ? "Office" : "Building");
+    });
+    g.rule("Row", [](Shape &s) { s.repeat(ScopeAxis::X, s.random().uniform(5.0f, 7.0f), "RowHouse"); });
+    g.rule("RowHouse", [](Shape &s) {
+        s.setAttribute("floors", static_cast<float>(s.random().range(1, 4)));
+        s.derive("Building");
+    });
+    g.rule("Office", [](Shape &s) {
+        // Offices: a rectangle, an L or a block with cut corners (polygon outlines)
+        const float w = s.size().x, d = s.size().z, r = s.random().uniform();
+        if (r < 0.3f && w > 8.0f && d > 8.0f)
+        {
+            const float cx = w * s.random().uniform(0.45f, 0.6f), cz = d * s.random().uniform(0.45f, 0.6f);
+            const std::array<glm::vec2, 6> ell = {glm::vec2(0, 0), glm::vec2(w, 0), glm::vec2(w, cz),
+                                                  glm::vec2(cx, cz), glm::vec2(cx, d), glm::vec2(0, d)};
+            s.outline(ell, "Building");
+        }
+        else if (r < 0.6f)
+        {
+            const float c = 0.25f * std::min(w, d);
+            const std::array<glm::vec2, 8> cut = {glm::vec2(c, 0),     glm::vec2(w - c, 0), glm::vec2(w, c),
+                                                  glm::vec2(w, d - c), glm::vec2(w - c, d), glm::vec2(c, d),
+                                                  glm::vec2(0, d - c), glm::vec2(0, c)};
+            s.outline(cut, "Building");
+        }
+        else
+            s.derive("Building");
     });
     g.rule("Building", [](Shape &s) {
         const int style = static_cast<int>(s.attribute("style"));
-        const float ground = style == 2 ? 3.0f : 4.2f;
+        const float ground = style >= 2 ? 3.0f : 4.2f;
         s.extrude(ground + 3.1f * s.attribute("floors"), "Mass");
     });
-    g.rule("Mass", [](Shape &s) { s.faces({.sides = "Facade", .top = "Roof"}); });
+    g.rule("Mass", [](Shape &s) {
+        s.occluder(); // facades hidden by it lose their windows
+        s.faces({.sides = "Facade", .top = "Roof"});
+    });
 
     // Facades: a ground floor, then floors of tiles with a window each
     g.rule("Facade", [](Shape &s) {
         s.setAttribute("face", static_cast<float>(s.index()));
-        const bool house = s.attribute("style") == 2.0f;
+        const bool house = s.attribute("style") >= 2.0f;
         s.split(ScopeAxis::Y, {{SplitSize::units(house ? 3.0f : 4.2f), house ? "Floor" : "Ground"},
                           {SplitSize::fill(), "Floors"}});
     });
     g.rule("Floors", [](Shape &s) { s.repeat(ScopeAxis::Y, 3.1f, "Floor"); });
-    g.rule("Floor", [](Shape &s) { s.repeat(ScopeAxis::X, s.attribute("style") == 0.0f ? 2.2f : 2.8f, "Tile"); });
+    g.rule("Floor", [](Shape &s) {
+        // Occlusion: a floor against a neighbour is a blind wall; partly hidden ones check their tiles
+        const auto occlusion = s.occlusion();
+        if (occlusion == ivfproc::Occlusion::Full)
+        {
+            s.derive("Wall");
+            return;
+        }
+        s.setAttribute("check", occlusion == ivfproc::Occlusion::Partial ? 1.0f : 0.0f);
+        s.repeat(ScopeAxis::X, s.attribute("style") == 0.0f ? 2.2f : 2.8f, "Tile");
+    });
     g.rule("Tile", [](Shape &s) {
+        if (s.attribute("check") != 0.0f && s.occlusion() != ivfproc::Occlusion::None)
+        {
+            s.derive("Wall");
+            return;
+        }
         const float width = s.attribute("style") == 0.0f ? 1.4f : 1.2f;
         s.split(ScopeAxis::X, {{SplitSize::fill(), "Wall"}, {SplitSize::units(width), "WindowColumn"}, {SplitSize::fill(), "Wall"}});
     });
@@ -219,7 +281,8 @@ ivfproc::ShapeGrammar cityRules(const Settings &settings)
             s.roof(ivfproc::RoofType::Hip, 22.0f, 0.5f, "roofTiles");
             break;
         default:
-            s.roof(ivfproc::RoofType::Gable, 38.0f, 0.45f, "roofTiles", "wall2");
+            s.roof(ivfproc::RoofType::Gable, 38.0f, 0.45f, "roofTiles",
+                   "wall" + std::to_string(static_cast<int>(s.attribute("style"))));
             break;
         }
     });
@@ -232,7 +295,21 @@ City buildCity(const Settings &s)
     const auto started = std::chrono::steady_clock::now();
     City city;
     const float side = static_cast<float>(s.blocks) * 43.0f;
-    city.grammar = cityRules(s).derive(ivfproc::Scope::footprint({-0.5f * side, 0.0f, -0.5f * side}, side, side),
+    ivfproc::ShapeGrammar grammar;
+    if (s.rules == 1)
+    {
+        // The JSON rules with the settings as constants
+        auto loaded = ivfproc::ShapeGrammar::loadJson(
+            "assets/grammars/city.json",
+            {{"parks", s.parks}, {"maxFloors", static_cast<float>(s.maxFloors)}, {"treeSpacing", s.treeSpacing}});
+        if (loaded)
+            grammar = std::move(*loaded);
+        else
+            grammar = cityRules(s); // the error is logged
+    }
+    else
+        grammar = cityRules(s);
+    city.grammar = grammar.derive(ivfproc::Scope::footprint({-0.5f * side, 0.0f, -0.5f * side}, side, side),
                                        "District", static_cast<std::uint32_t>(s.seed));
 
     // Street trees, and trees scattered on the parks
@@ -310,6 +387,8 @@ public:
     {
         const char *exitAfter = std::getenv("IVF2_EXIT_AFTER_FRAMES");
         m_unattended = exitAfter != nullptr && exitAfter[0] != '\0';
+        if (const char *rules = std::getenv("IVF2_CITY_RULES"); rules != nullptr && std::string_view(rules) == "json")
+            m_settings.rules = 1;
 
         const glm::vec3 sunDirection = glm::normalize(glm::vec3(-0.55f, 0.65f, 0.35f));
         m_environment = EnvironmentMap::create();
@@ -328,9 +407,9 @@ public:
         sun->setSpecularColor(glm::vec3(1.6f, 1.5f, 1.35f));
         sun->setAmbientColor(glm::vec3(0.0f));
         sun->setCastShadows(true);
-        sun->setShadowCascades(3);
+        sun->setShadowCascades(Web ? 2 : 3);
         sun->setShadowDistance(220.0f);
-        sun->setShadowMapSize(2048, 2048);
+        sun->setShadowMapSize(Web ? 1024 : 2048, Web ? 1024 : 2048);
         sun->setShadowNormalBias(1.5f);
         sun->setEnabled(true);
         lights->apply();
@@ -341,7 +420,7 @@ public:
         add(asphalt);
 
         m_materials = {{"wall0", pbr({0.72f, 0.71f, 0.68f}, 0.8f)},     {"wall1", pbr({0.55f, 0.29f, 0.2f}, 0.85f)},
-                       {"wall2", pbr({0.86f, 0.8f, 0.64f}, 0.85f)},     {"roofTiles", pbr({0.38f, 0.17f, 0.12f}, 0.7f)},
+                       {"wall2", pbr({0.86f, 0.8f, 0.64f}, 0.85f)},     {"wall3", pbr({0.9f, 0.89f, 0.85f}, 0.85f)},     {"roofTiles", pbr({0.38f, 0.17f, 0.12f}, 0.7f)},
                        {"roofFlat", pbr({0.42f, 0.42f, 0.42f}, 0.9f)},  {"concrete", pbr({0.62f, 0.62f, 0.6f}, 0.9f)},
                        {"pavement", pbr({0.58f, 0.57f, 0.55f}, 0.85f)}, {"grass", pbr({0.28f, 0.42f, 0.16f}, 0.95f)}};
         m_default = pbr({0.6f, 0.6f, 0.6f}, 0.8f);
@@ -460,6 +539,7 @@ public:
         ImGui::SetNextWindowSize({ImGui::GetFontSize() * 16.0f, 0.0f}, ImGuiCond_FirstUseEver);
         ImGui::Begin("City");
         bool changed = false;
+        changed |= ImGui::Combo("Rules", &m_settings.rules, "C++\0JSON\0");
         changed |= ImGui::InputInt("Seed", &m_settings.seed);
         changed |= ImGui::SliderInt("Blocks", &m_settings.blocks, 1, 6);
         changed |= ImGui::SliderFloat("Parks", &m_settings.parks, 0.0f, 1.0f);

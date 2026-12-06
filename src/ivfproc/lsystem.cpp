@@ -1,3 +1,5 @@
+#include "expression.h"
+
 #include <ivfproc/lsystem.h>
 #include <ivfproc/random.h>
 
@@ -8,410 +10,10 @@
 #include <format>
 
 using namespace ivfproc;
+using ivfproc::detail::ExprParser;
+using ivfproc::detail::Pool;
 
 namespace {
-
-// ---------------------------------------------------------------------------------------------
-// Expressions: compiled to a flat pool of nodes, constants folded at compile time
-// ---------------------------------------------------------------------------------------------
-
-enum class Op : std::uint8_t {
-    Number,
-    Param,
-    Neg,
-    Not,
-    Add,
-    Sub,
-    Mul,
-    Div,
-    Mod,
-    Pow,
-    Lt,
-    Gt,
-    Le,
-    Ge,
-    Eq,
-    Ne,
-    And,
-    Or,
-    Call
-};
-
-enum class Fn : std::uint8_t {
-    Sin,
-    Cos,
-    Tan,
-    Sqrt,
-    Abs,
-    Floor,
-    Min,
-    Max,
-    PowFn,
-    Rand
-};
-
-struct Node {
-    Op op{Op::Number};
-    Fn fn{Fn::Sin};
-    float value{0.0f};
-    int a{-1};
-    int b{-1};
-};
-
-struct Pool {
-    std::vector<Node> nodes;
-
-    int add(Node node)
-    {
-        nodes.push_back(node);
-        return static_cast<int>(nodes.size()) - 1;
-    }
-
-    float eval(int i, const float *params, Random &rng) const
-    {
-        const Node &n = nodes[static_cast<std::size_t>(i)];
-        switch (n.op)
-        {
-        case Op::Number:
-            return n.value;
-        case Op::Param:
-            return params[n.a];
-        case Op::Neg:
-            return -eval(n.a, params, rng);
-        case Op::Not:
-            return eval(n.a, params, rng) == 0.0f ? 1.0f : 0.0f;
-        case Op::And:
-            return (eval(n.a, params, rng) != 0.0f && eval(n.b, params, rng) != 0.0f) ? 1.0f : 0.0f;
-        case Op::Or:
-            return (eval(n.a, params, rng) != 0.0f || eval(n.b, params, rng) != 0.0f) ? 1.0f : 0.0f;
-        case Op::Call: {
-            const float x = eval(n.a, params, rng);
-            const float y = n.b >= 0 ? eval(n.b, params, rng) : 0.0f;
-            switch (n.fn)
-            {
-            case Fn::Sin:
-                return std::sin(x);
-            case Fn::Cos:
-                return std::cos(x);
-            case Fn::Tan:
-                return std::tan(x);
-            case Fn::Sqrt:
-                return std::sqrt(std::max(x, 0.0f));
-            case Fn::Abs:
-                return std::abs(x);
-            case Fn::Floor:
-                return std::floor(x);
-            case Fn::Min:
-                return std::min(x, y);
-            case Fn::Max:
-                return std::max(x, y);
-            case Fn::PowFn:
-                return std::pow(x, y);
-            case Fn::Rand:
-                return rng.uniform(x, y);
-            }
-            return 0.0f;
-        }
-        default:
-            break;
-        }
-        const float x = eval(n.a, params, rng);
-        const float y = eval(n.b, params, rng);
-        switch (n.op)
-        {
-        case Op::Add:
-            return x + y;
-        case Op::Sub:
-            return x - y;
-        case Op::Mul:
-            return x * y;
-        case Op::Div:
-            return y != 0.0f ? x / y : 0.0f;
-        case Op::Mod:
-            return y != 0.0f ? std::fmod(x, y) : 0.0f;
-        case Op::Pow:
-            return std::pow(x, y);
-        case Op::Lt:
-            return x < y ? 1.0f : 0.0f;
-        case Op::Gt:
-            return x > y ? 1.0f : 0.0f;
-        case Op::Le:
-            return x <= y ? 1.0f : 0.0f;
-        case Op::Ge:
-            return x >= y ? 1.0f : 0.0f;
-        case Op::Eq:
-            return x == y ? 1.0f : 0.0f;
-        case Op::Ne:
-            return x != y ? 1.0f : 0.0f;
-        default:
-            return 0.0f;
-        }
-    }
-};
-
-// Recursive descent: or > and > comparison > sum > product > unary > power > primary
-class ExprParser {
-public:
-    ExprParser(std::string_view text, Pool &pool, const std::vector<std::string> &params,
-               const std::map<std::string, float> &constants)
-        : m_text(text), m_pool(pool), m_params(params), m_constants(constants)
-    {}
-
-    // Parses the whole text as one expression; returns the root or -1 (error() says why)
-    int parseAll()
-    {
-        const int root = parseOr();
-        skipSpace();
-        if (root >= 0 && m_pos < m_text.size())
-            return fail(std::format("unexpected '{}'", m_text.substr(m_pos)));
-        return root;
-    }
-
-    [[nodiscard]] const std::string &error() const
-    {
-        return m_error;
-    }
-
-private:
-    std::string_view m_text;
-    std::size_t m_pos{0};
-    Pool &m_pool;
-    const std::vector<std::string> &m_params;
-    const std::map<std::string, float> &m_constants;
-    std::string m_error;
-
-    int fail(std::string message)
-    {
-        if (m_error.empty())
-            m_error = std::move(message);
-        return -1;
-    }
-
-    void skipSpace()
-    {
-        while (m_pos < m_text.size() && std::isspace(static_cast<unsigned char>(m_text[m_pos])))
-            ++m_pos;
-    }
-
-    bool accept(std::string_view token)
-    {
-        skipSpace();
-        if (m_text.substr(m_pos, token.size()) == token)
-        {
-            m_pos += token.size();
-            return true;
-        }
-        return false;
-    }
-
-    // Folds operations on numbers into a number
-    int binary(Op op, int a, int b)
-    {
-        if (a < 0 || b < 0)
-            return -1;
-        const Node &na = m_pool.nodes[static_cast<std::size_t>(a)];
-        const Node &nb = m_pool.nodes[static_cast<std::size_t>(b)];
-        Node node{op, Fn::Sin, 0.0f, a, b};
-        if (na.op == Op::Number && nb.op == Op::Number && op != Op::Call)
-        {
-            Random unused;
-            const int tmp = m_pool.add(node);
-            const float value = m_pool.eval(tmp, nullptr, unused);
-            m_pool.nodes.resize(static_cast<std::size_t>(a < b ? a : b)); // drop a, b and tmp
-            return m_pool.add(Node{Op::Number, Fn::Sin, value, -1, -1});
-        }
-        return m_pool.add(node);
-    }
-
-    int parseOr()
-    {
-        int left = parseAnd();
-        while (left >= 0 && accept("||"))
-            left = binary(Op::Or, left, parseAnd());
-        return left;
-    }
-
-    int parseAnd()
-    {
-        int left = parseComparison();
-        while (left >= 0 && accept("&&"))
-            left = binary(Op::And, left, parseComparison());
-        return left;
-    }
-
-    int parseComparison()
-    {
-        int left = parseSum();
-        if (left < 0)
-            return -1;
-        static constexpr std::pair<std::string_view, Op> ops[] = {{"<=", Op::Le}, {">=", Op::Ge}, {"==", Op::Eq},
-                                                                  {"!=", Op::Ne}, {"<", Op::Lt},  {">", Op::Gt}};
-        for (const auto &[token, op] : ops)
-            if (accept(token))
-                return binary(op, left, parseSum());
-        return left;
-    }
-
-    int parseSum()
-    {
-        int left = parseProduct();
-        while (left >= 0)
-        {
-            if (accept("+"))
-                left = binary(Op::Add, left, parseProduct());
-            else if (accept("-"))
-                left = binary(Op::Sub, left, parseProduct());
-            else
-                break;
-        }
-        return left;
-    }
-
-    int parseProduct()
-    {
-        int left = parseUnary();
-        while (left >= 0)
-        {
-            if (accept("*"))
-                left = binary(Op::Mul, left, parseUnary());
-            else if (accept("/"))
-                left = binary(Op::Div, left, parseUnary());
-            else if (accept("%"))
-                left = binary(Op::Mod, left, parseUnary());
-            else
-                break;
-        }
-        return left;
-    }
-
-    int parseUnary()
-    {
-        if (accept("-"))
-        {
-            const int a = parseUnary();
-            if (a < 0)
-                return -1;
-            Node &n = m_pool.nodes[static_cast<std::size_t>(a)];
-            if (n.op == Op::Number)
-            {
-                n.value = -n.value;
-                return a;
-            }
-            return m_pool.add(Node{Op::Neg, Fn::Sin, 0.0f, a, -1});
-        }
-        if (accept("+"))
-            return parseUnary();
-        if (m_text.substr(m_pos, 2) != "!=" && accept("!"))
-        {
-            const int a = parseUnary();
-            if (a < 0)
-                return -1;
-            Node &n = m_pool.nodes[static_cast<std::size_t>(a)];
-            if (n.op == Op::Number)
-            {
-                n.value = n.value == 0.0f ? 1.0f : 0.0f;
-                return a;
-            }
-            return m_pool.add(Node{Op::Not, Fn::Sin, 0.0f, a, -1});
-        }
-        return parsePower();
-    }
-
-    int parsePower()
-    {
-        const int base = parsePrimary();
-        if (base >= 0 && accept("^"))
-            return binary(Op::Pow, base, parseUnary()); // right associative
-        return base;
-    }
-
-    int parsePrimary()
-    {
-        skipSpace();
-        if (m_pos >= m_text.size())
-            return fail("expression ends too early");
-        const char c = m_text[m_pos];
-        if (accept("("))
-        {
-            const int inner = parseOr();
-            if (inner >= 0 && !accept(")"))
-                return fail("missing ')'");
-            return inner;
-        }
-        if (std::isdigit(static_cast<unsigned char>(c)) || c == '.')
-        {
-            std::size_t end = m_pos;
-            while (end < m_text.size() &&
-                   (std::isdigit(static_cast<unsigned char>(m_text[end])) || m_text[end] == '.' ||
-                    ((m_text[end] == 'e' || m_text[end] == 'E') && end + 1 < m_text.size() &&
-                     (std::isdigit(static_cast<unsigned char>(m_text[end + 1])) || m_text[end + 1] == '-'))))
-                end += (m_text[end] == 'e' || m_text[end] == 'E') ? 2 : 1;
-            // strtof (libc++ has no floating-point from_chars); "C" locale digits only reach here
-            const std::string digits(m_text.substr(m_pos, end - m_pos));
-            char *parsed = nullptr;
-            const float value = std::strtof(digits.c_str(), &parsed);
-            if (parsed != digits.c_str() + digits.size())
-                return fail(std::format("bad number '{}'", digits));
-            m_pos = end;
-            return m_pool.add(Node{Op::Number, Fn::Sin, value, -1, -1});
-        }
-        if (std::isalpha(static_cast<unsigned char>(c)) || c == '_')
-        {
-            std::size_t end = m_pos;
-            while (end < m_text.size() && (std::isalnum(static_cast<unsigned char>(m_text[end])) || m_text[end] == '_'))
-                ++end;
-            const std::string name(m_text.substr(m_pos, end - m_pos));
-            m_pos = end;
-            if (accept("("))
-                return parseCall(name);
-            for (std::size_t i = 0; i < m_params.size(); ++i)
-                if (m_params[i] == name)
-                    return m_pool.add(Node{Op::Param, Fn::Sin, 0.0f, static_cast<int>(i), -1});
-            if (const auto it = m_constants.find(name); it != m_constants.end())
-                return m_pool.add(Node{Op::Number, Fn::Sin, it->second, -1, -1});
-            if (name == "pi")
-                return m_pool.add(Node{Op::Number, Fn::Sin, 3.14159265358979f, -1, -1});
-            return fail(std::format("unknown name '{}'", name));
-        }
-        return fail(std::format("unexpected '{}'", m_text.substr(m_pos)));
-    }
-
-    int parseCall(const std::string &name)
-    {
-        static const std::map<std::string, std::pair<Fn, int>> functions = {
-            {"sin", {Fn::Sin, 1}},     {"cos", {Fn::Cos, 1}},     {"tan", {Fn::Tan, 1}},  {"sqrt", {Fn::Sqrt, 1}},
-            {"abs", {Fn::Abs, 1}},     {"floor", {Fn::Floor, 1}}, {"min", {Fn::Min, 2}},  {"max", {Fn::Max, 2}},
-            {"pow", {Fn::PowFn, 2}},   {"rand", {Fn::Rand, 2}}};
-        const auto it = functions.find(name);
-        if (it == functions.end())
-            return fail(std::format("unknown function '{}'", name));
-        const auto [fn, arity] = it->second;
-        const int a = parseOr();
-        int b = -1;
-        if (a >= 0 && arity == 2)
-        {
-            if (!accept(","))
-                return fail(std::format("{}() takes two arguments", name));
-            b = parseOr();
-        }
-        if (a < 0 || (arity == 2 && b < 0))
-            return -1;
-        if (!accept(")"))
-            return fail(std::format("missing ')' after the arguments of {}()", name));
-        const Node &na = m_pool.nodes[static_cast<std::size_t>(a)];
-        const bool constant = fn != Fn::Rand && na.op == Op::Number &&
-                              (b < 0 || m_pool.nodes[static_cast<std::size_t>(b)].op == Op::Number);
-        const int call = m_pool.add(Node{Op::Call, fn, 0.0f, a, b});
-        if (constant)
-        {
-            Random unused;
-            const float value = m_pool.eval(call, nullptr, unused);
-            m_pool.nodes.resize(static_cast<std::size_t>(a)); // drop the arguments and the call
-            return m_pool.add(Node{Op::Number, Fn::Sin, value, -1, -1});
-        }
-        return call;
-    }
-};
 
 // A successor's module: its symbol and an expression per parameter
 struct ModuleTemplate {
@@ -420,9 +22,22 @@ struct ModuleTemplate {
     std::array<int, Module::MaxParams> params{};
 };
 
+// A module of a rule's context: its symbol, the number of parameters it must have (-1: any)
+// and the number of names the rule gives them
+struct ContextModule {
+    char symbol{0};
+    int arity{-1};
+};
+
+// Parameters of the context modules and the predecessor, laid out one after another
+constexpr std::size_t MaxContext = 8;
+using ParamBuffer = std::array<float, (MaxContext + 1) * Module::MaxParams>;
+
 struct Rule {
     char symbol{0};
     int arity{-1}; // -1: matches any number of parameters
+    std::vector<ContextModule> left;  // left context, nearest module last
+    std::vector<ContextModule> right; // right context, nearest module first
     Pool pool;
     int condition{-1};
     int weight{-1};
@@ -522,6 +137,7 @@ void instantiate(const Rule &rule, const ModuleTemplate &t, const float *params,
 } // namespace
 
 struct LSystem::Impl {
+    std::array<bool, 256> ignored{};
     std::map<std::string, float> constants;
     std::vector<Module> axiom;
     std::vector<Rule> rules;
@@ -587,7 +203,9 @@ ivf::Result<LSystem> LSystem::parse(std::string_view text)
         auto lineError = [&](const ivf::Error &e) {
             return ivf::makeError(e.code, std::format("line {}: {}", lineNumber, e.message), "LSystem");
         };
-        if (line.starts_with("axiom:"))
+        if (line.starts_with("ignore:"))
+            system.setIgnored(trim(line.substr(7)));
+        else if (line.starts_with("axiom:"))
         {
             if (auto r = system.setAxiom(line.substr(6)); !r)
                 return lineError(r.error());
@@ -683,36 +301,101 @@ ivf::Result<void> LSystem::addRule(std::string_view text)
         conditionText = trim(head.substr(colon + 1));
         head = trim(head.substr(0, colon));
     }
-    // Predecessor: a symbol and optional parameter names
-    if (head.empty() || !isSymbol(head[0]))
-        return ivf::makeError(ivf::ErrorCode::InvalidData, std::format("'{}' is not a predecessor", head), "LSystem");
-    rule.symbol = head[0];
-    std::vector<std::string> names;
-    std::string_view rest = trim(head.substr(1));
-    if (!rest.empty())
+    // Contexts: "left < predecessor > right", '<' and '>' outside parentheses
+    std::string_view leftText, rightText;
     {
-        if (rest.front() != '(' || rest.back() != ')')
-            return ivf::makeError(ivf::ErrorCode::InvalidData,
-                                  std::format("expected parameter names in parentheses after '{}'", rule.symbol),
-                                  "LSystem");
-        rest = rest.substr(1, rest.size() - 2);
-        while (true)
+        int depth = 0;
+        std::size_t lt = std::string_view::npos, gt = std::string_view::npos;
+        for (std::size_t i = 0; i < head.size(); ++i)
         {
-            const auto comma = rest.find(',');
-            const std::string name(trim(rest.substr(0, comma)));
-            if (name.empty() || !(std::isalpha(static_cast<unsigned char>(name[0])) || name[0] == '_'))
-                return ivf::makeError(ivf::ErrorCode::InvalidData,
-                                      std::format("'{}' is not a parameter name", name), "LSystem");
-            names.push_back(name);
-            if (comma == std::string_view::npos)
-                break;
-            rest = rest.substr(comma + 1);
+            if (head[i] == '(')
+                ++depth;
+            else if (head[i] == ')')
+                --depth;
+            else if (depth == 0 && head[i] == '<' && lt == std::string_view::npos)
+                lt = i;
+            else if (depth == 0 && head[i] == '>')
+                gt = i;
         }
-        if (names.size() > static_cast<std::size_t>(Module::MaxParams))
-            return ivf::makeError(ivf::ErrorCode::InvalidData,
-                                  std::format("more than {} parameters", Module::MaxParams), "LSystem");
-        rule.arity = static_cast<int>(names.size());
+        if (gt != std::string_view::npos && (lt == std::string_view::npos || gt > lt))
+        {
+            rightText = trim(head.substr(gt + 1));
+            head = trim(head.substr(0, gt));
+        }
+        if (lt != std::string_view::npos)
+        {
+            leftText = trim(head.substr(0, lt));
+            head = trim(head.substr(lt + 1));
+        }
     }
+
+    // A pattern: modules with optional parameter names, e.g. "A(x) B"
+    std::vector<std::string> names;
+    auto pattern = [&](std::string_view text, std::vector<ContextModule> &out) -> ivf::Result<void> {
+        std::size_t i = 0;
+        while (i < text.size())
+        {
+            if (std::isspace(static_cast<unsigned char>(text[i])))
+            {
+                ++i;
+                continue;
+            }
+            if (!isSymbol(text[i]))
+                return ivf::makeError(ivf::ErrorCode::InvalidData, std::format("'{}' is not a module symbol", text[i]),
+                                      "LSystem");
+            ContextModule module{text[i], -1};
+            ++i;
+            std::size_t j = i;
+            while (j < text.size() && std::isspace(static_cast<unsigned char>(text[j])))
+                ++j;
+            if (j < text.size() && text[j] == '(')
+            {
+                const auto close = text.find(')', j);
+                if (close == std::string_view::npos)
+                    return ivf::makeError(ivf::ErrorCode::InvalidData,
+                                          std::format("missing ')' after '{}'", module.symbol), "LSystem");
+                std::string_view list = text.substr(j + 1, close - j - 1);
+                module.arity = 0;
+                while (true)
+                {
+                    const auto comma = list.find(',');
+                    const std::string name(trim(list.substr(0, comma)));
+                    if (name.empty() || !(std::isalpha(static_cast<unsigned char>(name[0])) || name[0] == '_'))
+                        return ivf::makeError(ivf::ErrorCode::InvalidData,
+                                              std::format("'{}' is not a parameter name", name), "LSystem");
+                    if (std::find(names.begin(), names.end(), name) != names.end())
+                        return ivf::makeError(ivf::ErrorCode::InvalidData,
+                                              std::format("parameter name '{}' used twice", name), "LSystem");
+                    names.push_back(name);
+                    ++module.arity;
+                    if (comma == std::string_view::npos)
+                        break;
+                    list = list.substr(comma + 1);
+                }
+                if (module.arity > Module::MaxParams)
+                    return ivf::makeError(ivf::ErrorCode::InvalidData,
+                                          std::format("more than {} parameters", Module::MaxParams), "LSystem");
+                i = close + 1;
+            }
+            out.push_back(module);
+        }
+        return {};
+    };
+    std::vector<ContextModule> predecessor;
+    if (auto r = pattern(leftText, rule.left); !r)
+        return r;
+    if (auto r = pattern(head, predecessor); !r)
+        return r;
+    if (predecessor.size() != 1)
+        return ivf::makeError(ivf::ErrorCode::InvalidData,
+                              std::format("'{}': the predecessor must be one module", head), "LSystem");
+    if (auto r = pattern(rightText, rule.right); !r)
+        return r;
+    if (rule.left.size() + rule.right.size() > MaxContext)
+        return ivf::makeError(ivf::ErrorCode::InvalidData,
+                              std::format("contexts of more than {} modules", MaxContext), "LSystem");
+    rule.symbol = predecessor.front().symbol;
+    rule.arity = predecessor.front().arity;
     auto compile = [&](std::string_view expression, int &root) -> ivf::Result<void> {
         ExprParser parser(expression, rule.pool, names, m->constants);
         root = parser.parseAll();
@@ -745,29 +428,151 @@ const std::vector<Module> &LSystem::axiom() const
     return m->axiom;
 }
 
+void LSystem::setIgnored(std::string_view symbols)
+{
+    m->ignored.fill(false);
+    for (char c : symbols)
+        if (!std::isspace(static_cast<unsigned char>(c)))
+            m->ignored[static_cast<unsigned char>(c)] = true;
+}
+
 std::vector<Module> LSystem::step(const std::vector<Module> &modules, std::uint32_t seed) const
 {
     std::vector<Module> out;
     out.reserve(modules.size() * 2);
     Random rng(seed, 0x6c737973ULL); // stream "lsys"
     std::vector<std::pair<int, float>> candidates;
-    for (const auto &module : modules)
+    std::vector<ParamBuffer> buffers;
+
+    // Matching brackets, for contexts that skip side branches
+    const auto n = static_cast<long long>(modules.size());
+    std::vector<long long> match;
+    bool contexts = false;
+    for (const auto &rule : m->rules)
+        contexts = contexts || !rule.left.empty() || !rule.right.empty();
+    if (contexts)
     {
+        match.assign(modules.size(), -1);
+        std::vector<long long> open;
+        for (long long i = 0; i < n; ++i)
+        {
+            if (modules[static_cast<std::size_t>(i)].symbol == '[')
+                open.push_back(i);
+            else if (modules[static_cast<std::size_t>(i)].symbol == ']' && !open.empty())
+            {
+                match[static_cast<std::size_t>(i)] = open.back();
+                match[static_cast<std::size_t>(open.back())] = i;
+                open.pop_back();
+            }
+        }
+    }
+    auto ignored = [&](char c) { return m->ignored[static_cast<unsigned char>(c)]; };
+    auto fits = [](const ContextModule &pattern, const Module &module) {
+        return pattern.symbol == module.symbol && (pattern.arity < 0 || pattern.arity == module.count);
+    };
+    auto copyParams = [](const ContextModule &pattern, const Module &module, ParamBuffer &buffer, std::size_t &at) {
+        for (int p = 0; p < std::max(pattern.arity, 0); ++p)
+            buffer[at++] = module.params[static_cast<std::size_t>(p)];
+    };
+    // Left context: walk back on the same branch (side branches skipped, a '[' leads to the
+    // module the branch grows from)
+    auto matchLeft = [&](long long i, const Rule &rule, ParamBuffer &buffer, std::size_t &at) {
+        std::vector<const Module *> found(rule.left.size());
+        long long j = i - 1;
+        for (std::size_t k = rule.left.size(); k-- > 0;)
+        {
+            for (;; --j)
+            {
+                if (j < 0)
+                    return false;
+                const char c = modules[static_cast<std::size_t>(j)].symbol;
+                if (c == ']')
+                {
+                    j = match[static_cast<std::size_t>(j)];
+                    if (j < 0)
+                        return false;
+                }
+                else if (c != '[' && !ignored(c))
+                    break;
+            }
+            const Module &candidate = modules[static_cast<std::size_t>(j)];
+            if (!fits(rule.left[k], candidate))
+                return false;
+            found[k] = &candidate;
+            --j;
+        }
+        for (std::size_t k = 0; k < rule.left.size(); ++k)
+            copyParams(rule.left[k], *found[k], buffer, at);
+        return true;
+    };
+    // Right context: walk forward on the same branch (side branches skipped, the branch's end stops)
+    auto matchRight = [&](long long i, const Rule &rule, ParamBuffer &buffer, std::size_t &at) {
+        long long j = i + 1;
+        for (const auto &pattern : rule.right)
+        {
+            for (;; ++j)
+            {
+                if (j >= n)
+                    return false;
+                const char c = modules[static_cast<std::size_t>(j)].symbol;
+                if (c == ']')
+                    return false;
+                if (c == '[')
+                {
+                    j = match[static_cast<std::size_t>(j)];
+                    if (j < 0)
+                        return false;
+                }
+                else if (!ignored(c))
+                    break;
+            }
+            const Module &candidate = modules[static_cast<std::size_t>(j)];
+            if (!fits(pattern, candidate))
+                return false;
+            copyParams(pattern, candidate, buffer, at);
+            ++j;
+        }
+        return true;
+    };
+
+    for (long long i = 0; i < n; ++i)
+    {
+        const Module &module = modules[static_cast<std::size_t>(i)];
         const auto &ids = m->bySymbol[static_cast<unsigned char>(module.symbol)];
         candidates.clear();
+        buffers.resize(std::max(buffers.size(), ids.size()));
         float total = 0.0f;
-        for (int id : ids)
+        bool withContext = false; // rules with a matching context win over those without
+        for (std::size_t r = 0; r < ids.size(); ++r)
         {
+            const int id = ids[r];
             const Rule &rule = m->rules[static_cast<std::size_t>(id)];
             if (rule.arity >= 0 && rule.arity != module.count)
                 continue;
-            if (rule.condition >= 0 && rule.pool.eval(rule.condition, module.params.data(), rng) == 0.0f)
+            const bool hasContext = !rule.left.empty() || !rule.right.empty();
+            if (withContext && !hasContext)
+                continue;
+            ParamBuffer &buffer = buffers[r];
+            std::size_t at = 0;
+            if (!rule.left.empty() && !matchLeft(i, rule, buffer, at))
+                continue;
+            for (int p = 0; p < std::max(rule.arity, 0); ++p)
+                buffer[at++] = module.params[static_cast<std::size_t>(p)];
+            if (!rule.right.empty() && !matchRight(i, rule, buffer, at))
+                continue;
+            if (rule.condition >= 0 && rule.pool.eval(rule.condition, buffer.data(), rng) == 0.0f)
                 continue;
             const float weight =
-                rule.weight >= 0 ? std::max(rule.pool.eval(rule.weight, module.params.data(), rng), 0.0f) : 1.0f;
+                rule.weight >= 0 ? std::max(rule.pool.eval(rule.weight, buffer.data(), rng), 0.0f) : 1.0f;
             if (weight <= 0.0f)
                 continue;
-            candidates.emplace_back(id, weight);
+            if (hasContext && !withContext)
+            {
+                candidates.clear(); // drop the context-free rules found so far
+                total = 0.0f;
+                withContext = true;
+            }
+            candidates.emplace_back(static_cast<int>(r), weight);
             total += weight;
         }
         if (candidates.empty())
@@ -779,17 +584,17 @@ std::vector<Module> LSystem::step(const std::vector<Module> &modules, std::uint3
         if (candidates.size() > 1)
         {
             float pick = rng.uniform() * total;
-            for (const auto &[id, weight] : candidates)
+            for (const auto &[r, weight] : candidates)
             {
-                chosen = id;
+                chosen = r;
                 pick -= weight;
                 if (pick < 0.0f)
                     break;
             }
         }
-        const Rule &rule = m->rules[static_cast<std::size_t>(chosen)];
+        const Rule &rule = m->rules[static_cast<std::size_t>(ids[static_cast<std::size_t>(chosen)])];
         for (const auto &t : rule.successor)
-            instantiate(rule, t, module.params.data(), rng, out);
+            instantiate(rule, t, buffers[static_cast<std::size_t>(chosen)].data(), rng, out);
     }
     return out;
 }

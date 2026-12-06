@@ -4,12 +4,13 @@
  * @ingroup proc_examples
  *
  * Demonstrates ivfproc's plants (phase 5 of ROADMAP_PROCEDURAL.md):
- *  - LSystem: parametric, stochastic rules written as text, edited live (four presets)
+ *  - LSystem: parametric, stochastic and context-sensitive rules written as text, edited live
+ *    (five presets; the flowering plant draws its petals as { } polygons)
  *  - interpret(): the modules read by a 3D turtle into a branch skeleton, with tropism
  *  - colonize(): a tree grown towards attraction points in a crown, radii by pipeModel()
  *  - branchMesh(): branches as tubes; leaf() instanced along the thin branches
  *
- * IVF2_LSYSTEM_PRESET=n (0-3) chooses the preset at start (for screenshots).
+ * IVF2_LSYSTEM_PRESET=n (0-4) chooses the preset at start (for screenshots).
  */
 
 #include <imgui.h>
@@ -33,6 +34,13 @@ using namespace ivfui;
 
 namespace {
 
+// Lighter defaults in the browser (WebGL; CI renders it in software)
+#if defined(__EMSCRIPTEN__)
+constexpr bool Web = true;
+#else
+constexpr bool Web = false;
+#endif
+
 struct Preset {
     const char *name;
     const char *rules;
@@ -40,7 +48,7 @@ struct Preset {
 
 // Constants the example reads: iterations, angle, step, radius, radiusFactor, leafSize,
 // gravity (tropism downwards), pipe (1: radii from the pipe model), tip (its twig radius)
-const std::array<Preset, 4> presets = {{
+const std::array<Preset, 5> presets = {{
     {"Stochastic tree", R"(# Each branch chooses one of two rules; angles vary per branch
 iterations = 8
 gravity = 0.08
@@ -87,6 +95,22 @@ axiom: X
 X -> F-[[X]+X]+F[+FXL]/(90)-XL
 F -> FF
 )"},
+    {"Flowering plant", R"(# A signal D climbs the stems (context-sensitive rules): each I it passes grows a leaf,
+# each apex A it reaches opens a flower whose petals are { } polygons
+iterations = 9
+angle = 30
+radius = 0.05
+radiusFactor = 0.85
+leafSize = 1.2
+gravity = 0.02
+pipe = 0
+ignore: F+-&^/!
+axiom: D F I F I [+(35) F I F I A] /(120) F I [+(40) F I F A] /(120) F I F I A
+D < I -> D [&(55) L]
+D < A -> K
+K -> !(0.02) F(0.15) P /(72) P /(72) P /(72) P /(72) P
+P -> [&(65) { -(30) f(0.5) +(60) f(0.5) +(120) f(0.5) +(60) f(0.5) }]
+)"},
 }};
 
 struct Settings {
@@ -101,6 +125,7 @@ struct Settings {
 
 struct Plant {
     MeshData wood;
+    MeshData petals;
     std::vector<ivfproc::ScatterInstance> leaves;
 };
 
@@ -133,6 +158,9 @@ void fit(ivfproc::PlantSkeleton &plant, float height, glm::vec3 base)
         leaf.position = (leaf.position - origin) * scale + base;
         leaf.scale *= scale;
     }
+    for (auto &polygon : plant.polygons)
+        for (auto &p : polygon)
+            p = (p - origin) * scale + base;
 }
 
 Built build(const Settings &s)
@@ -167,6 +195,7 @@ Built build(const Settings &s)
                 ivfproc::pipeModel(plant, system->constant("tip", 0.03f) * turtle.step);
             fit(plant, 7.0f, {-4.5f, 0.0f, 0.0f});
             built.lsystem.wood = ivfproc::branchMesh(plant, {.sides = 10, .minSides = 4, .smoothing = 1});
+            built.lsystem.petals = ivfproc::polygonMesh(plant);
             built.lsystem.leaves = std::move(plant.leaves);
         }
     }
@@ -204,7 +233,7 @@ private:
     Settings m_settings;
     int m_preset{0};
     std::array<char, 8192> m_text{};
-    std::shared_ptr<MeshNode> m_wood, m_treeWood;
+    std::shared_ptr<MeshNode> m_wood, m_treeWood, m_petals;
     InstancedMeshNodePtr m_leaves, m_treeLeaves;
     EnvironmentMapPtr m_environment;
     std::future<Built> m_building;
@@ -277,7 +306,7 @@ public:
         sun->setCastShadows(true);
         sun->setShadowCascades(2);
         sun->setShadowDistance(40.0f);
-        sun->setShadowMapSize(2048, 2048);
+        sun->setShadowMapSize(Web ? 1024 : 2048, Web ? 1024 : 2048);
         sun->setShadowNormalBias(1.5f);
         sun->setEnabled(true);
         lights->apply();
@@ -294,6 +323,10 @@ public:
         m_treeWood = MeshNode::create();
         m_treeWood->setMaterial(bark);
         add(m_treeWood);
+        m_petals = MeshNode::create();
+        m_petals->setMaterial(pbr({0.95f, 0.45f, 0.65f}, 0.6f));
+        m_petals->setVisible(false);
+        add(m_petals);
         auto foliage = pbr({1.0f, 1.0f, 1.0f}, 0.85f, true);
         m_leaves = leaves(1, foliage);
         m_treeLeaves = leaves(2, foliage);
@@ -331,6 +364,10 @@ public:
         {
             m_modules = built.modules;
             m_wood->createFromMeshData(built.lsystem.wood);
+            const bool petals = !built.lsystem.petals.positions.empty();
+            if (petals)
+                m_petals->createFromMeshData(built.lsystem.petals);
+            m_petals->setVisible(petals);
             m_leaves->clearInstances();
             ivfproc::addInstances(*m_leaves, built.lsystem.leaves, 0.2f);
         }

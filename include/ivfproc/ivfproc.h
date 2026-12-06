@@ -24,4 +24,5 @@
 #include <ivfproc/sdf_preview.h>
 #include <ivfproc/shape_grammar.h>
 #include <ivfproc/terrain.h>
+#include <ivfproc/terrain_lod.h>
 #include <ivfproc/terrain_material.h>

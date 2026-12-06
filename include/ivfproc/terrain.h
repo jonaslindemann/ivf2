@@ -181,6 +181,50 @@ struct TerrainMeshOptions {
 [[nodiscard]] std::vector<ivf::MeshData> terrainChunks(const HeightField &terrain, int chunkCells, float skirt = 0.5f,
                                                        std::span<const float> wetness = {});
 
+/** @brief A chunk of a terrain at several resolutions (terrainLodChunks()). */
+struct TerrainChunk {
+    std::vector<ivf::MeshData> levels; ///< levels[k] uses every 2^k-th point (level 0: all).
+    glm::vec3 center{0.0f};            ///< Centre of the chunk's bounds.
+    float radius{0.0f};                ///< Radius of a sphere around the bounds.
+};
+
+/**
+ * @brief The height field as square chunks of @p chunkCells cells, each at @p levels
+ * resolutions (halved per level) for level of detail (TerrainLodNode). Skirts of @p skirt times
+ * the level's point spacing hide the cracks between chunks of different levels. @p chunkCells
+ * should be a multiple of 2^(levels - 1).
+ */
+[[nodiscard]] std::vector<TerrainChunk> terrainLodChunks(const HeightField &terrain, int chunkCells, int levels,
+                                                         float skirt = 0.5f, std::span<const float> wetness = {});
+
+/**
+ * @brief A drainage network: depressions are filled (priority flood), each point drains to its
+ * steepest lower neighbour (of eight), and the area draining through each point is accumulated.
+ * Points below @p seaLevel and on the edges are outlets. Returned per point as sqrt(area /
+ * largest area) in [0, 1]: connected river channels that end at the sea (for riverMesh()).
+ */
+[[nodiscard]] std::vector<float> flowAccumulation(const HeightField &terrain, float seaLevel = -1e9f);
+
+/** @brief Settings of riverMesh(). */
+struct RiverSettings {
+    float threshold{0.8f};  ///< Points with more flow than this carry water (flow from erodeHydraulic()).
+    float coverage{0.0f};   ///< If > 0: the threshold is chosen so that this share of the land carries water.
+    float depth{0.35f};     ///< Water depth at full flow.
+    float minDepth{0.08f};  ///< Water depth at the threshold.
+    float seaLevel{-1e9f};  ///< No rivers below this height (where they meet the sea).
+    int smoothing{2};       ///< Passes smoothing the water level.
+    float width{0.0f};      ///< Extra width (in points, each side) at full flow.
+};
+
+/**
+ * @brief Water surfaces of the rivers in a flow map: points with flow above the threshold get
+ * water a little above the ground; the surface reaches one point into the banks (below the
+ * ground there, so the terrain cuts its edges). Normals up-ish from the surface; texture
+ * coordinates are world x, z; vertex colours (flow, 0, 0, 1).
+ */
+[[nodiscard]] ivf::MeshData riverMesh(const HeightField &terrain, std::span<const float> flow,
+                                      const RiverSettings &settings = {});
+
 /** @brief A colour rule for colorizeTerrain(): applies within a height and slope range. */
 struct TerrainLayer {
     glm::vec3 color{1.0f};

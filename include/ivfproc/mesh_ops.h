@@ -18,6 +18,7 @@
 
 #include <glm/glm.hpp>
 
+#include <cstdint>
 #include <functional>
 #include <span>
 #include <vector>
@@ -81,6 +82,43 @@ void computeNormals(ivf::MeshData &mesh, float creaseAngleDegrees = 180.0f);
  */
 [[nodiscard]] ivf::MeshData subdivideLoop(const ivf::MeshData &mesh, int levels = 1);
 
+/**
+ * @brief A polygon mesh: faces of any number of corners (counter-clockwise seen from outside)
+ * on shared positions, with a texture coordinate per corner. Used by Catmull-Clark subdivision.
+ */
+struct PolyMesh {
+    std::vector<glm::vec3> positions;
+    std::vector<std::vector<std::uint32_t>> faces; ///< Indices into positions.
+    std::vector<std::vector<glm::vec2>> texCoords; ///< Per face corner (same shape as faces), or empty.
+
+    /**
+     * @brief From triangles: positions within @p tolerance are joined, and pairs of triangles
+     * that form a flat (within @p flatDegrees), convex quad across their longest edge become one
+     * quad (the builders' quads, a grid's cells).
+     */
+    [[nodiscard]] static PolyMesh fromMeshData(const ivf::MeshData &mesh, float tolerance = 1e-5f,
+                                               float flatDegrees = 1.0f);
+
+    /** @brief Triangulated (fans), with smooth normals (or hard edges beyond @p creaseAngleDegrees). */
+    [[nodiscard]] ivf::MeshData toMeshData(float creaseAngleDegrees = 180.0f) const;
+
+    /** @brief Number of faces with @p corners corners. */
+    [[nodiscard]] std::size_t faceCount(std::size_t corners) const;
+};
+
+/**
+ * @brief Catmull-Clark subdivision, @p levels times: every face of n corners becomes n quads,
+ * and the surface is smoothed (boundaries stay boundaries, smoothed as curves; texture
+ * coordinates are interpolated linearly per face).
+ */
+[[nodiscard]] PolyMesh subdivideCatmullClark(const PolyMesh &mesh, int levels = 1);
+
+/**
+ * @brief Catmull-Clark of a triangle mesh: PolyMesh::fromMeshData(), subdivide, toMeshData()
+ * (smooth normals; vertex colours are not kept).
+ */
+[[nodiscard]] ivf::MeshData subdivideCatmullClark(const ivf::MeshData &mesh, int levels = 1);
+
 /** @brief Texture coordinates from a projection onto the plane with normal @p normal. */
 void projectPlanar(ivf::MeshData &mesh, glm::vec3 normal, float scale = 1.0f);
 
@@ -109,5 +147,18 @@ void displace(ivf::MeshData &mesh, const ScalarFunction &height, float amount = 
 
 /** @brief Enclosed volume of a closed mesh (positive for outward-facing triangles). */
 [[nodiscard]] float volume(const ivf::MeshData &mesh);
+
+/**
+ * @brief Triangles of a simple polygon (convex or not, either winding) by ear clipping:
+ * indices into @p polygon, counter-clockwise. Empty for fewer than three points.
+ */
+[[nodiscard]] std::vector<glm::uvec3> triangulate(std::span<const glm::vec2> polygon);
+
+/**
+ * @brief A flat mesh of a planar polygon in 3D: triangulated, facing the side from which the
+ * points run counter-clockwise (or @p up if given and the polygon faces away from it), texture
+ * coordinates in units in the polygon's plane.
+ */
+[[nodiscard]] ivf::MeshData polygonMesh(std::span<const glm::vec3> polygon, glm::vec3 up = glm::vec3(0.0f));
 
 } // namespace ivfproc

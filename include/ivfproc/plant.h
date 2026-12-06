@@ -44,6 +44,7 @@ struct Branch {
 struct PlantSkeleton {
     std::vector<Branch> branches;
     std::vector<ScatterInstance> leaves; ///< Leaf placements: model's +Y along the leaf, +Z its face.
+    std::vector<std::vector<glm::vec3>> polygons; ///< Polygons drawn with `{ }` (leaves, petals).
 
     /** @brief Number of segments of all branches. */
     [[nodiscard]] std::size_t segmentCount() const;
@@ -68,8 +69,10 @@ struct PlantSkeleton {
  * | `!` | Set the radius (radius), or multiply it by `radiusFactor` |
  * | `"` | Multiply the step by the parameter (or `stepFactor`) |
  * | `L` | A leaf (size, `leafSize`) |
+ * | `{` `}` | Start / end a polygon: inside, `F`, `f`, `G` move without drawing a branch and add a vertex |
+ * | `.` | Add the turtle's position to the polygon |
  *
- * Other symbols are ignored. The turtle starts at @p origin heading up (+Y) with its up vector
+ * Other symbols are ignored. A polygon starts with the turtle's position. The turtle starts at @p origin heading up (+Y) with its up vector
  * towards +Z.
  */
 struct TurtleSettings {
@@ -88,6 +91,12 @@ struct TurtleSettings {
 
 /** @brief Read L-system modules as turtle commands (see TurtleSettings). */
 [[nodiscard]] PlantSkeleton interpret(std::span<const Module> modules, const TurtleSettings &settings = {});
+
+/**
+ * @brief The polygons drawn with `{ }` as one mesh (triangulated, facing the sky; single sheets,
+ * so leave culling off).
+ */
+[[nodiscard]] ivf::MeshData polygonMesh(const PlantSkeleton &plant);
 
 /** @brief Settings of colonize(). */
 struct ColonizationSettings {

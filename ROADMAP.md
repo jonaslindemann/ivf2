@@ -8,7 +8,7 @@ the user guide have the details, and the git history of this file has the full d
 ## Status (December 2026)
 
 Latest release: **2.0.0-beta.1** (5 December 2026). In progress: procedural generation
-(3.9, `ROADMAP_PROCEDURAL.md`; phases 1-5 done); the Python bindings (3.2) after it or later.
+(3.9, `ROADMAP_PROCEDURAL.md`; phases 1-5 done with their open items); the Python bindings (3.2) after it or later.
 2.0.0 when the beta has been used for a while.
 
 | Phase | State |
@@ -170,6 +170,9 @@ Decisions that still shape the code:
    fields, erosion, `TerrainMaterial`); scattering with procedural rocks, bushes and grass;
    L-systems, space colonisation and a shape grammar for buildings; `proc_noise1`,
    `proc_sdf1`, `proc_sdf2`, `proc_terrain1`, `proc_scatter1`, `proc_lsystem1`, `proc_city1`.
+   Their open items are done too (context-sensitive L-systems, JSON grammars, outlines and
+   occlusion, Catmull-Clark, adaptive dual contouring, terrain level of detail, rivers,
+   lighter web defaults).
 
 ### Phase 4 - Reach and distribution
 

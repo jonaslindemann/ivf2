@@ -10,6 +10,8 @@
 #include <ivf/logger.h>
 
 #include <algorithm>
+#include <unordered_map>
+#include <map>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -879,8 +881,59 @@ Sdf ivfproc::smoothSubtract(const Sdf &a, const Sdf &b, float k)
 // ---------------------------------------------------------------------------------------------
 // Meshing
 
+namespace {
+
+// A quadric error function: the sum of squared distances to planes (n, n.x), with the mean of
+// the plane points to fall back on
+struct Qef {
+    glm::mat3 ata{0.0f};
+    glm::vec3 atb{0.0f};
+    float btb{0.0f};
+    glm::vec3 massSum{0.0f};
+    glm::vec3 normalSum{0.0f};
+    int count{0};
+
+    void add(glm::vec3 x, glm::vec3 n, float weight = 1.0f)
+    {
+        const float b = glm::dot(n, x);
+        ata += weight * glm::outerProduct(n, n);
+        atb += weight * b * n;
+        btb += weight * b * b;
+        massSum += x;
+        normalSum += n;
+        ++count;
+    }
+
+    void add(const Qef &o)
+    {
+        ata += o.ata;
+        atb += o.atb;
+        btb += o.btb;
+        massSum += o.massSum;
+        normalSum += o.normalSum;
+        count += o.count;
+    }
+
+    // The least-squares point, pulled towards the mean so flat and degenerate cases stay stable
+    [[nodiscard]] glm::vec3 solve() const
+    {
+        const glm::vec3 mass = massSum / static_cast<float>(std::max(count, 1));
+        const glm::mat3 m = ata + glm::mat3(0.02f);
+        if (std::abs(glm::determinant(m)) > 1e-12f)
+            return mass + glm::inverse(m) * (atb - ata * mass);
+        return mass;
+    }
+
+    [[nodiscard]] float error(glm::vec3 x) const
+    {
+        return std::max(glm::dot(x, ata * x) - 2.0f * glm::dot(x, atb) + btb, 0.0f);
+    }
+};
+
+} // namespace
+
 ivf::MeshData ivfproc::dualContour(const ScalarFunction &field, const std::function<glm::vec3(glm::vec3)> &gradient,
-                                   const Bounds &bounds, glm::ivec3 resolution, float creaseAngle)
+                                   const Bounds &bounds, glm::ivec3 resolution, float creaseAngle, float tolerance)
 {
     const SampledField grid = sampleField(field, bounds, resolution, true); // callers pass thread-safe fields
     const glm::ivec3 dims = grid.dimensions;
@@ -900,17 +953,27 @@ ivf::MeshData ivfproc::dualContour(const ScalarFunction &field, const std::funct
                static_cast<std::size_t>(cells.x) *
                    (static_cast<std::size_t>(j) + static_cast<std::size_t>(cells.y) * static_cast<std::size_t>(k));
     };
+    const float cellSize = std::max(grid.spacing.x, std::max(grid.spacing.y, grid.spacing.z));
+    const auto unitNormal = [&](glm::vec3 x) {
+        const glm::vec3 n = gradient(x);
+        const float len = glm::length(n);
+        return len > 0.0f ? n / len : glm::vec3(0.0f);
+    };
 
     ivf::MeshData mesh;
     std::vector<std::int32_t> vertexOf(
         static_cast<std::size_t>(cells.x) * static_cast<std::size_t>(cells.y) * static_cast<std::size_t>(cells.z), -1);
+    std::vector<Qef> qefs;                 // per vertex
+    std::vector<glm::ivec3> vertexCell;    // per vertex
 
     // The 12 edges of a cell as pairs of corner offsets
     static constexpr int edgeCorners[12][2] = {{0, 1}, {2, 3}, {4, 5}, {6, 7}, {0, 2}, {1, 3},
                                                {4, 6}, {5, 7}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
 
-    // One vertex per cell the surface passes through: the least-squares point of the planes at
-    // the edge crossings, pulled towards their mean so flat and degenerate cases stay stable
+    // One vertex per cell the surface passes through: the least-squares point of the planes at the
+    // edge crossings and of the surface points nearest the cell's corners (these see features
+    // next to the cell, e.g. a corner poking into a neighbour without a grid point inside). The
+    // vertex may leave its cell by up to a cell, to reach such features.
     for (int k = 0; k < cells.z; ++k)
         for (int j = 0; j < cells.y; ++j)
             for (int i = 0; i < cells.x; ++i)
@@ -928,39 +991,46 @@ ivf::MeshData ivfproc::dualContour(const ScalarFunction &field, const std::funct
                 if (inside == 0 || inside == 8)
                     continue;
 
-                glm::mat3 ata(0.0f);
-                glm::vec3 atb(0.0f), mass(0.0f);
-                int crossings = 0;
+                Qef qef;
                 for (const auto &edge : edgeCorners)
                 {
                     const float va = v[edge[0]], vb = v[edge[1]];
                     if ((va < 0.0f) == (vb < 0.0f))
                         continue;
-                    const float t = va / (va - vb);
-                    const glm::vec3 x = glm::mix(p[edge[0]], p[edge[1]], t);
-                    glm::vec3 n = gradient(x);
-                    const float len = glm::length(n);
-                    n = len > 0.0f ? n / len : glm::vec3(0.0f);
-                    ata += glm::outerProduct(n, n);
-                    atb += n * glm::dot(n, x);
-                    mass += x;
-                    ++crossings;
+                    const glm::vec3 x = glm::mix(p[edge[0]], p[edge[1]], va / (va - vb));
+                    qef.add(x, unitNormal(x));
                 }
-                mass /= static_cast<float>(crossings);
-
-                // Solve (A^T A + lambda I)(x - mass) = A^T b - A^T A mass
-                const float lambda = 0.02f;
-                const glm::mat3 m = ata + glm::mat3(lambda);
-                glm::vec3 x = mass;
-                if (std::abs(glm::determinant(m)) > 1e-12f)
-                    x = mass + glm::inverse(m) * (atb - ata * mass);
-                // Keep the vertex in (or very near) its cell
-                const glm::vec3 lo = p[0] - grid.spacing * 0.01f, hi = p[7] + grid.spacing * 0.01f;
-                if (glm::any(glm::lessThan(x, lo)) || glm::any(glm::greaterThan(x, hi)))
-                    x = glm::clamp(x, lo, hi);
+                const glm::vec3 edgeMass = qef.massSum / static_cast<float>(qef.count);
+                Qef nearby;
+                for (int c = 0; c < 8; ++c)
+                {
+                    // One Newton step towards the surface (exact for distance fields)
+                    const glm::vec3 g = gradient(p[c]);
+                    const float g2 = glm::dot(g, g);
+                    if (g2 <= 1e-12f)
+                        continue;
+                    const glm::vec3 step = -v[c] * g / g2;
+                    if (glm::length(step) > cellSize)
+                        continue;
+                    const glm::vec3 x = p[c] + step;
+                    if (std::abs(field(x)) > 0.05f * cellSize)
+                        continue; // not on the surface (the field is not a distance there)
+                    nearby.add(x, unitNormal(x), 1.0f);
+                }
+                Qef planes = qef;
+                planes.ata += nearby.ata;
+                planes.atb += nearby.atb;
+                planes.btb += nearby.btb;
+                planes.massSum = edgeMass * static_cast<float>(planes.count); // fall back on the crossings
+                glm::vec3 x = planes.solve();
+                // Keep the vertex within a cell of its own
+                const glm::vec3 lo = p[0] - grid.spacing, hi = p[7] + grid.spacing;
+                x = glm::clamp(x, lo, hi);
 
                 vertexOf[cellIndex(i, j, k)] = static_cast<std::int32_t>(mesh.positions.size());
                 mesh.positions.push_back(x);
+                qefs.push_back(planes);
+                vertexCell.emplace_back(i, j, k);
             }
 
     // A quad around every grid edge that crosses the surface, from the four cells sharing it
@@ -976,11 +1046,20 @@ ivf::MeshData ivfproc::dualContour(const ScalarFunction &field, const std::funct
                 return;
             ids[static_cast<std::size_t>(q)] = static_cast<std::uint32_t>(id);
         }
+        // Split along the diagonal that bends the least (features cross the quads diagonally)
+        const auto &P = mesh.positions;
+        auto bend = [&](std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d) {
+            const glm::vec3 n1 = glm::cross(P[b] - P[a], P[c] - P[a]), n2 = glm::cross(P[c] - P[a], P[d] - P[a]);
+            const float l = glm::length(n1) * glm::length(n2);
+            return l > 0.0f ? glm::dot(n1, n2) / l : 1.0f;
+        };
         glm::uvec3 t0(ids[0], ids[1], ids[2]), t1(ids[0], ids[2], ids[3]);
-        const glm::vec3 n = glm::cross(mesh.positions[ids[1]] - mesh.positions[ids[0]],
-                                       mesh.positions[ids[2]] - mesh.positions[ids[0]]) +
-                            glm::cross(mesh.positions[ids[2]] - mesh.positions[ids[0]],
-                                       mesh.positions[ids[3]] - mesh.positions[ids[0]]);
+        if (bend(ids[1], ids[2], ids[3], ids[0]) > bend(ids[0], ids[1], ids[2], ids[3]))
+        {
+            t0 = glm::uvec3(ids[1], ids[2], ids[3]);
+            t1 = glm::uvec3(ids[1], ids[3], ids[0]);
+        }
+        const glm::vec3 n = glm::cross(P[t0.y] - P[t0.x], P[t0.z] - P[t0.x]) + glm::cross(P[t1.y] - P[t1.x], P[t1.z] - P[t1.x]);
         if (glm::dot(n, outwards) < 0.0f)
         {
             std::swap(t0.y, t0.z);
@@ -1023,6 +1102,106 @@ ivf::MeshData ivfproc::dualContour(const ScalarFunction &field, const std::funct
                 }
             }
 
+    // Adaptive resolution: blocks of 2 x 2 x 2 cells (then of blocks, as in an octree) whose
+    // vertices one vertex fits within the tolerance share that vertex
+    if (tolerance > 0.0f && !mesh.positions.empty())
+    {
+        struct Block {
+            Qef qef;
+            glm::vec3 vertex{0.0f};
+            bool merged{true};
+        };
+        auto key = [](glm::ivec3 b) {
+            return (static_cast<std::uint64_t>(b.x) << 42) | (static_cast<std::uint64_t>(b.y) << 21) |
+                   static_cast<std::uint64_t>(b.z);
+        };
+        constexpr int MaxLevels = 5; // blocks of up to 32 cells
+        std::vector<std::unordered_map<std::uint64_t, Block>> levels(1);
+        for (std::size_t v = 0; v < mesh.positions.size(); ++v)
+            levels[0][key(vertexCell[v])] = {qefs[v], mesh.positions[v], true};
+        const float allowed = tolerance * tolerance;
+        for (int level = 1; level <= MaxLevels && (1 << level) <= std::max(cells.x, std::max(cells.y, cells.z)); ++level)
+        {
+            std::unordered_map<std::uint64_t, Block> next;
+            for (const auto &[k, child] : levels.back())
+            {
+                const glm::ivec3 c(static_cast<int>(k >> 42), static_cast<int>((k >> 21) & 0x1fffff),
+                                   static_cast<int>(k & 0x1fffff));
+                Block &parent = next[key(c >> 1)];
+                parent.qef.add(child.qef);
+                parent.merged = parent.merged && child.merged;
+            }
+            bool any = false;
+            for (auto &[k, block] : next)
+            {
+                if (!block.merged)
+                    continue;
+                const glm::ivec3 b(static_cast<int>(k >> 42), static_cast<int>((k >> 21) & 0x1fffff),
+                                   static_cast<int>(k & 0x1fffff));
+                const glm::vec3 x = block.qef.solve();
+                const glm::vec3 lo = grid.origin + grid.spacing * glm::vec3(b << level) - grid.spacing,
+                                hi = lo + grid.spacing * static_cast<float>((1 << level) + 2);
+                // Within the tolerance per plane, inside the block, and one side of the surface
+                // (thin parts are not folded together)
+                const bool fits = block.qef.error(x) <= allowed * static_cast<float>(block.qef.count) &&
+                                  glm::all(glm::greaterThanEqual(x, lo)) && glm::all(glm::lessThanEqual(x, hi)) &&
+                                  glm::length(block.qef.normalSum) >= 0.7f * static_cast<float>(block.qef.count);
+                block.merged = fits;
+                block.vertex = x;
+                any = any || fits;
+            }
+            levels.push_back(std::move(next));
+            if (!any)
+                break;
+        }
+
+        // Each vertex goes to its largest merged block
+        ivf::MeshData simplified;
+        std::unordered_map<std::uint64_t, std::uint32_t> blockVertex; // (level, block)
+        std::vector<std::uint32_t> remap(mesh.positions.size());
+        for (std::size_t v = 0; v < mesh.positions.size(); ++v)
+        {
+            int best = 0;
+            for (int level = static_cast<int>(levels.size()) - 1; level >= 1; --level)
+            {
+                const auto it = levels[static_cast<std::size_t>(level)].find(key(vertexCell[v] >> level));
+                if (it != levels[static_cast<std::size_t>(level)].end() && it->second.merged)
+                {
+                    best = level;
+                    break;
+                }
+            }
+            const glm::ivec3 b = vertexCell[v] >> best;
+            const std::uint64_t id = (static_cast<std::uint64_t>(best) << 60) | key(b);
+            const auto [it, inserted] = blockVertex.emplace(id, static_cast<std::uint32_t>(simplified.positions.size()));
+            if (inserted)
+                simplified.positions.push_back(best == 0 ? mesh.positions[v]
+                                                         : levels[static_cast<std::size_t>(best)].at(key(b)).vertex);
+            remap[v] = it->second;
+        }
+        // Triangles on the merged vertices; collapsed ones and pairs facing each other are dropped
+        std::map<std::array<std::uint32_t, 3>, std::pair<std::size_t, int>> seen; // sorted ids -> index, count
+        std::vector<glm::uvec3> triangles;
+        for (const auto &t : mesh.indices)
+        {
+            const glm::uvec3 r(remap[t.x], remap[t.y], remap[t.z]);
+            if (r.x == r.y || r.y == r.z || r.x == r.z)
+                continue;
+            std::array<std::uint32_t, 3> sorted = {r.x, r.y, r.z};
+            std::sort(sorted.begin(), sorted.end());
+            auto &[at, count] = seen.try_emplace(sorted, triangles.size(), 0).first->second;
+            if (count++ == 0)
+                triangles.push_back(r);
+        }
+        for (const auto &[sorted, entry] : seen)
+            if (entry.second % 2 == 0) // an even number of copies cancel (a fold)
+                triangles[entry.first] = glm::uvec3(0);
+        for (const auto &t : triangles)
+            if (t != glm::uvec3(0))
+                simplified.indices.push_back(t);
+        mesh = std::move(simplified);
+    }
+
     ensureAttributes(mesh);
     computeNormals(mesh, creaseAngle);
     return mesh;
@@ -1054,7 +1233,7 @@ ivf::MeshData ivfproc::meshSdf(const Sdf &sdf, const SdfMeshOptions &options)
     if (options.method == SdfMesher::DualContouring)
         return dualContour([&](glm::vec3 p) { return sdf(p); },
                            [&](glm::vec3 p) { return sdf.gradient(p, cell * 0.05f); }, bounds, dims,
-                           options.creaseAngle);
+                           options.creaseAngle, options.tolerance);
 
     // Marching cubes; normals from the field's gradient at the vertices (sharper than the grid's)
     ivf::MeshData mesh = meshField([&](glm::vec3 p) { return sdf(p); }, bounds, dims, 0.0f, true);

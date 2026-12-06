@@ -19,12 +19,20 @@
  * A(l, w) ~1 -> F(l*0.5) L(0.25)
  * @endcode
  *
- * A rule is `predecessor [: condition] [~weight] -> successor`. The predecessor is a symbol with
- * optional parameter names; the condition and the successor's parameters are expressions of
- * those names and the constants: numbers, + - * / % ^, comparisons, && || !, parentheses and the
+ * A rule is `[left <] predecessor [> right] [: condition] [~weight] -> successor`. The
+ * predecessor is a symbol with optional parameter names; the condition and the successor's
+ * parameters are expressions of those names and the constants: numbers, + - * / % ^, comparisons, && || !, parentheses and the
  * functions sin, cos, tan, sqrt, abs, floor, min, max, pow (radians) and rand(lo, hi) (random per
  * derivation, from the seed). When several rules match a module, one is chosen with probability
  * proportional to the weights (default 1). Modules without a matching rule stay as they are.
+ *
+ * Context-sensitive rules apply only where the predecessor has the given neighbours, e.g.
+ * `A(a) < B(b) > C(c) : a < c -> B(a + b)` (the contexts' parameter names can be used too).
+ * Contexts are matched along the branch: to the left, side branches (`[...]`) are skipped and a
+ * branch's start leads to the module it grows from; to the right, side branches are skipped and
+ * a branch's end stops the match. Symbols listed in an `ignore:` line (e.g. `ignore: +-F`) are
+ * skipped by contexts. Where rules with a matching context exist, rules without one are not
+ * used. `<` and `>` cannot be used as symbols in a rule's head.
  *
  * The symbols mean nothing to the L-system; ivfproc::interpret() (plant.h) reads them as turtle
  * commands. Lines starting with `#` (and text after `#`) are comments.
@@ -96,6 +104,9 @@ public:
 
     /** @brief Add a rule written as text (see the file description). */
     [[nodiscard]] ivf::Result<void> addRule(std::string_view text);
+
+    /** @brief Symbols that contexts skip (as an `ignore:` line). */
+    void setIgnored(std::string_view symbols);
 
     /** @brief Number of rules. */
     [[nodiscard]] std::size_t ruleCount() const;

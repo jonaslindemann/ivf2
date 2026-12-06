@@ -15,7 +15,9 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <map>
 #include <numbers>
+#include <tuple>
 #include <algorithm>
 #include <vector>
 
@@ -266,6 +268,55 @@ IVF_TEST(loop_subdivision)
     IVF_CHECK_NEAR(maxX, 1.0, 1e-5);
 }
 
+IVF_TEST(catmull_clark)
+{
+    // A cube's triangles pair up into its six quads
+    const PolyMesh cube = PolyMesh::fromMeshData(unitBox());
+    IVF_CHECK(cube.positions.size() == 8);
+    IVF_CHECK(cube.faces.size() == 6 && cube.faceCount(4) == 6);
+    IVF_CHECK(cube.texCoords.size() == 6);
+
+    // Subdivided: n quads per face, closed, outward, shrinking towards a sphere-like shape
+    const PolyMesh once = subdivideCatmullClark(cube, 1);
+    IVF_CHECK(once.faceCount(4) == 24);
+    IVF_CHECK(once.positions.size() == 8 + 12 + 6);
+    const auto smooth = subdivideCatmullClark(unitBox(), 3);
+    IVF_CHECK(smooth.indices.size() == 6 * 64 * 2);
+    const float v = volume(smooth);
+    IVF_CHECK(v > 0.3f && v < 0.4f); // rounded well inside the cube (about 0.333 after three levels)
+    // The limit surface of a cube: every point within the cube, the centre of a face pulled in
+    float maxCoord = 0.0f;
+    for (const auto &p : smooth.positions)
+        maxCoord = std::max({maxCoord, std::abs(p.x), std::abs(p.y), std::abs(p.z)});
+    IVF_CHECK(maxCoord < 0.5f && maxCoord > 0.3f);
+    for (std::size_t i = 0; i < smooth.positions.size(); ++i)
+        IVF_CHECK(glm::dot(smooth.normals[i], smooth.positions[i]) > 0.0f);
+
+    // A flat grid stays flat; boundary corners stay put; texture coordinates are interpolated
+    const auto plane = ivf::geometry::plane(1.0, 1.0, 2, 2);
+    const PolyMesh grid = PolyMesh::fromMeshData(plane);
+    IVF_CHECK(grid.faceCount(4) == 4 && grid.faces.size() == 4);
+    const auto flat = subdivideCatmullClark(plane, 2);
+    float maxY = 0.0f, maxX = 0.0f;
+    glm::vec2 lo(1e9f), hi(-1e9f);
+    for (std::size_t i = 0; i < flat.positions.size(); ++i)
+    {
+        maxY = std::max(maxY, std::abs(flat.positions[i].y));
+        maxX = std::max(maxX, std::abs(flat.positions[i].x));
+        lo = glm::min(lo, flat.texCoords[i]);
+        hi = glm::max(hi, flat.texCoords[i]);
+    }
+    IVF_CHECK(maxY < 1e-6f);
+    IVF_CHECK_NEAR(maxX, 1.0, 1e-5);
+    IVF_CHECK(glm::distance(lo, glm::vec2(0.0f)) < 1e-5f && glm::distance(hi, glm::vec2(1.0f)) < 1e-5f);
+
+    // Triangles that do not pair (a sphere's) are subdivided as triangles: three quads each
+    const auto ico = sphere(1);
+    const PolyMesh tris = PolyMesh::fromMeshData(ico);
+    IVF_CHECK(tris.faceCount(3) == ico.indices.size());
+    IVF_CHECK(subdivideCatmullClark(tris, 1).faceCount(4) == 3 * ico.indices.size());
+}
+
 IVF_TEST(uv_projections_and_tangents)
 {
     auto mesh = sphere();
@@ -495,8 +546,7 @@ IVF_TEST(sdf_dual_contouring_keeps_corners)
     // Volume 2 * 1 * 1.5 = 3: dual contouring gets it closely, marching cubes cuts the edges off
     IVF_CHECK_NEAR(volume(dc), 3.0, 0.03);
     IVF_CHECK(std::abs(volume(dc) - 3.0f) < std::abs(volume(mc) - 3.0f));
-    // Vertices sit on the corners (within a third of a cell: a corner that pokes into a cell
-    // without a grid point inside the box gets no vertex of its own); marching cubes rounds them off
+    // Vertices sit on the corners; marching cubes rounds them off
     float worstDc = 0.0f, worstMc = 0.0f;
     for (int c = 0; c < 8; ++c)
     {
@@ -511,10 +561,48 @@ IVF_TEST(sdf_dual_contouring_keeps_corners)
         worstDc = std::max(worstDc, closestTo(dc));
         worstMc = std::max(worstMc, closestTo(mc));
     }
-    IVF_CHECK(worstDc < 0.03f);
+    IVF_CHECK(worstDc < 0.008f); // a tenth of a cell, also corners poking into a cell without a grid point inside
     IVF_CHECK(worstDc < worstMc);
     // Closed and outward (positive volume), sharp faces: normals of a face agree
     IVF_CHECK(volume(dc) > 0.0f);
+
+    // Adaptive: the flat faces need far fewer triangles; the shape and its corners stay
+    const auto adaptive = meshSdf(box, {.method = SdfMesher::DualContouring, .resolution = 32, .tolerance = 0.002f});
+    IVF_CHECK(adaptive.indices.size() * 5 < dc.indices.size() * 2);
+    IVF_CHECK_NEAR(volume(adaptive), 3.0, 0.03);
+    // A sphere keeps its curvature where the tolerance asks for it
+    const Sdf ball = Sdf::sphere(1.0f);
+    const auto fine = meshSdf(ball, {.method = SdfMesher::DualContouring, .resolution = 48});
+    const auto coarse = meshSdf(ball, {.method = SdfMesher::DualContouring, .resolution = 48, .tolerance = 0.01f});
+    IVF_CHECK(coarse.indices.size() < fine.indices.size());
+    for (const auto &p : coarse.positions)
+        IVF_CHECK(std::abs(glm::length(p) - 1.0f) < 0.03f);
+    // Still closed: every edge (between positions) is shared by two triangles
+    auto openEdges = [](const ivf::MeshData &m) {
+        std::map<std::pair<glm::vec3, glm::vec3>, int, bool (*)(const std::pair<glm::vec3, glm::vec3> &,
+                                                                 const std::pair<glm::vec3, glm::vec3> &)>
+            edges([](const auto &a, const auto &b) {
+                auto key = [](const auto &e) {
+                    return std::make_tuple(e.first.x, e.first.y, e.first.z, e.second.x, e.second.y, e.second.z);
+                };
+                return key(a) < key(b);
+            });
+        for (const auto &t : m.indices)
+            for (int k = 0; k < 3; ++k)
+            {
+                glm::vec3 a = m.positions[t[k]], b = m.positions[t[(k + 1) % 3]];
+                if (std::make_tuple(b.x, b.y, b.z) < std::make_tuple(a.x, a.y, a.z))
+                    std::swap(a, b);
+                ++edges[{a, b}];
+            }
+        int open = 0;
+        for (const auto &[edge, count] : edges)
+            open += count != 2 ? 1 : 0;
+        return open;
+    };
+    IVF_CHECK(openEdges(dc) == 0);
+    IVF_CHECK(openEdges(adaptive) == 0);
+    IVF_CHECK(openEdges(coarse) == 0);
 }
 
 IVF_TEST(sdf_glsl)
@@ -681,6 +769,92 @@ IVF_TEST(terrain_meshes)
 
 // ---------------------------------------------------------------------------------------------
 // Scattering and assets
+
+IVF_TEST(terrain_level_of_detail)
+{
+    HeightField t(65, 65, 1.0f);
+    TerrainNoise shape;
+    shape.height = 10.0f;
+    addNoise(t, Noise(2), shape);
+    const auto chunks = terrainLodChunks(t, 16, 3, 0.5f);
+    IVF_CHECK(chunks.size() == 16);
+    for (const auto &chunk : chunks)
+    {
+        IVF_CHECK(chunk.levels.size() == 3);
+        // Grid triangles halve per side: 16 x 16, 8 x 8, 4 x 4 cells (plus four skirts)
+        for (int level = 0; level < 3; ++level)
+        {
+            const std::size_t cells = 16u >> level;
+            IVF_CHECK(chunk.levels[static_cast<std::size_t>(level)].indices.size() == 2 * cells * cells + 4 * 2 * cells);
+        }
+        // The coarse levels keep the corner points
+        IVF_CHECK(chunk.levels[2].positions.front() == chunk.levels[0].positions.front());
+        IVF_CHECK(chunk.radius > 8.0f);
+    }
+
+    // The node shows level 0 near the camera and coarser levels further away
+    auto node = TerrainLodNode::create();
+    node->setChunks(chunks);
+    node->setLodDistance(10.0f);
+    IVF_CHECK(node->chunkCount() == 16);
+    const std::size_t full = node->triangles();
+    node->update(glm::vec3(0.0f, 5.0f, 0.0f));
+    IVF_CHECK(node->level(0) == 1 || node->level(0) == 2); // a corner chunk, about 22 away
+    IVF_CHECK(node->level(5) == 0);                       // next to the centre
+    node->update(glm::vec3(0.0f, 1000.0f, 0.0f));
+    for (std::size_t i = 0; i < node->chunkCount(); ++i)
+        IVF_CHECK(node->level(i) == 2);
+    IVF_CHECK(node->triangles() < full / 8);
+}
+
+IVF_TEST(river_surfaces)
+{
+    // A valley along x sloping down towards +x, with flow along its bottom
+    HeightField t(41, 21, 1.0f);
+    std::vector<float> flow(t.heights().size(), 0.0f);
+    for (int j = 0; j < t.depth(); ++j)
+        for (int i = 0; i < t.width(); ++i)
+        {
+            t.at(i, j) = 0.5f * std::abs(static_cast<float>(j - 10)) + 0.1f * static_cast<float>(40 - i) - 1.0f;
+            if (j == 10)
+                flow[static_cast<std::size_t>(j * t.width() + i)] = 1.0f;
+        }
+    RiverSettings settings;
+    settings.seaLevel = 0.0f; // the river ends where the valley floor goes below 0
+    const auto water = riverMesh(t, flow, settings);
+    IVF_CHECK(!water.indices.empty());
+    float minX = 1e9f, maxX = -1e9f, maxZ = 0.0f;
+    for (std::size_t v = 0; v < water.positions.size(); ++v)
+    {
+        const glm::vec3 &p = water.positions[v];
+        minX = std::min(minX, p.x);
+        maxX = std::max(maxX, p.x);
+        maxZ = std::max(maxZ, std::abs(p.z));
+        IVF_CHECK(water.normals[v].y > 0.7f); // steepest where the banks dip under the ground
+        if (water.colors[v].r > 0.0f) // water points are above the ground, banks below it
+            IVF_CHECK(p.y > t.sample(p.x, p.z));
+        else
+            IVF_CHECK(p.y < t.sample(p.x, p.z));
+    }
+    IVF_CHECK(maxZ <= 1.0f + 1e-5f);       // the river and one point of banks on each side
+    IVF_CHECK(minX < -19.0f);                 // starts at the upper end,
+    IVF_CHECK(maxX > 9.5f && maxX < 11.5f);   // stops at the sea (x = 10) and a bank point
+    IVF_CHECK(riverMesh(t, std::vector<float>(3, 1.0f)).indices.empty()); // wrong size: nothing
+    // The drainage network of the valley: the floor collects everything, growing downstream;
+    // a pit dug into the floor is filled and drains on
+    t.at(15, 10) -= 1.0f; // still above the sea (an outlet otherwise)
+    const auto drainage = flowAccumulation(t, 0.0f);
+    for (int i = 1; i < 30; ++i)
+        IVF_CHECK(drainage[static_cast<std::size_t>(10 * t.width() + i + 1)] >
+                  drainage[static_cast<std::size_t>(10 * t.width() + i)]);
+    IVF_CHECK(drainage[static_cast<std::size_t>(10 * t.width() + 30)] > 0.9f);
+    IVF_CHECK(drainage[static_cast<std::size_t>(5 * t.width() + 20)] < 0.2f); // a slope point
+    t.at(15, 10) += 1.0f;
+
+    // Coverage: the threshold from the share of land with water (here the valley floor: 31 of 451 points)
+    const auto covered = riverMesh(t, flow, {.coverage = 0.05f, .seaLevel = 0.0f});
+    IVF_CHECK(covered.positions.size() == water.positions.size());
+}
 
 IVF_TEST(scatter_on_terrain)
 {
@@ -874,6 +1048,60 @@ IVF_TEST(lsystem_stochastic)
     // rand() in successors draws from the seed
     auto y = system->step({Module{'Y', 1, {10.0f}}}, 3);
     IVF_CHECK(y.size() == 1 && y[0].params[0] >= 0.0f && y[0].params[0] < 10.0f);
+}
+
+IVF_TEST(lsystem_context)
+{
+    auto run = [](const char *text, int iterations = 1) {
+        auto system = LSystem::parse(text);
+        IVF_CHECK(system.has_value());
+        return system ? toString(*system->derive(iterations)) : std::string();
+    };
+    // A signal travelling along a string (ABOP 1.8)
+    IVF_CHECK(run("axiom: baaaa\nb < a -> b\nb -> a", 1) == "abaaa");
+    IVF_CHECK(run("axiom: baaaa\nb < a -> b\nb -> a", 3) == "aaaba");
+    // Along branches: the left context of a module after a side branch is before the branch;
+    // a branch's first module has the module it grows from on its left
+    IVF_CHECK(run("axiom: A[+B]C\nA < C -> X") == "A[+B]X");
+    IVF_CHECK(run("axiom: A[B]\nA < B -> Y") == "A[Y]");
+    IVF_CHECK(run("axiom: A[B]C\nA > C -> X") == "X[B]C");
+    IVF_CHECK(run("axiom: A[B]C\nB > C -> Z") == "A[B]C"); // the branch ends after B
+    // Parameters of the contexts, ignored symbols, rules with a context win
+    IVF_CHECK(run("axiom: A(1)B(2)\nA(x) < B(y) -> B(x + y)") == "A(1)B(3)");
+    IVF_CHECK(run("ignore: +\naxiom: A+B\nA < B -> X") == "A+X");
+    IVF_CHECK(run("axiom: AB CB\nB -> Q\nA < B -> R") == "ARCQ");
+    IVF_CHECK(!LSystem::parse("axiom: A\nA(x) < B(x) -> C").has_value()); // a name used twice
+}
+
+IVF_TEST(turtle_polygons)
+{
+    auto system = LSystem::parse("axiom: F [ {f+f+f+f} ] F");
+    TurtleSettings settings;
+    settings.angle = 90.0f;
+    auto plant = interpret(*system->derive(0), settings);
+    IVF_CHECK(plant.branches.size() == 1 && plant.branches[0].points.size() == 3); // polygons draw no branches
+    IVF_CHECK(plant.polygons.size() == 1 && plant.polygons[0].size() == 4);
+    const auto mesh = polygonMesh(plant);
+    IVF_CHECK(mesh.indices.size() == 2);
+    IVF_CHECK_NEAR(surfaceArea(mesh), 1.0, 1e-5);
+
+    // Ear clipping of a concave polygon (an L), either winding
+    std::vector<glm::vec2> l = {{0, 0}, {2, 0}, {2, 1}, {1, 1}, {1, 2}, {0, 2}};
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        const auto triangles = triangulate(l);
+        IVF_CHECK(triangles.size() == 4);
+        float area = 0.0f;
+        for (const auto &t : triangles)
+        {
+            const glm::vec2 a = l[t.x], b = l[t.y], c = l[t.z];
+            const float doubled = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+            IVF_CHECK(doubled > 0.0f); // counter-clockwise
+            area += 0.5f * doubled;
+        }
+        IVF_CHECK_NEAR(area, 3.0, 1e-5);
+        std::reverse(l.begin(), l.end());
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1085,6 +1313,184 @@ IVF_TEST(shape_grammar_random_and_limits)
     const auto stopped = forever.derive(lot, "A", 1, 10);
     IVF_CHECK(stopped.truncated);
     IVF_CHECK(stopped.shapes == 12);
+}
+
+namespace {
+
+double meshArea(const ivf::MeshData &mesh)
+{
+    double area = 0.0;
+    for (const auto &t : mesh.indices)
+        area += 0.5 * glm::length(glm::cross(mesh.positions[t.y] - mesh.positions[t.x], mesh.positions[t.z] - mesh.positions[t.x]));
+    return area;
+}
+
+} // namespace
+
+IVF_TEST(shape_grammar_outlines)
+{
+    // An L-shaped prism: closed, wound outwards, a side per edge
+    const std::vector<glm::vec2> ell = {{0, 0}, {4, 0}, {4, 2}, {2, 2}, {2, 4}, {0, 4}};
+    ShapeGrammar g;
+    int sides = 0;
+    g.rule("Lot", [](Shape &s) { s.extrude(3.0f, "Mass"); });
+    g.rule("Mass", [](Shape &s) {
+        s.fill("wall");
+        s.faces({.sides = "Side", .top = "Top"});
+    });
+    g.rule("Side", [&sides](Shape &s) {
+        ++sides;
+        IVF_CHECK_NEAR(s.size().y, 3.0, 1e-5);
+        IVF_CHECK(s.index() < 6 && s.count() == 8);
+    });
+    g.rule("Top", [](Shape &s) { s.fill("top"); });
+    const auto prism = g.derive(Scope::footprint({0.0f, 0.0f, 0.0f}, 1.0f, 1.0f), ell, "Lot");
+    IVF_CHECK(sides == 6);
+    IVF_CHECK_NEAR(volume(prism.meshes.at("wall")), 36.0, 1e-3);
+    IVF_CHECK_NEAR(meshArea(prism.meshes.at("top")), 12.0, 1e-4);
+    for (const auto &n : prism.meshes.at("top").normals)
+        IVF_CHECK(n.y > 0.999f);
+
+    // Splits and repeats clip the outline: the parts' areas add up
+    ShapeGrammar cut;
+    cut.rule("Lot", [](Shape &s) { s.repeat(ScopeAxis::X, 0.7f, "Strip"); });
+    cut.rule("Strip", [](Shape &s) { s.split(ScopeAxis::Z, {{SplitSize::fill(), "Cell"}, {SplitSize::fill(), "Cell"}}); });
+    cut.rule("Cell", [](Shape &s) { s.fill("ground"); });
+    const auto cells = cut.derive(Scope::footprint({0.0f, 0.0f, 0.0f}, 1.0f, 1.0f), ell, "Lot");
+    IVF_CHECK_NEAR(meshArea(cells.meshes.at("ground")), 12.0, 1e-3);
+
+    // Inset of a convex outline (a diamond |x| + |z| <= 2) and an outline set by a rule
+    ShapeGrammar in;
+    in.rule("Lot", [](Shape &s) {
+        const std::array<glm::vec2, 4> diamond = {glm::vec2(2, 0), glm::vec2(4, 2), glm::vec2(2, 4), glm::vec2(0, 2)};
+        s.outline(diamond, "Diamond");
+    });
+    in.rule("Diamond", [](Shape &s) {
+        IVF_CHECK_NEAR(s.size().x, 4.0, 1e-5);
+        s.inset(0.5f, "Inner");
+    });
+    in.rule("Inner", [](Shape &s) { s.fill("inner"); });
+    const auto inner = in.derive(Scope::footprint({0.0f, 0.0f, 0.0f}, 4.0f, 4.0f), "Lot");
+    const double side = 2.0 * (std::sqrt(2.0) - 0.5);
+    IVF_CHECK_NEAR(meshArea(inner.meshes.at("inner")), side * side, 1e-3);
+
+    // A hip roof on a regular hexagon is a pyramid: height = inradius at 45 degrees
+    std::vector<glm::vec2> hexagon;
+    for (int i = 0; i < 6; ++i)
+        hexagon.emplace_back(2.0f * std::cos(Pi * static_cast<float>(i) / 3.0f), 2.0f * std::sin(Pi * static_cast<float>(i) / 3.0f));
+    ShapeGrammar r;
+    r.rule("Lot", [](Shape &s) { s.roof(RoofType::Hip, 45.0f, 0.0f, "roof"); });
+    const auto hip = r.derive(Scope::footprint({0.0f, 0.0f, 0.0f}, 1.0f, 1.0f), hexagon, "Lot").meshes.at("roof");
+    const double area = 1.5 * std::sqrt(3.0) * 4.0, inradius = std::sqrt(3.0);
+    IVF_CHECK_NEAR(volume(hip), area * inradius / 3.0, 1e-3);
+    float top = 0.0f;
+    for (const auto &p : hip.positions)
+        top = std::max(top, p.y);
+    IVF_CHECK_NEAR(top, inradius, 1e-4);
+    // Concave outlines get flat roofs
+    const auto flat = r.derive(Scope::footprint({0.0f, 0.0f, 0.0f}, 1.0f, 1.0f), ell, "Lot").meshes.at("roof");
+    IVF_CHECK_NEAR(volume(flat), 12.0 * 0.15, 1e-3);
+}
+
+IVF_TEST(shape_grammar_occlusion)
+{
+    // Two boxes side by side: the facades where they touch are hidden
+    ShapeGrammar g;
+    std::vector<std::pair<int, Occlusion>> facades;
+    g.rule("Lot", [](Shape &s) { s.split(ScopeAxis::X, {{SplitSize::fill(), "Lot2"}, {SplitSize::fill(), "Lot2"}}); });
+    g.rule("Lot2", [](Shape &s) { s.extrude(s.index() == 0 ? 6.0f : 3.0f, "Mass"); });
+    g.rule("Mass", [](Shape &s) {
+        s.occluder();
+        IVF_CHECK(s.occlusion() == Occlusion::None); // not itself, and the other box is not an occluder yet
+        s.faces({.sides = "Facade"});
+    });
+    g.rule("Facade", [&facades](Shape &s) { facades.emplace_back(s.index(), s.occlusion()); });
+    static_cast<void>(g.derive(Scope::footprint({0.0f, 0.0f, 0.0f}, 8.0f, 4.0f, 20.0f), "Lot"));
+    IVF_CHECK(facades.size() == 8);
+    // Box 0 (6 high): its right side (index 1) is half hidden by the 3 high box; box 1's left side (3) fully
+    IVF_CHECK(facades[1].second == Occlusion::Partial);
+    IVF_CHECK(facades[4 + 3].second == Occlusion::Full);
+    int hidden = 0;
+    for (const auto &[index, occlusion] : facades)
+        hidden += occlusion != Occlusion::None ? 1 : 0;
+    IVF_CHECK(hidden == 2);
+}
+
+IVF_TEST(shape_grammar_json)
+{
+    // The same grammar in C++ and JSON gives the same result (also the random numbers)
+    ShapeGrammar cpp;
+    cpp.rule("Lot", [](Shape &s) { s.repeat(ScopeAxis::X, 1.0f, "Cell"); });
+    cpp.rule("Cell", [](Shape &s) { s.extrude(s.random().uniform(1.0f, 10.0f), "Tower"); });
+    cpp.rule("Tower", [](Shape &s) {
+        s.split(ScopeAxis::Y, {{SplitSize::units(1.0f), "Base"}, {SplitSize::fill(), "Top"}});
+    });
+    cpp.rule("Base", [](Shape &s) { s.fill("base"); });
+    cpp.rule("Top", [](Shape &s) {
+        if (s.size().y > 4.0f)
+            s.insert("tall");
+        else
+            s.insert("short");
+    });
+    const auto json = ShapeGrammar::parseJson(R"json({
+        // comments are allowed
+        "axiom": "Lot",
+        "constants": {"lo": 1, "hi": "lo + 9"},
+        "rules": {
+            "Lot": [{"repeat": "x", "size": 1, "symbol": "Cell"}],
+            "Cell": [{"extrude": "rand(lo, hi)", "symbol": "Tower"}],
+            "Tower": [{"split": "y", "parts": [[1, "Base"], ["~", "Top"]]}],
+            "Base": [{"fill": "base"}],
+            "Top": [{"if": "sy > 4", "then": [{"insert": "tall"}], "else": {"insert": "short"}}]
+        }
+    })json");
+    IVF_CHECK(json.has_value());
+    if (!json)
+        return;
+    IVF_CHECK(json->axiom() == "Lot");
+    // Constants given by the caller replace the file's (and constants using them follow)
+    const auto ranged = ShapeGrammar::parseJson(R"json({"constants": {"lo": 1, "hi": "lo + 1"},
+        "rules": {"Lot": [{"extrude": "hi", "symbol": "M"}], "M": [{"insert": "m"}]}})json", {{"lo", 4.0f}});
+    IVF_CHECK(ranged && ranged->derive(Scope::footprint({}, 1.0f, 1.0f), "Lot").modules.at("m")[0].scale.y == 5.0f);
+    const Scope lot = Scope::footprint({0.0f, 0.0f, 0.0f}, 20.0f, 1.0f);
+    const auto a = cpp.derive(lot, "Lot", 3), b = json->derive(lot, json->axiom(), 3);
+    IVF_CHECK(a.shapes == b.shapes);
+    IVF_CHECK(a.modules.size() == 2 && b.modules.size() == 2);
+    for (const auto &[name, list] : a.modules)
+    {
+        IVF_CHECK(b.modules.contains(name) && b.modules.at(name).size() == list.size());
+        for (std::size_t i = 0; i < list.size() && b.modules.contains(name); ++i)
+            IVF_CHECK(glm::distance(list[i].scale, b.modules.at(name)[i].scale) < 1e-6f);
+    }
+    IVF_CHECK(a.meshes.at("base").positions == b.meshes.at("base").positions);
+
+    // Attributes (read by a rule before the rule that sets them), choose, outlines, occlusion
+    const auto more = ShapeGrammar::parseJson(R"json({
+        "rules": {
+            "Use": [{"insert": "used"}, {"if": "floors == 3", "then": {"insert": "three"}}],
+            "Lot": [{"set": {"floors": 3}}, {"outline": [[0, 0], [4, 0], [0, 4]], "symbol": "Tri"}],
+            "Tri": [{"extrude": "floors * 3", "symbol": "Mass"}],
+            "Mass": [{"occluder": true}, {"faces": {"sides": "Side", "top": "Use"}}],
+            "Side": [{"choose": [{"weight": 1, "do": [{"insert": "a"}]}, {"weight": 0, "do": [{"insert": "b"}]}]},
+                     {"if": "occlusion > 0", "then": {"insert": "hidden"}}]
+        }
+    })json");
+    IVF_CHECK(more.has_value());
+    if (!more)
+        return;
+    const auto m = more->derive(Scope::footprint({0.0f, 0.0f, 0.0f}, 10.0f, 10.0f), "Lot");
+    IVF_CHECK(m.modules.contains("three") && m.modules.contains("used"));
+    IVF_CHECK(m.modules.contains("a") && m.modules.at("a").size() == 3 && !m.modules.contains("b"));
+    IVF_CHECK(!m.modules.contains("hidden"));
+    IVF_CHECK_NEAR(m.modules.at("used")[0].position.y, 9.0, 1e-5);
+
+    // Errors name the rule and the problem
+    const auto bad = ShapeGrammar::parseJson(R"json({"rules": {"Lot": [{"extrude": "2 *", "symbol": "M"}]}})json");
+    IVF_CHECK(!bad && bad.error().message.find("Lot") != std::string::npos);
+    const auto unknown = ShapeGrammar::parseJson(R"json({"rules": {"Lot": [{"explode": 1}]}})json");
+    IVF_CHECK(!unknown && unknown.error().message.find("unknown operation") != std::string::npos);
+    IVF_CHECK(!ShapeGrammar::parseJson("not json"));
+    IVF_CHECK(!ShapeGrammar::loadJson("no/such/grammar.json"));
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -58,6 +58,21 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   inset, fill, roofs (flat, gable, hip, shed) and modules for instancing; per-shape random
   numbers and attributes. `bakeInstances()` merges placements of a model into one mesh.
   Examples `proc_lsystem1` and `proc_city1`, guide pages "Plants" and "Shape Grammars".
+- `ivfproc` open items of phases 1-5: context-sensitive L-system rules (`left < pred > right`,
+  `ignore:`) and turtle polygons (`{ }`, `.`, `polygonMesh()`; preset "Flowering plant" in `proc_lsystem1`); `triangulate()` (ear clipping)
+  and `polygonMesh()` for polygons in 3D. Shape grammar outlines (polygon footprints, prisms,
+  clipped splits, offset insets, a side per edge, hip roofs on convex outlines from their
+  straight skeleton), occlusion queries (`Shape::occluder()`, `occlusion()`) and rules in JSON
+  (`ShapeGrammar::parseJson()`/`loadJson()` with expressions, `if`, `choose`, attributes and
+  constants from the application). `PolyMesh` and Catmull-Clark subdivision
+  (`subdivideCatmullClark()`, quads recovered from triangle pairs). Adaptive dual contouring
+  (`SdfMeshOptions::tolerance`: cells merged octree-style while the surface stays within the
+  tolerance), and corners that poke into a cell without an inside grid point stay sharp. Terrain
+  level of detail (`terrainLodChunks()`, `TerrainLodNode`), drainage networks
+  (`flowAccumulation()`) and river water surfaces (`riverMesh()`). `proc_city1` has terraced
+  rows (blind walls where houses touch), L-shaped and cut-corner offices and its rules also as
+  `assets/grammars/city.json`; `proc_terrain1` has rivers and level of detail; `proc_sdf1` an
+  "Adaptive" slider. The heavy `proc_*` examples have lighter defaults in the browser.
 - `ivf::marchingCubes()` (`ivf/marching_cubes.h`): marching cubes moved from ivfvis into the
   core, on a plain grid view; `ivfvis::extractIsosurface()` uses it.
 
@@ -71,6 +86,8 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   `TextureManager`'s) and the renderer turns texturing off for nodes without textures. The
   shader's defaults are the `TextureManager`'s (Normal, factor 1); `Texture::bind()` no longer
   changes the `TextureManager`.
+- `proc_terrain1` never ran its hydraulic erosion: the number of raindrops overflowed an `int`
+  and became negative. The default is now 20 000 drops (60 000 smoothed the island too much).
 
 ## [2.0.0-beta.1] - 2026-12-05
 

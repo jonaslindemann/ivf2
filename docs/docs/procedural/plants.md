@@ -58,6 +58,13 @@ A(l, w) ~1 -> F(l*0.5) L(0.2)
   the weights (`~2`, default 1); `rand(lo, hi)` gives a random number. Both come from the seed
   passed to `derive()`, so the same seed gives the same plant on every platform.
 - A rule without parameter names (`F -> FF`) matches the symbol with any parameters.
+- **Context-sensitive:** `A(a) < B(b) > C(c) : a < c -> B(a + b)` applies only where `B` has
+  `A` before it and `C` after it (either side may be left out; the contexts' parameter names can
+  be used too). Contexts follow the branching structure: to the left, side branches (`[...]`)
+  are skipped and a branch's start leads to the module it grows from; to the right, side
+  branches are skipped and the end of a branch stops the match. An `ignore: +-F` line lists
+  symbols that contexts skip (turtle turns, say). Where a rule with a matching context exists,
+  rules without one are not used; signals passing along a branch are written this way.
 
 `derive()` returns an error when the string grows beyond a limit (rules that explode);
 `parse()` errors name the line. `step()` does a single rewriting step.
@@ -80,6 +87,17 @@ A(l, w) ~1 -> F(l*0.5) L(0.2)
 | `!` | Set the radius, or multiply it by `radiusFactor` |
 | `"` | Multiply the step by the parameter or `stepFactor` |
 | `L` | A leaf (size, `leafSize`) |
+| `{` `}` | Start / end a polygon (a leaf or petal shape); inside, `F`, `f` and `G` move without drawing a branch and add a vertex |
+| `.` | Add the turtle's position to the polygon |
+
+Polygons start at the turtle's position and are collected in `PlantSkeleton::polygons`;
+`polygonMesh(plant)` triangulates them (any simple polygon, by ear clipping) into one mesh
+facing the sky, for leaves drawn by the rules themselves:
+
+```
+axiom: [L]
+L -> { -(30) f(0.5) +(60) f(0.5) +(120) f(0.5) +(60) f(0.5) }   # a diamond
+```
 
 Other symbols are ignored, so rules can use any letters for growing parts. `drawSymbols` adds
 symbols that draw like `F`. `tropism` and `tropismStrength` bend branches towards a direction

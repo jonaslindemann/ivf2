@@ -1,3 +1,4 @@
+#include <ivfproc/mesh_ops.h>
 #include <ivfproc/plant.h>
 #include <ivfproc/random.h>
 
@@ -136,6 +137,7 @@ PlantSkeleton ivfproc::interpret(std::span<const Module> modules, const TurtleSe
     state.radius = s.radius;
     state.step = s.step;
     std::vector<State> stack;
+    std::vector<std::vector<glm::vec3>> polygons; // open polygons, innermost last
 
     bool draws[256] = {};
     for (char c : s.drawSymbols)
@@ -150,6 +152,13 @@ PlantSkeleton ivfproc::interpret(std::span<const Module> modules, const TurtleSe
     for (const Module &m : modules)
     {
         const unsigned char c = static_cast<unsigned char>(m.symbol);
+        if (!polygons.empty() && (draws[c] || m.symbol == 'f' || m.symbol == 'G'))
+        {
+            // Inside a polygon moves add vertices instead of branches
+            state.position += state.heading * m.param(0, state.step);
+            polygons.back().push_back(state.position);
+            continue;
+        }
         if (draws[c])
         {
             const float length = m.param(0, state.step);
@@ -235,6 +244,24 @@ PlantSkeleton ivfproc::interpret(std::span<const Module> modules, const TurtleSe
                 stack.pop_back();
             }
             break;
+        case '{':
+            polygons.push_back({state.position});
+            break;
+        case '.':
+            if (!polygons.empty())
+                polygons.back().push_back(state.position);
+            break;
+        case '}':
+            if (!polygons.empty())
+            {
+                auto &polygon = polygons.back();
+                if (polygon.size() > 1 && glm::distance(polygon.back(), polygon.front()) < 1e-5f)
+                    polygon.pop_back(); // closed by returning to the start
+                if (polygon.size() >= 3)
+                    plant.polygons.push_back(std::move(polygons.back()));
+                polygons.pop_back();
+            }
+            break;
         case '!':
             state.radius = m.count > 0 ? m.params[0] : state.radius * s.radiusFactor;
             break;
@@ -258,6 +285,14 @@ PlantSkeleton ivfproc::interpret(std::span<const Module> modules, const TurtleSe
         }
     }
     return plant;
+}
+
+ivf::MeshData ivfproc::polygonMesh(const PlantSkeleton &plant)
+{
+    ivf::MeshData mesh;
+    for (const auto &polygon : plant.polygons)
+        append(mesh, ivfproc::polygonMesh(std::span<const glm::vec3>(polygon), glm::vec3(0.0f, 1.0f, 0.0f)));
+    return mesh;
 }
 
 // ---------------------------------------------------------------------------------------------

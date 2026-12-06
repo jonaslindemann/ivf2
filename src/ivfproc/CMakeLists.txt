@@ -9,3 +9,4 @@ target_link_libraries(ivfproc PUBLIC ivf)
 if(NOT EMSCRIPTEN)
     target_link_libraries(ivfproc PRIVATE Threads::Threads) # ProceduralNode's worker
 endif()
+target_link_libraries(ivfproc PRIVATE nlohmann_json::nlohmann_json) # ShapeGrammar::parseJson()

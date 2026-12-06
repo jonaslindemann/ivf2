@@ -106,11 +106,19 @@ node->createFromMeshData(mesh);
 | `computeNormals()` | Normals weighted by corner angles; above a crease angle edges stay sharp |
 | `computeTangents()` | Tangents for normal maps |
 | `subdivideLoop()` | Loop subdivision: four triangles from each, smoothed |
+| `subdivideCatmullClark()` | Catmull-Clark subdivision: quads (the builders' quads are recovered from their triangle pairs), smoothed; also on a `PolyMesh` |
+| `PolyMesh` | Faces of any number of corners on shared positions: `fromMeshData()` joins positions and pairs flat triangles into quads, `toMeshData()` triangulates |
+| `triangulate()`, `polygonMesh()` | Triangles of a simple polygon (ear clipping); a flat mesh of a polygon in 3D |
 | `projectPlanar()`, `projectBox()`, `projectCylindrical()`, `projectSpherical()` | Texture coordinates |
 | `displace()` | Move vertices along their normals by a function |
 | `surfaceArea()`, `volume()` | Measures |
 
 Displace smooth meshes: vertices at a hard edge have different normals and move apart.
+
+Catmull-Clark rounds a box into a soft cube and keeps quads as quads, which suits modelled
+shapes; Loop subdivision is the natural choice for triangle meshes such as spheres or scans.
+Texture coordinates are interpolated per face; boundaries are smoothed as curves and their
+corners stay put.
 
 ## Evenly spread points
 

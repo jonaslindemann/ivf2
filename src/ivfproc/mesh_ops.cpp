@@ -1,6 +1,7 @@
 #include <ivfproc/mesh_ops.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -533,4 +534,390 @@ float ivfproc::volume(const ivf::MeshData &mesh)
     for (const auto &t : mesh.indices)
         sum += glm::dot(mesh.positions[t.x], glm::cross(mesh.positions[t.y], mesh.positions[t.z]));
     return sum / 6.0f;
+}
+
+std::vector<glm::uvec3> ivfproc::triangulate(std::span<const glm::vec2> polygon)
+{
+    std::vector<glm::uvec3> triangles;
+    const std::size_t n = polygon.size();
+    if (n < 3)
+        return triangles;
+    float area = 0.0f;
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        const glm::vec2 a = polygon[i], b = polygon[(i + 1) % n];
+        area += a.x * b.y - b.x * a.y;
+    }
+    // Work on a counter-clockwise list of indices
+    std::vector<std::uint32_t> ring(n);
+    for (std::size_t i = 0; i < n; ++i)
+        ring[i] = static_cast<std::uint32_t>(area >= 0.0f ? i : n - 1 - i);
+
+    auto cross = [](glm::vec2 a, glm::vec2 b, glm::vec2 c) {
+        return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    };
+    auto inside = [&](glm::vec2 p, glm::vec2 a, glm::vec2 b, glm::vec2 c) {
+        return cross(a, b, p) >= 0.0f && cross(b, c, p) >= 0.0f && cross(c, a, p) >= 0.0f;
+    };
+    std::size_t guard = 0;
+    while (ring.size() > 3 && guard < n * n)
+    {
+        bool clipped = false;
+        const std::size_t m = ring.size();
+        for (std::size_t i = 0; i < m; ++i)
+        {
+            const std::uint32_t ia = ring[(i + m - 1) % m], ib = ring[i], ic = ring[(i + 1) % m];
+            const glm::vec2 a = polygon[ia], b = polygon[ib], c = polygon[ic];
+            if (cross(a, b, c) <= 0.0f)
+                continue; // reflex or degenerate corner
+            bool ear = true;
+            for (std::uint32_t k : ring)
+                if (k != ia && k != ib && k != ic && polygon[k] != a && polygon[k] != b && polygon[k] != c &&
+                    inside(polygon[k], a, b, c))
+                {
+                    ear = false;
+                    break;
+                }
+            if (!ear)
+                continue;
+            triangles.emplace_back(ia, ib, ic);
+            ring.erase(ring.begin() + static_cast<std::ptrdiff_t>(i));
+            clipped = true;
+            break;
+        }
+        if (!clipped)
+        {
+            // Degenerate input (collinear points, self-touching): clip the first corner anyway
+            triangles.emplace_back(ring[ring.size() - 1], ring[0], ring[1]);
+            ring.erase(ring.begin());
+        }
+        ++guard;
+    }
+    if (ring.size() == 3)
+        triangles.emplace_back(ring[0], ring[1], ring[2]);
+    return triangles;
+}
+
+ivf::MeshData ivfproc::polygonMesh(std::span<const glm::vec3> polygon, glm::vec3 up)
+{
+    ivf::MeshData mesh;
+    const std::size_t n = polygon.size();
+    if (n < 3)
+        return mesh;
+    // Newell's normal: the polygon's orientation, robust for concave polygons
+    glm::vec3 normal(0.0f);
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        const glm::vec3 a = polygon[i], b = polygon[(i + 1) % n];
+        normal += glm::vec3((a.y - b.y) * (a.z + b.z), (a.z - b.z) * (a.x + b.x), (a.x - b.x) * (a.y + b.y));
+    }
+    if (glm::length(normal) < 1e-12f)
+        return mesh;
+    normal = glm::normalize(normal);
+    const bool flip = glm::length(up) > 0.0f && glm::dot(normal, up) < 0.0f;
+    if (flip)
+        normal = -normal;
+    // A frame in the plane, u along the first edge
+    glm::vec3 u = polygon[1] - polygon[0];
+    u = u - normal * glm::dot(u, normal);
+    if (glm::length(u) < 1e-8f)
+        u = std::abs(normal.x) < 0.9f ? glm::cross(normal, glm::vec3(1, 0, 0)) : glm::cross(normal, glm::vec3(0, 1, 0));
+    u = glm::normalize(u);
+    const glm::vec3 v = glm::cross(normal, u);
+    std::vector<glm::vec2> flat(n);
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        const glm::vec3 d = polygon[i] - polygon[0];
+        flat[i] = glm::vec2(glm::dot(d, u), glm::dot(d, v));
+        mesh.positions.push_back(polygon[i]);
+        mesh.normals.push_back(normal);
+        mesh.texCoords.push_back(flat[i]);
+    }
+    mesh.indices = triangulate(flat); // counter-clockwise in (u, v), so facing +normal
+    return mesh;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Polygon meshes and Catmull-Clark subdivision
+
+namespace {
+
+std::uint64_t edgeKey64(std::uint32_t a, std::uint32_t b)
+{
+    return a < b ? (static_cast<std::uint64_t>(a) << 32) | b : (static_cast<std::uint64_t>(b) << 32) | a;
+}
+
+} // namespace
+
+ivfproc::PolyMesh ivfproc::PolyMesh::fromMeshData(const ivf::MeshData &mesh, float tolerance, float flatDegrees)
+{
+    PolyMesh out;
+    // Positions joined on a grid of the tolerance
+    std::unordered_map<PositionKey, std::uint32_t, PositionKeyHash> ids;
+    std::vector<std::uint32_t> pid(mesh.positions.size());
+    for (std::size_t i = 0; i < mesh.positions.size(); ++i)
+    {
+        const glm::vec3 &p = mesh.positions[i];
+        const glm::vec3 q = tolerance > 0.0f ? glm::round(p / tolerance) * tolerance : p;
+        const PositionKey key{q.x + 0.0f, q.y + 0.0f, q.z + 0.0f};
+        const auto [it, inserted] = ids.emplace(key, static_cast<std::uint32_t>(out.positions.size()));
+        if (inserted)
+            out.positions.push_back(p);
+        pid[i] = it->second;
+    }
+    const bool uv = mesh.texCoords.size() >= mesh.positions.size();
+
+    // Triangles on the joined positions (degenerate ones dropped), edges to triangle corners
+    std::vector<glm::uvec3> tris; // original vertex indices
+    std::vector<glm::vec3> normals;
+    for (const auto &t : mesh.indices)
+    {
+        if (pid[t.x] == pid[t.y] || pid[t.y] == pid[t.z] || pid[t.z] == pid[t.x])
+            continue;
+        const glm::vec3 n = glm::cross(mesh.positions[t.y] - mesh.positions[t.x], mesh.positions[t.z] - mesh.positions[t.x]);
+        tris.push_back(t);
+        normals.push_back(glm::length(n) > 0.0f ? glm::normalize(n) : n);
+    }
+    std::unordered_map<std::uint64_t, std::vector<std::uint32_t>> edgeCorners; // 3 * triangle + k: edge k -> k+1
+    for (std::uint32_t t = 0; t < tris.size(); ++t)
+        for (std::uint32_t k = 0; k < 3; ++k)
+            edgeCorners[edgeKey64(pid[tris[t][k]], pid[tris[t][(k + 1) % 3]])].push_back(3 * t + k);
+    auto longest = [&](std::uint32_t t) {
+        std::uint32_t best = 0;
+        float bestLength = -1.0f;
+        for (std::uint32_t k = 0; k < 3; ++k)
+        {
+            const float l = glm::distance(mesh.positions[tris[t][k]], mesh.positions[tris[t][(k + 1) % 3]]);
+            if (l > bestLength * (1.0f + 1e-5f))
+            {
+                best = k;
+                bestLength = l;
+            }
+        }
+        return best;
+    };
+
+    // Pair triangles across their longest edge into flat, convex quads
+    const float flat = std::cos(glm::radians(flatDegrees));
+    std::vector<std::int64_t> partner(tris.size(), -1);
+    std::vector<std::vector<std::uint32_t>> faceVertices; // original vertex indices per face
+    for (std::uint32_t t = 0; t < tris.size(); ++t)
+    {
+        if (partner[t] >= 0)
+            continue;
+        const std::uint32_t k = longest(t);
+        const auto &corners = edgeCorners[edgeKey64(pid[tris[t][k]], pid[tris[t][(k + 1) % 3]])];
+        if (corners.size() != 2)
+            continue;
+        const std::uint32_t other = corners[0] / 3 == t ? corners[1] : corners[0];
+        const std::uint32_t o = other / 3, ko = other % 3;
+        if (o == t || partner[o] >= 0 || longest(o) != ko || glm::dot(normals[t], normals[o]) < flat)
+            continue;
+        // Same orientation: t has a -> b, o has b -> a
+        if (pid[tris[o][ko]] != pid[tris[t][(k + 1) % 3]])
+            continue;
+        const std::array<std::uint32_t, 4> quad = {tris[t][k], tris[o][(ko + 2) % 3], tris[t][(k + 1) % 3],
+                                                   tris[t][(k + 2) % 3]};
+        bool convex = true;
+        for (std::size_t i = 0; i < 4; ++i)
+        {
+            const glm::vec3 &p0 = mesh.positions[quad[i]], &p1 = mesh.positions[quad[(i + 1) % 4]],
+                            &p2 = mesh.positions[quad[(i + 2) % 4]];
+            convex = convex && glm::dot(glm::cross(p1 - p0, p2 - p1), normals[t]) > 0.0f;
+        }
+        if (!convex)
+            continue;
+        partner[t] = o;
+        partner[o] = t;
+        faceVertices.push_back({quad.begin(), quad.end()});
+    }
+    for (std::uint32_t t = 0; t < tris.size(); ++t)
+        if (partner[t] < 0)
+            faceVertices.push_back({tris[t].x, tris[t].y, tris[t].z});
+
+    out.faces.reserve(faceVertices.size());
+    if (uv)
+        out.texCoords.reserve(faceVertices.size());
+    for (const auto &face : faceVertices)
+    {
+        std::vector<std::uint32_t> f;
+        std::vector<glm::vec2> t;
+        for (const std::uint32_t v : face)
+        {
+            f.push_back(pid[v]);
+            if (uv)
+                t.push_back(mesh.texCoords[v]);
+        }
+        out.faces.push_back(std::move(f));
+        if (uv)
+            out.texCoords.push_back(std::move(t));
+    }
+    return out;
+}
+
+ivf::MeshData ivfproc::PolyMesh::toMeshData(float creaseAngleDegrees) const
+{
+    ivf::MeshData out;
+    const bool uv = texCoords.size() == faces.size();
+    // One vertex per position and texture coordinate
+    std::vector<std::vector<std::pair<glm::vec2, std::uint32_t>>> vertices(positions.size());
+    auto vertex = [&](std::uint32_t p, glm::vec2 t) {
+        for (const auto &[coord, index] : vertices[p])
+            if (coord == t)
+                return index;
+        const auto index = static_cast<std::uint32_t>(out.positions.size());
+        out.positions.push_back(positions[p]);
+        out.texCoords.push_back(t);
+        out.normals.emplace_back(0.0f);
+        vertices[p].emplace_back(t, index);
+        return index;
+    };
+    for (std::size_t f = 0; f < faces.size(); ++f)
+    {
+        const auto &face = faces[f];
+        if (face.size() < 3)
+            continue;
+        std::vector<std::uint32_t> corners(face.size());
+        for (std::size_t i = 0; i < face.size(); ++i)
+            corners[i] = vertex(face[i], uv ? texCoords[f][i] : glm::vec2(0.0f));
+        for (std::size_t i = 1; i + 1 < corners.size(); ++i)
+            out.indices.emplace_back(corners[0], corners[i], corners[i + 1]);
+    }
+    computeNormals(out, creaseAngleDegrees);
+    return out;
+}
+
+std::size_t ivfproc::PolyMesh::faceCount(std::size_t corners) const
+{
+    return static_cast<std::size_t>(
+        std::count_if(faces.begin(), faces.end(), [corners](const auto &f) { return f.size() == corners; }));
+}
+
+ivfproc::PolyMesh ivfproc::subdivideCatmullClark(const PolyMesh &input, int levels)
+{
+    // E. Catmull, J. Clark, "Recursively generated B-spline surfaces on arbitrary topological
+    // meshes" (1978); boundaries as cubic B-spline curves
+    PolyMesh mesh = input;
+    for (int level = 0; level < levels; ++level)
+    {
+        const std::size_t vertexCount = mesh.positions.size(), faceCount = mesh.faces.size();
+        const bool uv = mesh.texCoords.size() == faceCount;
+
+        struct Edge {
+            std::uint32_t a, b;
+            int faces{0};
+            glm::vec3 faceSum{0.0f};
+        };
+        std::vector<Edge> edges;
+        std::unordered_map<std::uint64_t, std::uint32_t> edgeIndex;
+        std::vector<std::vector<std::uint32_t>> faceEdges(faceCount); // edge i: corner i -> i + 1
+        std::vector<glm::vec3> facePoints(faceCount, glm::vec3(0.0f));
+        for (std::size_t f = 0; f < faceCount; ++f)
+        {
+            const auto &face = mesh.faces[f];
+            for (const std::uint32_t v : face)
+                facePoints[f] += mesh.positions[v];
+            facePoints[f] /= static_cast<float>(std::max<std::size_t>(face.size(), 1));
+            for (std::size_t i = 0; i < face.size(); ++i)
+            {
+                const std::uint32_t a = face[i], b = face[(i + 1) % face.size()];
+                const auto [it, inserted] = edgeIndex.emplace(edgeKey64(a, b), static_cast<std::uint32_t>(edges.size()));
+                if (inserted)
+                    edges.push_back({a, b});
+                Edge &e = edges[it->second];
+                ++e.faces;
+                e.faceSum += facePoints[f];
+                faceEdges[f].push_back(it->second);
+            }
+        }
+
+        // Per vertex: sums of the adjacent face points and edge midpoints, boundary neighbours
+        std::vector<glm::vec3> faceSum(vertexCount, glm::vec3(0.0f)), midSum(vertexCount, glm::vec3(0.0f));
+        std::vector<int> faceN(vertexCount, 0), edgeN(vertexCount, 0);
+        std::vector<std::vector<std::uint32_t>> boundary(vertexCount);
+        std::vector<bool> corner(vertexCount, false);
+        for (std::size_t f = 0; f < faceCount; ++f)
+            for (const std::uint32_t v : mesh.faces[f])
+            {
+                faceSum[v] += facePoints[f];
+                ++faceN[v];
+            }
+        for (const Edge &e : edges)
+        {
+            const glm::vec3 mid = 0.5f * (mesh.positions[e.a] + mesh.positions[e.b]);
+            for (const std::uint32_t v : {e.a, e.b})
+            {
+                midSum[v] += mid;
+                ++edgeN[v];
+            }
+            if (e.faces == 1)
+            {
+                boundary[e.a].push_back(e.b);
+                boundary[e.b].push_back(e.a);
+            }
+            else if (e.faces > 2)
+                corner[e.a] = corner[e.b] = true; // non-manifold: kept in place
+        }
+
+        PolyMesh out;
+        out.positions.resize(vertexCount + edges.size() + faceCount);
+        for (std::size_t v = 0; v < vertexCount; ++v)
+        {
+            const glm::vec3 &p = mesh.positions[v];
+            glm::vec3 q = p;
+            if (!corner[v] && boundary[v].size() == 2)
+                q = 0.75f * p + 0.125f * (mesh.positions[boundary[v][0]] + mesh.positions[boundary[v][1]]);
+            else if (!corner[v] && boundary[v].empty() && edgeN[v] >= 3 && faceN[v] > 0)
+            {
+                const auto n = static_cast<float>(edgeN[v]);
+                q = (faceSum[v] / static_cast<float>(faceN[v]) + 2.0f * midSum[v] / n + (n - 3.0f) * p) / n;
+            }
+            out.positions[v] = q;
+        }
+        for (std::size_t e = 0; e < edges.size(); ++e)
+        {
+            const Edge &edge = edges[e];
+            const glm::vec3 mid = 0.5f * (mesh.positions[edge.a] + mesh.positions[edge.b]);
+            out.positions[vertexCount + e] = edge.faces == 2 ? 0.5f * mid + 0.25f * edge.faceSum : mid;
+        }
+        for (std::size_t f = 0; f < faceCount; ++f)
+            out.positions[vertexCount + edges.size() + f] = facePoints[f];
+
+        // Each face of n corners: n quads (corner, next edge point, face point, previous edge point)
+        out.faces.reserve(faceCount * 4);
+        if (uv)
+            out.texCoords.reserve(faceCount * 4);
+        for (std::size_t f = 0; f < faceCount; ++f)
+        {
+            const auto &face = mesh.faces[f];
+            const std::size_t n = face.size();
+            const auto center = static_cast<std::uint32_t>(vertexCount + edges.size() + f);
+            glm::vec2 centerUv(0.0f);
+            if (uv)
+            {
+                for (const auto &t : mesh.texCoords[f])
+                    centerUv += t;
+                centerUv /= static_cast<float>(std::max<std::size_t>(n, 1));
+            }
+            for (std::size_t i = 0; i < n; ++i)
+            {
+                const std::size_t prev = (i + n - 1) % n;
+                out.faces.push_back({face[i], static_cast<std::uint32_t>(vertexCount + faceEdges[f][i]), center,
+                                     static_cast<std::uint32_t>(vertexCount + faceEdges[f][prev])});
+                if (uv)
+                {
+                    const auto &t = mesh.texCoords[f];
+                    out.texCoords.push_back(
+                        {t[i], 0.5f * (t[i] + t[(i + 1) % n]), centerUv, 0.5f * (t[prev] + t[i])});
+                }
+            }
+        }
+        mesh = std::move(out);
+    }
+    return mesh;
+}
+
+ivf::MeshData ivfproc::subdivideCatmullClark(const ivf::MeshData &mesh, int levels)
+{
+    return subdivideCatmullClark(PolyMesh::fromMeshData(mesh), levels).toMeshData();
 }

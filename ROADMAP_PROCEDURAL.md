@@ -111,8 +111,8 @@ Everything later builds on these.
 
 - [x] On `MeshData`: merge, transform, weld (by distance), flip, recompute normals (by angle
       threshold for hard edges), compute tangents.
-- [x] Subdivision: Loop. *Catmull-Clark deferred:* `MeshData` holds only triangles; it needs quad
-      faces from the builders first.
+- [x] Subdivision: Loop and Catmull-Clark (on `PolyMesh`: faces of any size; quads recovered from
+      the builders' triangle pairs; texture coordinates per face corner).
 - [x] UV projection: planar, box (triplanar), cylindrical, spherical.
 - [x] Displacement along normals by a field or noise.
 - [x] Tests: area/volume changes within tolerance, closed meshes stay closed, winding kept.
@@ -146,9 +146,9 @@ with sliders for frequency, octaves, gain and warp.
       displacement by noise.
 - [x] Metaballs as a field.
 - [x] Meshing: marching cubes with normals from the field gradient; dual contouring (sharp
-      edges, from Hermite data) as a second mesher; grid sampling on all cores. *Open:* adaptive
-      (octree) resolution; corners that poke into a cell without an inside grid point are
-      rounded by up to a third of a cell.
+      edges, from Hermite data) as a second mesher; grid sampling on all cores; adaptive
+      (octree-style) resolution by merging cells within a tolerance; corners that poke into a
+      cell without an inside grid point stay sharp (planes from the nearest surface points).
 - [x] A node that remeshes when the SDF tree's parameters change (with the async rebuild).
 - [x] Optional GPU preview: ray marching the same SDF in a fragment shader (generated GLSL
       from the SDF tree), as a fast preview before meshing.
@@ -169,17 +169,18 @@ for a tree of every node kind in the web shader check.
       and terracing.
 - [x] Erosion: thermal (talus angle) and simple particle-based hydraulic erosion, deterministic
       per seed.
-- [x] Meshing in chunks with skirts (`terrainChunks()`). *Open:* level of detail by distance.
+- [x] Meshing in chunks with skirts (`terrainChunks()`); level of detail by distance
+      (`terrainLodChunks()`, `TerrainLodNode`).
 - [x] Materials by slope and height: vertex colours (`colorizeTerrain()`) or `TerrainMaterial`,
       which chooses sand, grass, rock and snow per pixel with the phase 1 noise in GLSL (lit by
       the scene's lights with shadows; not PBR yet).
 - [x] Water plane with `WaterMaterial` / `PlanarReflection` (in the example); the erosion's flow
-      map darkens wet ground in `TerrainMaterial`. *Open:* river water surfaces from the flow.
+      map darkens wet ground in `TerrainMaterial`; river water surfaces (`riverMesh()`) along a
+      drainage network (`flowAccumulation()`: priority flood, steepest descent).
 
 **Example:** `proc_terrain1`: an eroded landscape with water, under a sky and the sun's
 cascaded shadows; erosion steps adjustable live.
-*Open:* lighter defaults in the web build (the whole pipeline runs on the main thread there:
-about 2.5 minutes to the first frame in headless Chrome with software rendering).
+Lighter defaults in the web build (smaller shadow maps, 129 points per side).
 
 *Done* (December 2026): `terrain.h` (`HeightField`, noise, stamps, terraces, thermal and
 hydraulic erosion, meshes, chunks, colouring), `TerrainMaterial`, `proc_terrain1`, guide page
@@ -213,13 +214,14 @@ units it dug pits into steep terrains).
       push/pop, tropism), branches turned into tubes along rotation-minimising frames
       (`path_frames`; the extrusion builder's per-station scaling did not fit per-point radii),
       tapering radii (explicit or the pipe model), leaves as instanced models.
-      *Open:* context-sensitive rules, polygons (`{ }`) for leaf shapes.
+      Context-sensitive rules (`<`, `>`, `ignore:`), polygons (`{ }`, `polygonMesh()`).
 - [x] Trees by space colonisation (attraction points in a crown volume), with the same tube
       output.
 - [x] A small shape grammar for buildings (CGA-style): split, repeat, component split,
       extrude, part, inset, roof (flat, gable, hip, shed); rules in C++; mass models with
-      windows, shop fronts and doors as instanced modules. *Open:* rules in JSON, non-rectangular
-      footprints, occlusion queries between shapes.
+      windows, shop fronts and doors as instanced modules; rules also in JSON (expressions,
+      `if`, `choose`, attributes); polygon outlines (prisms, clipped splits, offset insets, hip
+      roofs on convex outlines); occlusion queries between shapes.
 
 **Examples:** `proc_lsystem1` (classic plants, rules editable in a text field),
 `proc_city1` (a block of buildings from a grammar, with the phase 4 scattering for trees).
@@ -228,7 +230,12 @@ units it dug pits into steep terrains).
 `pipeModel()`, `addLeaves()`, `branchMesh()`), `leaf()` in `assets.h`, `shape_grammar.h`
 (`ShapeGrammar`, `Shape`, `Scope`), `bakeInstances()` in `scatter.h`; both examples (the city:
 about 40 000 shapes in 20 ms, windows, shops, doors and trees in one draw call each); guide
-pages "Plants" and "Shape Grammars".
+pages "Plants" and "Shape Grammars". Then the open items of phases 1-5: L-system contexts and
+polygons, JSON rules, outlines and occlusion in the shape grammar (`proc_city1`: terraced rows,
+L-shaped and cut-corner offices, rules switchable between C++ and JSON), Catmull-Clark,
+adaptive dual contouring with sharp poking corners, terrain level of detail and rivers
+(`proc_terrain1`, which also had an overflow that turned hydraulic erosion off), lighter web
+defaults for the heavy examples (smoke test locally: city 47 to 22 s, scatter 50 to 29 s).
 
 ---
 

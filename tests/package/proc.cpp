@@ -1,5 +1,5 @@
 // Package consumer test for ivfproc: noise, a mesh from a distance field, sampling, an L-system
-// plant and a shape grammar.
+// plant, a shape grammar (also from JSON: nlohmann-json is a private dependency) and Catmull-Clark.
 
 #include <ivfproc/ivfproc.h>
 
@@ -28,5 +28,15 @@ int main()
     grammar.rule("Mass", [](ivfproc::Shape &s) { s.fill("wall"); });
     const auto building = grammar.derive(ivfproc::Scope::footprint(glm::vec3(0.0f), 4.0f, 3.0f), "Lot");
 
-    return !mesh.indices.empty() && !points.empty() && !wood.indices.empty() && building.meshes.contains("wall") ? 0 : 1;
+    const auto json = ivfproc::ShapeGrammar::parseJson(
+        R"json({"rules": {"Lot": [{"extrude": 6, "symbol": "Mass"}], "Mass": [{"fill": "wall"}]}})json");
+    if (!json)
+        return 1;
+    const auto fromJson = json->derive(ivfproc::Scope::footprint(glm::vec3(0.0f), 4.0f, 3.0f), "Lot");
+    const auto smooth = ivfproc::subdivideCatmullClark(fromJson.meshes.at("wall"), 1);
+
+    return !mesh.indices.empty() && !points.empty() && !wood.indices.empty() && building.meshes.contains("wall") &&
+                   !smooth.indices.empty()
+               ? 0
+               : 1;
 }

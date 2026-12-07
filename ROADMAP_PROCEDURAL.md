@@ -7,13 +7,15 @@ fit the scene graph, the render queue and the examples.
 Written December 2026 from a read of the ivf2 tree. Names of existing APIs were checked against
 the headers listed; verify signatures before relying on them.
 
-**Status (December 2026):** phases 1-6 done (library, noise with its GLSL twin, mesh
+**Status (December 2026):** phases 1-7 done (GPU compute versions of phase 7 stay open, with
+ROADMAP 3.6) (library, noise with its GLSL twin, mesh
 operations, sampling, fields, `ProceduralNode`; signed distance fields with two meshers and a GPU
 preview; terrain with erosion and a terrain material; scattering with procedural assets;
-L-systems, space colonisation and a shape grammar; Wave Function Collapse and voxels; examples
-`proc_noise1`, `proc_sdf1`, `proc_sdf2`, `proc_terrain1`, `proc_scatter1`, `proc_lsystem1`,
-`proc_city1`, `proc_wfc1`, `proc_voxels1`; guide section "Procedural Generation"). Decisions 1,
-2, 3 and 5 are taken (see the end); phase 7 (growth and simulation) is planned for later.
+L-systems, space colonisation and a shape grammar; Wave Function Collapse and voxels; reaction-diffusion,
+differential growth and aggregation; examples `proc_noise1`, `proc_sdf1`, `proc_sdf2`,
+`proc_terrain1`, `proc_scatter1`, `proc_lsystem1`, `proc_city1`, `proc_wfc1`, `proc_voxels1`,
+`proc_reaction1`, `proc_growth1`; guide section "Procedural Generation"). Decisions 1, 2, 3 and
+5 are taken (see the end).
 
 ## Goals and constraints
 
@@ -263,13 +265,27 @@ Voxels".
 
 ---
 
-## Phase 7 — Growth and simulation (later)
+## Phase 7 — Growth and simulation
 
-- [ ] Reaction-diffusion (Gray-Scott) on a grid, to textures and to displacement.
-- [ ] Differential growth of curves (and later surfaces).
-- [ ] Diffusion-limited aggregation.
+- [x] Reaction-diffusion (Gray-Scott) on a grid, to textures and to displacement.
+- [x] Differential growth of curves (surfaces later).
+- [x] Diffusion-limited aggregation.
 - [ ] GPU compute versions of the heavier generators where OpenGL 4.3 is available (with
       ROADMAP 3.6, GPU compute); CPU versions stay for macOS and the web.
+
+**Examples:** `proc_reaction1` (a live reaction-diffusion texture and displaced torus) and
+`proc_growth1` (a folding curve on a plane or a sphere, a coral grown by aggregation).
+
+*Done* (December 2026, apart from the GPU versions): `growth.h`. `ReactionDiffusion`
+(Gray-Scott on a wrapping grid, nine-point Laplacian, seven presets, rates per cell through
+`setVariation()`, `toRgba()` and bilinear `sample()`); `DifferentialGrowth` (springs towards
+half the split length, smoothing, repulsion between non-neighbours through a hash grid, edges
+split past `splitLength`, `setConstraint()` onto surfaces, `setGrowthRate()`, `maxPoints`) and
+`curveMesh()` (tubes with rotation-minimising frames, the twist of closed curves spread along
+them); `Dla` (off-lattice walkers that jump far when far from the cluster, a coarse and a fine
+hash grid, drift, stickiness, planar and above-ground modes, `stalled()` when walkers no longer
+reach it) and `dlaSkeleton()` (branches for `branchMesh()` with pipe-model radii). Guide page
+"Growth".
 
 ---
 

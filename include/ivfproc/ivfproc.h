@@ -11,6 +11,7 @@
 
 #include <ivfproc/assets.h>
 #include <ivfproc/field.h>
+#include <ivfproc/growth.h>
 #include <ivfproc/lsystem.h>
 #include <ivfproc/mesh_ops.h>
 #include <ivfproc/noise.h>

@@ -85,6 +85,16 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   `smoothVoxelMesh()` (blurred occupancy, marching cubes). Examples `proc_wfc1` (terraces,
   paths, stairs and walls filled step by step) and `proc_voxels1` (an island with overhangs as
   blocks or smooth, a maze from a sample), guide page "Tiles and Voxels".
+- `ivfproc` growth methods (phase 7 of `ROADMAP_PROCEDURAL.md`, `growth.h`):
+  `ReactionDiffusion` (Gray-Scott on a wrapping grid, presets from coral to waves, rates per
+  cell, `toRgba()` for textures and `sample()` for displacement); `DifferentialGrowth` (a curve
+  that folds as its points push apart and its edges split, held to surfaces with
+  `setConstraint()`, growth rates per position) and `curveMesh()` (tubes with
+  rotation-minimising frames); `Dla` (diffusion-limited aggregation, off lattice, with drift,
+  stickiness, planar and above-ground modes) and `dlaSkeleton()` (branches for
+  `branchMesh()`). Examples `proc_reaction1` (a live pattern as a texture and on a displaced
+  torus) and `proc_growth1` (a curve folding on a plane or a sphere, a coral grown particle by
+  particle), guide page "Growth".
 - `ivf::marchingCubes()` (`ivf/marching_cubes.h`): marching cubes moved from ivfvis into the
   core, on a plain grid view; `ivfvis::extractIsosurface()` uses it.
 

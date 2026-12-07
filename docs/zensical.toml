@@ -86,6 +86,7 @@ nav = [
     { "Plants" = "procedural/plants.md" },
     { "Shape Grammars" = "procedural/grammars.md" },
     { "Tiles and Voxels" = "procedural/wfc.md" },
+    { "Growth" = "procedural/growth.md" },
   ] },
   { "Creative Programming" = [
     { "Overview" = "creative/index.md" },

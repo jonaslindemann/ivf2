@@ -1,9 +1,11 @@
 // Package consumer test for ivfproc: noise, a mesh from a distance field, sampling, an L-system
-// plant, a shape grammar (also from JSON: nlohmann-json is a private dependency) and Catmull-Clark.
+// plant, a shape grammar (also from JSON: nlohmann-json is a private dependency), Catmull-Clark,
+// tiles and voxels, and growth (reaction-diffusion, differential growth, aggregation).
 
 #include <ivfproc/ivfproc.h>
 
 #include <glm/glm.hpp>
+#include <span>
 
 int main()
 {
@@ -45,8 +47,19 @@ int main()
     voxels.set({0, 0, 0}, 1);
     const auto blocks = ivfproc::greedyMesh(voxels);
 
+    ivfproc::ReactionDiffusion rd(32, 32);
+    rd.seedRandom(3, 3.0f, 1);
+    rd.step(10);
+    ivfproc::DifferentialGrowth growth({{1, 0, 0}, {0, 0, 1}, {-1, 0, 0}, {0, 0, -1}}, true);
+    growth.step(5);
+    const auto tube = ivfproc::curveMesh(growth.points(), true, 0.05f);
+    const glm::vec3 seed(0.0f);
+    ivfproc::Dla dla(std::span<const glm::vec3>(&seed, 1));
+    dla.grow(20);
+
     return !mesh.indices.empty() && !points.empty() && !wood.indices.empty() && building.meshes.contains("wall") &&
-                   !smooth.indices.empty() && tiling.has_value() && blocks.indices.size() == 12u
+                   !smooth.indices.empty() && tiling.has_value() && blocks.indices.size() == 12u &&
+                   rd.iterations() == 10 && !tube.indices.empty() && dla.cluster().points.size() == 21u
                ? 0
                : 1;
 }

@@ -8,7 +8,8 @@ the user guide have the details, and the git history of this file has the full d
 ## Status (December 2026)
 
 Latest release: **2.0.0-beta.2** (7 December 2026; procedural generation, 3.9,
-`ROADMAP_PROCEDURAL.md`, done apart from GPU compute versions). Next: the Python bindings (3.2),
+`ROADMAP_PROCEDURAL.md`, done apart from GPU compute versions). MIDI control (3.10,
+`ROADMAP_MIDI.md`) is planned. Next: the Python bindings (3.2),
 aimed at beta.3.
 2.0.0 when the beta has been used for a while.
 
@@ -177,6 +178,12 @@ Decisions that still shape the code:
    backtracking) and voxels (greedy and smooth meshing); `proc_wfc1`, `proc_voxels1`. Phase 7:
    reaction-diffusion, differential growth and diffusion-limited aggregation;
    `proc_reaction1`, `proc_growth1`.
+10. **MIDI control** (`ivfmidi`): MIDI controllers (knobs, faders, encoders, pads) mapped to any
+    `PropertyInspectable` parameter, named parameters and callbacks, with MIDI learn, a panel,
+    an on-screen controller, a bindings file, guarded port opening, feedback to the controller,
+    snapshots and Web MIDI; `ivfmusic::LiveControls` moves onto it. Builds on
+    `ivf::MidiController` and on the flowfield demo (`ivf2_app`). Plan and decisions in
+    `ROADMAP_MIDI.md`; planned (December 2026).
 
 ### Phase 4 - Reach and distribution
 

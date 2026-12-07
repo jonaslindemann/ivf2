@@ -65,7 +65,7 @@ Log = Callable[[str], None]
 # What the script changes in the template's files. Each "old" text must be in its file (the
 # script stops otherwise), and no "mustVanish" name may be left anywhere afterwards. Placeholders:
 # {name}, {vcpkg_name}, {title}, {description}, {author}, {year}. Replacements run in order; an
-# empty "new" removes the text (and the blank lines it leaves).
+# empty "new" removes the text (and the blank lines it leaves); "optional" ones may be missing.
 TEMPLATE_CHANGES = {
     "defaults": {"description": "An application built with ivf2"},
     "options": [
@@ -99,6 +99,15 @@ TEMPLATE_CHANGES = {
          "old": "Click **Use this template** on GitHub to make a new repository from it, or download it as a "
                 "ZIP.\n",
          "new": ""},
+        {"file": "README.md", "optional": True,  # in the template's README since December 2026
+         "old": "Or let the script `ivf2_new_project.py` from ivf2 make the project: it downloads this "
+                "template,\nputs your project name in everything and switches on the optional libraries you "
+                "choose. It\nneeds only Python 3.9 or newer, opens a window if Qt for Python is installed and "
+                "asks in the\nterminal otherwise; `--help` lists its options, such as `--ivf2-source` for "
+                "building ivf2 from a\nclone of its repository:\n\n```\ncurl -O "
+                "https://raw.githubusercontent.com/jonaslindemann/ivf2/main/tools/ivf2_new_project.py\n"
+                "python ivf2_new_project.py\n```\n",
+         "new": ""},
         {"file": "README.md",
          "old": "- Rename the project and the program: `project(ivf2_app ...)` and the `ivf2_app` target "
                 "in\n  `CMakeLists.txt`, and `name` in `vcpkg.json`.\n",
@@ -106,7 +115,7 @@ TEMPLATE_CHANGES = {
         {"file": "README.md", "old": "ivf2_app", "new": "{name}"},
         {"file": "LICENSE", "old": "Copyright (c) 2026 Jonas Lindemann", "new": "Copyright (c) {year} {author}"},
     ],
-    "mustVanish": ["ivf2_app", "ivf2-app"],
+    "mustVanish": ["ivf2_app", "ivf2-app", "ivf2_new_project.py"],
     # --ivf2-source: CMakeLists.txt gets IVF2_SOURCE_BLOCK before "insertBefore", and
     # "findPackage" is replaced by IVF2_SOURCE_FIND; CMakeUserPresets.json gets a "-local"
     # copy of each preset in "presets" with the clone's path.
@@ -427,6 +436,8 @@ def _apply_replacements(manifest: dict, project: Path, values: dict) -> None:
         old = entry["old"]
         found = text.count(old)
         expected = entry.get("count")
+        if found == 0 and entry.get("optional"):
+            continue  # text only some versions of the template have
         if found == 0 or (expected is not None and found != expected):
             raise ProjectError(f"{entry['file']} has {found} times {old!r}"
                                + (f" instead of {expected}" if expected is not None else "")

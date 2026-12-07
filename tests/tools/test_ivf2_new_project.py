@@ -210,6 +210,15 @@ class Create(Base):
             tool.create_project(self.template(changes), self.spec(), log=self.quiet)
         self.assertEqual(list(self.out.iterdir()), [])
 
+    def test_optional(self) -> None:
+        changes = copy.deepcopy(CHANGES)
+        changes["replace"].insert(0, {"file": "README.md", "old": "Intro.\n", "new": "", "optional": True})
+        changes["replace"].insert(0, {"file": "README.md", "old": "Not there.\n", "new": "", "optional": True})
+        folder = tool.create_project(self.template(changes), self.spec(), log=self.quiet)
+        readme = (folder / "README.md").read_text()
+        self.assertNotIn("Intro.", readme)
+        self.assertNotIn("\n\n\n", readme)
+
     def test_name_left_behind(self) -> None:
         changes = copy.deepcopy(CHANGES)
         changes["replace"] = [r for r in changes["replace"] if r["file"] != "README.md" or r["old"] != "ivf2_app"]

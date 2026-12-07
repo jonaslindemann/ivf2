@@ -7,13 +7,13 @@ fit the scene graph, the render queue and the examples.
 Written December 2026 from a read of the ivf2 tree. Names of existing APIs were checked against
 the headers listed; verify signatures before relying on them.
 
-**Status (December 2026):** phases 1-5 done (library, noise with its GLSL twin, mesh
+**Status (December 2026):** phases 1-6 done (library, noise with its GLSL twin, mesh
 operations, sampling, fields, `ProceduralNode`; signed distance fields with two meshers and a GPU
 preview; terrain with erosion and a terrain material; scattering with procedural assets;
-L-systems, space colonisation and a shape grammar; examples `proc_noise1`, `proc_sdf1`,
-`proc_sdf2`, `proc_terrain1`, `proc_scatter1`, `proc_lsystem1`, `proc_city1`; guide section
-"Procedural Generation"). Decisions 1, 2, 3 and 5 are taken (see the end); phase 6 (grid and
-tile methods) is next.
+L-systems, space colonisation and a shape grammar; Wave Function Collapse and voxels; examples
+`proc_noise1`, `proc_sdf1`, `proc_sdf2`, `proc_terrain1`, `proc_scatter1`, `proc_lsystem1`,
+`proc_city1`, `proc_wfc1`, `proc_voxels1`; guide section "Procedural Generation"). Decisions 1,
+2, 3 and 5 are taken (see the end); phase 7 (growth and simulation) is planned for later.
 
 ## Goals and constraints
 
@@ -241,13 +241,25 @@ defaults for the heavy examples (smoke test locally: city 47 to 22 s, scatter 50
 
 ## Phase 6 — Grid and tile methods
 
-- [ ] Wave Function Collapse, overlapping (from a sample) and tiled (adjacency rules), in 2D
+- [x] Wave Function Collapse, overlapping (from a sample) and tiled (adjacency rules), in 2D
       and 3D, deterministic per seed, with backtracking on contradictions.
-- [ ] Tiles mapped to module meshes placed through instancing.
-- [ ] Voxel grids from fields or WFC, greedy meshing, optional smooth meshing through the
+- [x] Tiles mapped to module meshes placed through instancing.
+- [x] Voxel grids from fields or WFC, greedy meshing, optional smooth meshing through the
       phase 1/2 marching cubes.
 
 **Example:** `proc_wfc1`: a 3D tile set (paths, walls, stairs) generated step by step.
+
+*Done* (December 2026): `wfc.h` (`WfcTileSet` with sockets, turned copies, `connect()` for
+sockets that fit each other (one way for vertical faces), turning vertical sockets for tiles
+that must line up with the tile below, boundary sockets, periodic grids; `WfcSolver`: bitsets
+of options per cell, the cell with the fewest options first with ties broken by a seeded hash
+(integer heuristics, so the same grid on every platform), an undo trail for backtracking,
+`restrict()`; `WfcOverlapModel` for 2D and 3D samples; `tileInstances()`), `voxels.h`
+(`VoxelGrid`, `voxelize()`, `greedyMesh()`, `smoothVoxelMesh()`). Examples `proc_wfc1` (a
+14 x 5 x 14 grid of 12 tiles in 39 turned copies, filled a few cells per frame) and
+`proc_voxels1` (an island bent by 3D noise into overhangs, greedy meshing at about a third of
+the triangles of one quad per face; a maze from a 14 x 14 sample); guide page "Tiles and
+Voxels".
 
 ---
 

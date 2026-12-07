@@ -26,3 +26,5 @@
 #include <ivfproc/terrain.h>
 #include <ivfproc/terrain_lod.h>
 #include <ivfproc/terrain_material.h>
+#include <ivfproc/voxels.h>
+#include <ivfproc/wfc.h>

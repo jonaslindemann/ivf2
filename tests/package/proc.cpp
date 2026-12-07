@@ -35,8 +35,18 @@ int main()
     const auto fromJson = json->derive(ivfproc::Scope::footprint(glm::vec3(0.0f), 4.0f, 3.0f), "Lot");
     const auto smooth = ivfproc::subdivideCatmullClark(fromJson.meshes.at("wall"), 1);
 
+    ivfproc::WfcTileSet tiles;
+    tiles.add({.name = "grass", .sockets = {"g", "g", "", "", "g", "g"}});
+    tiles.add({.name = "road", .sockets = {"r", "r", "", "", "g", "g"}, .rotations = 2});
+    ivfproc::WfcSettings settings;
+    settings.size = {6, 1, 6};
+    const auto tiling = ivfproc::solveTiles(tiles, settings);
+    ivfproc::VoxelGrid voxels({2, 2, 2});
+    voxels.set({0, 0, 0}, 1);
+    const auto blocks = ivfproc::greedyMesh(voxels);
+
     return !mesh.indices.empty() && !points.empty() && !wood.indices.empty() && building.meshes.contains("wall") &&
-                   !smooth.indices.empty()
+                   !smooth.indices.empty() && tiling.has_value() && blocks.indices.size() == 12u
                ? 0
                : 1;
 }

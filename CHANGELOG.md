@@ -74,6 +74,17 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   `assets/grammars/city.json`, and a walk mode (P: eye height in the streets, W A S D, walls
   and steps by ray casts with `ivf::pick()`); `proc_terrain1` has rivers and level of detail; `proc_sdf1` an
   "Adaptive" slider. The heavy `proc_*` examples have lighter defaults in the browser.
+- `ivfproc` grid and tile methods (phase 6 of `ROADMAP_PROCEDURAL.md`): Wave Function Collapse
+  (`wfc.h`) with a tiled model (`WfcTileSet`: sockets per face, turned copies, `connect()`,
+  turning vertical sockets, boundary sockets, periodic grids) and an overlapping model
+  (`WfcOverlapModel`: n x n or n x n x n patterns of a sample, turned and mirrored), in 2D and
+  3D; `WfcSolver` decides cell by cell (fewest options first, deterministic per seed) with
+  backtracking, `restrict()` for fixed cells; `tileInstances()` places tile modules for
+  instancing. Voxels (`voxels.h`): `VoxelGrid`, `voxelize()` from fields or WFC grids,
+  `greedyMesh()` (merged faces per material and direction, closed, palette colours) and
+  `smoothVoxelMesh()` (blurred occupancy, marching cubes). Examples `proc_wfc1` (terraces,
+  paths, stairs and walls filled step by step) and `proc_voxels1` (an island with overhangs as
+  blocks or smooth, a maze from a sample), guide page "Tiles and Voxels".
 - `ivf::marchingCubes()` (`ivf/marching_cubes.h`): marching cubes moved from ivfvis into the
   core, on a plain grid view; `ivfvis::extractIsosurface()` uses it.
 

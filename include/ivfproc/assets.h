@@ -60,4 +60,20 @@ struct BushSettings {
 /** @brief A bush: blobs blended into one rounded, leafy-noisy shape (a distance field, meshed). */
 [[nodiscard]] ivf::MeshData bush(std::uint32_t seed, const BushSettings &settings = {});
 
+/** @brief Parameters of leaf(). */
+struct LeafSettings {
+    float length{1.0f};  ///< Along +Y; the stalk end is at the origin.
+    float width{0.45f};  ///< Widest point, as a fraction of the length.
+    float fold{0.15f};   ///< V-fold along the midrib (0 flat).
+    float curl{0.2f};    ///< How far the tip curls back (towards -Z).
+    int segments{6};     ///< Segments along the leaf.
+};
+
+/**
+ * @brief A leaf: a pointed blade along +Y with its face towards +Z, folded at the midrib, with
+ * vertex colours from a darker base to a lighter tip (a single sheet: leave culling off). Its
+ * size is 1 (length); ivfproc::PlantSkeleton::leaves scale it.
+ */
+[[nodiscard]] ivf::MeshData leaf(std::uint32_t seed, const LeafSettings &settings = {});
+
 } // namespace ivfproc

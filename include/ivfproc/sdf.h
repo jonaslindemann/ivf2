@@ -174,6 +174,7 @@ struct SdfMeshOptions {
     Bounds bounds{glm::vec3(0.0f), glm::vec3(0.0f)}; ///< Region to mesh; empty (the default): the Sdf's bounds.
     float padding{0.05f};                            ///< Bounds grown by this fraction of their size.
     float creaseAngle{40.0f};                        ///< DualContouring: edges sharper than this get split normals.
+    float tolerance{0.0f}; ///< DualContouring: > 0 merges cells (octree-like) while the surface stays this close: fewer triangles on flat parts.
 };
 
 /** @brief A mesh of the surface of @p sdf (its zero set). */
@@ -183,9 +184,15 @@ struct SdfMeshOptions {
  * @brief Dual contouring of a field sampled on a grid of @p resolution points over @p bounds,
  * with @p gradient for the normals (Hermite data). Negative inside. The field is sampled on
  * several threads: it must be safe to call concurrently.
+ *
+ * Vertices are placed on sharp edges and corners, also on corners that poke into a cell without
+ * a grid point inside (from the surface points nearest the cells' corners; exact for distance
+ * fields). With @p tolerance > 0, blocks of 2 x 2 x 2 cells, then of blocks (up to 32 cells
+ * across), share one vertex where it fits all their planes within @p tolerance: adaptive
+ * resolution, with fewer triangles on flat parts. Parts thinner than the tolerance may be lost.
  */
 [[nodiscard]] ivf::MeshData dualContour(const ScalarFunction &field,
                                         const std::function<glm::vec3(glm::vec3)> &gradient, const Bounds &bounds,
-                                        glm::ivec3 resolution, float creaseAngle = 40.0f);
+                                        glm::ivec3 resolution, float creaseAngle = 40.0f, float tolerance = 0.0f);
 
 } // namespace ivfproc

@@ -83,6 +83,8 @@ nav = [
     { "Distance Fields" = "procedural/sdf.md" },
     { "Terrain" = "procedural/terrain.md" },
     { "Scattering" = "procedural/scatter.md" },
+    { "Plants" = "procedural/plants.md" },
+    { "Shape Grammars" = "procedural/grammars.md" },
   ] },
   { "Creative Programming" = [
     { "Overview" = "creative/index.md" },

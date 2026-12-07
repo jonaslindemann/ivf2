@@ -118,3 +118,33 @@ void ivfproc::addInstances(ivf::InstancedMeshNode &node, std::span<const Scatter
                          glm::vec4(instance.random, 0.0f, 0.0f, 0.0f));
     }
 }
+
+ivf::MeshData ivfproc::bakeInstances(const ivf::MeshData &model, std::span<const ScatterInstance> instances,
+                                     float colorVariation)
+{
+    ivf::MeshData mesh;
+    const std::size_t n = model.positions.size();
+    mesh.positions.reserve(n * instances.size());
+    mesh.normals.reserve(n * instances.size());
+    mesh.texCoords.reserve(n * instances.size());
+    mesh.indices.reserve(model.indices.size() * instances.size());
+    for (const auto &instance : instances)
+    {
+        const glm::mat4 m = instance.transform();
+        const glm::mat3 normalMatrix = glm::transpose(glm::inverse(glm::mat3(m)));
+        const float brightness = 1.0f + colorVariation * (2.0f * instance.random - 1.0f);
+        const auto first = static_cast<std::uint32_t>(mesh.positions.size());
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            mesh.positions.emplace_back(m * glm::vec4(model.positions[i], 1.0f));
+            const glm::vec3 normal = i < model.normals.size() ? normalMatrix * model.normals[i] : glm::vec3(0, 1, 0);
+            mesh.normals.push_back(glm::length(normal) > 0.0f ? glm::normalize(normal) : normal);
+            mesh.texCoords.push_back(i < model.texCoords.size() ? model.texCoords[i] : glm::vec2(0.0f));
+            const glm::vec4 color = i < model.colors.size() ? model.colors[i] : glm::vec4(1.0f);
+            mesh.colors.emplace_back(glm::vec3(color) * brightness, color.a);
+        }
+        for (const auto &t : model.indices)
+            mesh.indices.emplace_back(t + glm::uvec3(first));
+    }
+    return mesh;
+}

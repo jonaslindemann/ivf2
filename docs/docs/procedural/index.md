@@ -106,11 +106,19 @@ node->createFromMeshData(mesh);
 | `computeNormals()` | Normals weighted by corner angles; above a crease angle edges stay sharp |
 | `computeTangents()` | Tangents for normal maps |
 | `subdivideLoop()` | Loop subdivision: four triangles from each, smoothed |
+| `subdivideCatmullClark()` | Catmull-Clark subdivision: quads (the builders' quads are recovered from their triangle pairs), smoothed; also on a `PolyMesh` |
+| `PolyMesh` | Faces of any number of corners on shared positions: `fromMeshData()` joins positions and pairs flat triangles into quads, `toMeshData()` triangulates |
+| `triangulate()`, `polygonMesh()` | Triangles of a simple polygon (ear clipping); a flat mesh of a polygon in 3D |
 | `projectPlanar()`, `projectBox()`, `projectCylindrical()`, `projectSpherical()` | Texture coordinates |
 | `displace()` | Move vertices along their normals by a function |
 | `surfaceArea()`, `volume()` | Measures |
 
 Displace smooth meshes: vertices at a hard edge have different normals and move apart.
+
+Catmull-Clark rounds a box into a soft cube and keeps quads as quads, which suits modelled
+shapes; Loop subdivision is the natural choice for triangle meshes such as spheres or scans.
+Texture coordinates are interpolated per face; boundaries are smoothed as curves and their
+corners stay put.
 
 ## Evenly spread points
 
@@ -176,9 +184,10 @@ edited in the scene inspector call it too.
 Shapes built from signed distance fields, meshed with marching cubes or dual contouring and
 previewed on the GPU, are described in [Distance Fields](sdf.md); landscapes with erosion and a
 terrain material in [Terrain](terrain.md); rocks, bushes and grass placed by rules in
-[Scattering](scatter.md).
+[Scattering](scatter.md); trees and plants from L-systems and space colonisation in
+[Plants](plants.md); buildings and city blocks from rules in [Shape Grammars](grammars.md).
 
 ## What comes next
 
-`ivfproc` grows in phases (see `ROADMAP_PROCEDURAL.md` in the repository): L-systems and trees, shape grammars, Wave Function Collapse and
-voxels.
+`ivfproc` grows in phases (see `ROADMAP_PROCEDURAL.md` in the repository): Wave Function
+Collapse and voxels next, then growth methods.

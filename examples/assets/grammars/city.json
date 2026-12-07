@@ -1,0 +1,130 @@
+{
+    // The rules of proc_city1 as JSON (ivfproc::ShapeGrammar::loadJson()). The example replaces
+    // the constants parks, maxFloors and treeSpacing with its settings.
+    "axiom": "District",
+    "constants": {
+        "block": 34,
+        "street": 9,
+        "parks": 0.25,
+        "maxFloors": 14,
+        "treeSpacing": 8
+    },
+    "rules": {
+        // District: a grid of cells, each a block with streets around it
+        "District": [{"repeat": "x", "size": "block + street", "symbol": "Column"}],
+        "Column": [{"repeat": "z", "size": "block + street", "symbol": "Cell"}],
+        "Cell": [{"inset": "0.5 * street", "symbol": "Block"}],
+        "Block": [
+            {"extrude": 0.15, "symbol": "Sidewalk"},
+            {"part": {"offset": [2, 0.15, 1], "size": ["sx - 4", 0, 0]}, "symbol": "TreesX"},
+            {"part": {"offset": [2, 0.15, "sz - 1"], "size": ["sx - 4", 0, 0]}, "symbol": "TreesX"},
+            {"part": {"offset": [1, 0.15, 2], "size": [0, 0, "sz - 4"]}, "symbol": "TreesZ"},
+            {"part": {"offset": ["sx - 1", 0.15, 2], "size": [0, 0, "sz - 4"]}, "symbol": "TreesZ"},
+            {"if": "rand(0, 1) < parks",
+             "then": {"part": {"offset": [2.5, 0.16, 2.5], "size": ["sx - 5", 0, "sz - 5"]}, "symbol": "Park"},
+             "else": {"part": {"offset": [2.5, 0.15, 2.5], "size": ["sx - 5", 0, "sz - 5"]}, "symbol": "Lots"}}
+        ],
+        "Sidewalk": [{"fill": "pavement"}],
+        "TreesX": [{"repeat": "x", "size": "treeSpacing", "symbol": "TreeTileX"}],
+        "TreesZ": [{"repeat": "z", "size": "treeSpacing", "symbol": "TreeTileZ"}],
+        "TreeTileX": [{"part": {"offset": ["0.5 * sx", 0, 0], "size": [1, 1, 1]}, "symbol": "Tree"}],
+        "TreeTileZ": [{"part": {"offset": [0, 0, "0.5 * sz"], "size": [1, 1, 1]}, "symbol": "Tree"}],
+        "Tree": [{"insert": "tree"}],
+        "Park": [{"fill": "grass"}, {"insert": "park"}],
+
+        // Lots: two to four strips across, each split in a front and a back lot
+        "Lots": [{"choose": [
+            {"weight": 1, "do": {"split": "x", "parts": [["~rand(0.7, 1.3)", "Strip"], ["~rand(0.7, 1.3)", "Strip"]]}},
+            {"weight": 1, "do": {"split": "x", "parts": [["~rand(0.7, 1.3)", "Strip"], ["~rand(0.7, 1.3)", "Strip"],
+                                                         ["~rand(0.7, 1.3)", "Strip"]]}},
+            {"weight": 1, "do": {"split": "x", "parts": [["~rand(0.7, 1.3)", "Strip"], ["~rand(0.7, 1.3)", "Strip"],
+                                                         ["~rand(0.7, 1.3)", "Strip"], ["~rand(0.7, 1.3)", "Strip"]]}}
+        ]}],
+        "Strip": [{"split": "z", "parts": [["~rand(0.8, 1.2)", "Lot"], ["~", "Lot"]]}],
+
+        // Style: 0 tower, 1 office, 2 house, 3 terraced houses
+        "Lot": [
+            {"set": {"r": "rand(0, 1)"}},
+            {"set": {"style": "(r >= 0.2) + (r >= 0.5) + (r >= 0.72)"}},
+            {"if": "style == 3",
+             "then": {"part": {"offset": [0, 0, 1.5], "size": ["sx", 0, "sz - 3"]}, "symbol": "Row"},
+             "else": [
+                 {"if": "style == 0", "then": {"set": {"floors": "floor(rand(floor(maxFloors / 2), maxFloors + 1))"}}},
+                 {"if": "style == 1", "then": {"set": {"floors": "floor(rand(3, 7))"}}},
+                 {"if": "style == 2", "then": {"set": {"floors": "floor(rand(1, 3))"}}},
+                 {"if": "style == 1",
+                  "then": {"inset": 0.8, "symbol": "Office"},
+                  "else": {"inset": "0.8 + 0.7 * (style == 2)", "symbol": "Building"}}
+             ]}
+        ],
+        "Row": [{"repeat": "x", "size": "rand(5, 7)", "symbol": "RowHouse"}],
+        "RowHouse": [{"set": {"floors": "floor(rand(1, 4))"}}, {"derive": "Building"}],
+
+        // Offices: a rectangle, an L or a block with cut corners (polygon outlines)
+        "Office": [
+            {"set": {"r": "rand(0, 1)", "cx": "sx * rand(0.45, 0.6)", "cz": "sz * rand(0.45, 0.6)",
+                     "c": "0.25 * min(sx, sz)"}},
+            {"if": "r < 0.3 && sx > 8 && sz > 8",
+             "then": {"outline": [[0, 0], ["sx", 0], ["sx", "cz"], ["cx", "cz"], ["cx", "sz"], [0, "sz"]],
+                      "symbol": "Building"},
+             "else": {"if": "r < 0.6",
+                      "then": {"outline": [["c", 0], ["sx - c", 0], ["sx", "c"], ["sx", "sz - c"], ["sx - c", "sz"],
+                                           ["c", "sz"], [0, "sz - c"], [0, "c"]],
+                               "symbol": "Building"},
+                      "else": {"derive": "Building"}}}
+        ],
+        "Building": [{"extrude": "4.2 - 1.2 * (style >= 2) + 3.1 * floors", "symbol": "Mass"}],
+        "Mass": [{"occluder": true}, {"faces": {"sides": "Facade", "top": "Roof"}}],
+
+        // Facades: a ground floor, then floors of tiles with a window each
+        "Facade": [
+            {"set": {"face": "index"}},
+            {"if": "style >= 2",
+             "then": {"split": "y", "parts": [[3, "Floor"], ["~", "Floors"]]},
+             "else": {"split": "y", "parts": [[4.2, "Ground"], ["~", "Floors"]]}}
+        ],
+        "Floors": [{"repeat": "y", "size": 3.1, "symbol": "Floor"}],
+        // Occlusion (0 none, 1 partial, 2 full): a floor against a neighbour is a blind wall
+        "Floor": [{"if": "occlusion == 2",
+                   "then": {"derive": "Wall"},
+                   "else": [{"set": {"check": "occlusion == 1"}},
+                            {"repeat": "x", "size": "2.8 - 0.6 * (style == 0)", "symbol": "Tile"}]}],
+        "Tile": [{"if": "check && occlusion > 0",
+                  "then": {"derive": "Wall"},
+                  "else": {"split": "x", "parts": [["~", "Wall"], ["1.2 + 0.2 * (style == 0)", "WindowColumn"], ["~", "Wall"]]}}],
+        "WindowColumn": [{"split": "y", "parts": [[0.8, "Wall"], ["1.5 + 0.4 * (style == 0)", "Window"], ["~", "Wall"]]}],
+        "Window": [{"insert": "window"}],
+        "Wall": [{"if": "style == 0", "then": {"fill": "wall0"}},
+                 {"if": "style == 1", "then": {"fill": "wall1"}},
+                 {"if": "style == 2", "then": {"fill": "wall2"}},
+                 {"if": "style == 3", "then": {"fill": "wall3"}}],
+
+        // Ground floors: shop fronts, a door in the middle of the front
+        "Ground": [{"repeat": "x", "size": 4, "symbol": "Bay"}],
+        "Bay": [{"if": "face == 0 && index == floor(count / 2)",
+                 "then": {"split": "x", "parts": [[0.3, "Wall"], ["~", "DoorColumn"], [0.3, "Wall"]]},
+                 "else": {"split": "x", "parts": [[0.3, "Wall"], ["~", "ShopColumn"], [0.3, "Wall"]]}}],
+        "ShopColumn": [{"split": "y", "parts": [[0.4, "Wall"], ["~", "Shop"], [0.9, "Wall"]]}],
+        "Shop": [{"insert": "shop"}],
+        "DoorColumn": [{"split": "x", "parts": [["~", "Wall"], [1.6, "DoorFrame"], ["~", "Wall"]]}],
+        "DoorFrame": [{"split": "y", "parts": [[2.6, "Door"], ["~", "Wall"]]}],
+        "Door": [{"insert": "door"}],
+
+        // Roofs by style
+        "Roof": [
+            {"if": "style == 0", "then": [
+                {"roof": "flat", "overhang": 0.3, "material": "roofFlat"},
+                {"set": {"pw": "sx * rand(0.2, 0.4)", "pd": "sy * rand(0.2, 0.4)"}},
+                {"part": {"offset": ["rand(0.1, 0.9) * (sx - pw)", "rand(0.1, 0.9) * (sy - pd)", 0.3],
+                          "size": ["pw", "pd", "rand(1.2, 2.5)"]},
+                 "symbol": "Plant"}
+            ]},
+            {"if": "style == 1", "then": {"roof": "hip", "pitch": 22, "overhang": 0.5, "material": "roofTiles"}},
+            {"if": "style == 2", "then": {"roof": "gable", "pitch": 38, "overhang": 0.45, "material": "roofTiles",
+                                          "gable": "wall2"}},
+            {"if": "style == 3", "then": {"roof": "gable", "pitch": 38, "overhang": 0.45, "material": "roofTiles",
+                                          "gable": "wall3"}}
+        ],
+        "Plant": [{"fill": "concrete"}]
+    }
+}

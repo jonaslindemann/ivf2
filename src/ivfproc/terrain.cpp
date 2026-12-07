@@ -3,6 +3,8 @@
 #include <ivfproc/terrain.h>
 
 #include <algorithm>
+#include <array>
+#include <queue>
 #include <cmath>
 #include <numbers>
 
@@ -347,12 +349,23 @@ void ivfproc::erodeHydraulic(HeightField &terrain, const HydraulicErosion &s, st
 
 namespace {
 
-// Vertices and triangles of points [i0, i1] x [j0, j1], with an optional skirt
+// The points from a to b (inclusive) every stride-th, always ending with b
+std::vector<int> strided(int a, int b, int stride)
+{
+    std::vector<int> points;
+    for (int i = a; i < b; i += std::max(stride, 1))
+        points.push_back(i);
+    points.push_back(b);
+    return points;
+}
+
+// Vertices and triangles of points [i0, i1] x [j0, j1] (every stride-th), with an optional skirt
 ivf::MeshData gridMesh(const HeightField &t, int i0, int i1, int j0, int j1, float skirt,
-                       std::span<const float> wetness)
+                       std::span<const float> wetness, int stride = 1)
 {
     ivf::MeshData mesh;
-    const int nx = i1 - i0 + 1;
+    const std::vector<int> xs = strided(i0, i1, stride), zs = strided(j0, j1, stride);
+    const auto nx = static_cast<int>(xs.size()), nz = static_cast<int>(zs.size());
     const bool wet = wetness.size() >= t.heights().size();
     auto addVertex = [&](int i, int j, float drop) {
         glm::vec3 p = t.position3(i, j);
@@ -368,25 +381,25 @@ ivf::MeshData gridMesh(const HeightField &t, int i0, int i1, int j0, int j1, flo
             mesh.colors.emplace_back(value, 0.0f, 0.0f, 1.0f);
         }
     };
-    for (int j = j0; j <= j1; ++j)
-        for (int i = i0; i <= i1; ++i)
-            addVertex(i, j, 0.0f);
-    auto id = [&](int i, int j) { return static_cast<std::uint32_t>((j - j0) * nx + (i - i0)); };
-    for (int j = j0; j < j1; ++j)
-        for (int i = i0; i < i1; ++i)
+    for (int b = 0; b < nz; ++b)
+        for (int a = 0; a < nx; ++a)
+            addVertex(xs[static_cast<std::size_t>(a)], zs[static_cast<std::size_t>(b)], 0.0f);
+    auto id = [&](int a, int b) { return static_cast<std::uint32_t>(b * nx + a); };
+    for (int b = 0; b + 1 < nz; ++b)
+        for (int a = 0; a + 1 < nx; ++a)
         {
             // Counter-clockwise seen from above (+Y)
-            mesh.indices.emplace_back(id(i, j), id(i, j + 1), id(i + 1, j));
-            mesh.indices.emplace_back(id(i + 1, j), id(i, j + 1), id(i + 1, j + 1));
+            mesh.indices.emplace_back(id(a, b), id(a, b + 1), id(a + 1, b));
+            mesh.indices.emplace_back(id(a + 1, b), id(a, b + 1), id(a + 1, b + 1));
         }
 
     if (skirt > 0.0f)
     {
-        // A strip hanging down from each edge, facing outwards
-        auto edge = [&](std::vector<glm::ivec2> points) {
+        // A strip hanging down from each edge, facing outwards (grid indices a, b)
+        auto edge = [&](const std::vector<glm::ivec2> &points) {
             const auto first = static_cast<std::uint32_t>(mesh.positions.size());
             for (const auto &p : points)
-                addVertex(p.x, p.y, skirt);
+                addVertex(xs[static_cast<std::size_t>(p.x)], zs[static_cast<std::size_t>(p.y)], skirt);
             for (std::size_t k = 0; k + 1 < points.size(); ++k)
             {
                 const std::uint32_t a = id(points[k].x, points[k].y), b = id(points[k + 1].x, points[k + 1].y);
@@ -396,14 +409,14 @@ ivf::MeshData gridMesh(const HeightField &t, int i0, int i1, int j0, int j1, flo
             }
         };
         std::vector<glm::ivec2> south, east, north, west;
-        for (int i = i0; i <= i1; ++i)
-            south.emplace_back(i, j0); // -z edge, walked +x: outwards is -z
-        for (int j = j0; j <= j1; ++j)
-            east.emplace_back(i1, j); // +x edge, walked +z
-        for (int i = i1; i >= i0; --i)
-            north.emplace_back(i, j1); // +z edge, walked -x
-        for (int j = j1; j >= j0; --j)
-            west.emplace_back(i0, j); // -x edge, walked -z
+        for (int a = 0; a < nx; ++a)
+            south.emplace_back(a, 0); // -z edge, walked +x: outwards is -z
+        for (int b = 0; b < nz; ++b)
+            east.emplace_back(nx - 1, b); // +x edge, walked +z
+        for (int a = nx - 1; a >= 0; --a)
+            north.emplace_back(a, nz - 1); // +z edge, walked -x
+        for (int b = nz - 1; b >= 0; --b)
+            west.emplace_back(0, b); // -x edge, walked -z
         edge(south);
         edge(east);
         edge(north);
@@ -429,6 +442,278 @@ std::vector<ivf::MeshData> ivfproc::terrainChunks(const HeightField &terrain, in
             chunks.push_back(gridMesh(terrain, i0, std::min(i0 + step, terrain.width() - 1), j0,
                                       std::min(j0 + step, terrain.depth() - 1), skirt, wetness));
     return chunks;
+}
+
+std::vector<ivfproc::TerrainChunk> ivfproc::terrainLodChunks(const HeightField &terrain, int chunkCells, int levels,
+                                                             float skirt, std::span<const float> wetness)
+{
+    std::vector<TerrainChunk> chunks;
+    const int step = std::max(chunkCells, 1);
+    levels = std::max(levels, 1);
+    for (int j0 = 0; j0 < terrain.depth() - 1; j0 += step)
+        for (int i0 = 0; i0 < terrain.width() - 1; i0 += step)
+        {
+            const int i1 = std::min(i0 + step, terrain.width() - 1), j1 = std::min(j0 + step, terrain.depth() - 1);
+            TerrainChunk chunk;
+            for (int level = 0; level < levels; ++level)
+            {
+                const int stride = 1 << level;
+                chunk.levels.push_back(gridMesh(terrain, i0, i1, j0, j1, skirt * static_cast<float>(stride), wetness, stride));
+            }
+            glm::vec3 lo(1e30f), hi(-1e30f);
+            for (int j = j0; j <= j1; ++j)
+                for (int i = i0; i <= i1; ++i)
+                {
+                    const glm::vec3 p = terrain.position3(i, j);
+                    lo = glm::min(lo, p);
+                    hi = glm::max(hi, p);
+                }
+            chunk.center = 0.5f * (lo + hi);
+            chunk.radius = 0.5f * glm::length(hi - lo);
+            chunks.push_back(std::move(chunk));
+        }
+    return chunks;
+}
+
+std::vector<float> ivfproc::flowAccumulation(const HeightField &terrain, float seaLevel)
+{
+    const int w = terrain.width(), d = terrain.depth();
+    const auto count = static_cast<std::size_t>(w) * static_cast<std::size_t>(d);
+    std::vector<float> result(count, 0.0f);
+    if (w < 2 || d < 2)
+        return result;
+    auto index = [w](int i, int j) { return static_cast<std::size_t>(j) * static_cast<std::size_t>(w) + static_cast<std::size_t>(i); };
+    constexpr std::array<int, 8> di = {1, 1, 0, -1, -1, -1, 0, 1}, dj = {0, 1, 1, 1, 0, -1, -1, -1};
+
+    // Priority flood (R. Barnes et al. 2014, with a small rise so every point drains): from the
+    // outlets inwards, lowest first; a point lower than the one it is reached from is raised
+    std::vector<double> filled(terrain.heights().begin(), terrain.heights().end());
+    std::vector<std::uint8_t> done(count, 0);
+    using Entry = std::pair<double, std::size_t>;
+    std::priority_queue<Entry, std::vector<Entry>, std::greater<>> open;
+    std::vector<std::size_t> order; // points from low to high (filled)
+    order.reserve(count);
+    for (int j = 0; j < d; ++j)
+        for (int i = 0; i < w; ++i)
+            if (i == 0 || j == 0 || i == w - 1 || j == d - 1 || terrain.at(i, j) < seaLevel)
+            {
+                done[index(i, j)] = 1;
+                open.emplace(filled[index(i, j)], index(i, j));
+            }
+    const double rise = 1e-5 * static_cast<double>(terrain.cellSize());
+    while (!open.empty())
+    {
+        const auto [h, k] = open.top();
+        open.pop();
+        order.push_back(k);
+        const int i = static_cast<int>(k % static_cast<std::size_t>(w)), j = static_cast<int>(k / static_cast<std::size_t>(w));
+        for (std::size_t n = 0; n < 8; ++n)
+        {
+            const int x = i + di[n], z = j + dj[n];
+            if (x < 0 || z < 0 || x >= w || z >= d || done[index(x, z)])
+                continue;
+            const std::size_t m = index(x, z);
+            done[m] = 1;
+            filled[m] = std::max(filled[m], h + rise);
+            open.emplace(filled[m], m);
+        }
+    }
+
+    // Steepest descent on the filled surface; area accumulated from the top down
+    std::vector<double> area(count, 1.0);
+    const double diagonal = std::sqrt(2.0);
+    for (auto it = order.rbegin(); it != order.rend(); ++it)
+    {
+        const std::size_t k = *it;
+        const int i = static_cast<int>(k % static_cast<std::size_t>(w)), j = static_cast<int>(k / static_cast<std::size_t>(w));
+        if (i == 0 || j == 0 || i == w - 1 || j == d - 1 || terrain.at(i, j) < seaLevel)
+            continue; // an outlet
+        double steepest = 0.0;
+        std::size_t receiver = k;
+        for (std::size_t n = 0; n < 8; ++n)
+        {
+            const std::size_t m = index(i + di[n], j + dj[n]);
+            const double drop = (filled[k] - filled[m]) / ((n % 2 == 1) ? diagonal : 1.0);
+            if (drop > steepest)
+            {
+                steepest = drop;
+                receiver = m;
+            }
+        }
+        if (receiver != k)
+            area[receiver] += area[k];
+    }
+    double largest = 1.0;
+    for (std::size_t k = 0; k < count; ++k)
+        if (terrain.heights()[k] >= seaLevel)
+            largest = std::max(largest, area[k]);
+    for (std::size_t k = 0; k < count; ++k)
+        result[k] = static_cast<float>(std::sqrt(std::min(area[k] / largest, 1.0)));
+    return result;
+}
+
+ivf::MeshData ivfproc::riverMesh(const HeightField &terrain, std::span<const float> flow, const RiverSettings &settings)
+{
+    ivf::MeshData mesh;
+    const int w = terrain.width(), d = terrain.depth();
+    const auto count = static_cast<std::size_t>(w) * static_cast<std::size_t>(d);
+    if (flow.size() < count || w < 2 || d < 2)
+        return mesh;
+    auto index = [w](int i, int j) { return static_cast<std::size_t>(j) * static_cast<std::size_t>(w) + static_cast<std::size_t>(i); };
+
+    // The threshold: given, or the flow above which the wanted share of the land lies
+    float threshold = settings.threshold;
+    if (settings.coverage > 0.0f)
+    {
+        std::vector<float> land;
+        for (std::size_t k = 0; k < count; ++k)
+            if (terrain.heights()[k] >= settings.seaLevel)
+                land.push_back(flow[k]);
+        if (land.empty())
+            return mesh;
+        const auto n = static_cast<std::size_t>((1.0f - std::min(settings.coverage, 1.0f)) * static_cast<float>(land.size() - 1));
+        std::nth_element(land.begin(), land.begin() + static_cast<std::ptrdiff_t>(n), land.end());
+        threshold = land[n];
+    }
+
+    // Water level where the flow is strong enough (and above the sea)
+    std::vector<std::uint8_t> state(count, 0); // 0 dry, 1 bank (the surface reaches it), 2 water
+    std::vector<float> level(count, 0.0f);
+    const float span = std::max(1.0f - threshold, 1e-4f);
+    for (int j = 0; j < d; ++j)
+        for (int i = 0; i < w; ++i)
+        {
+            const std::size_t k = index(i, j);
+            const float h = terrain.at(i, j);
+            if (flow[k] <= threshold || h < settings.seaLevel)
+                continue;
+            const float f = std::sqrt(std::clamp((flow[k] - threshold) / span, 0.0f, 1.0f));
+            state[k] = 2;
+            level[k] = h + settings.minDepth + (settings.depth - settings.minDepth) * f;
+        }
+    // Wider where more water flows: points around a river point get its level where it is above the ground
+    if (settings.width > 0.0f)
+    {
+        std::vector<std::uint8_t> wide = state;
+        std::vector<float> wideLevel = level;
+        for (int j = 0; j < d; ++j)
+            for (int i = 0; i < w; ++i)
+            {
+                const std::size_t k = index(i, j);
+                if (state[k] != 2)
+                    continue;
+                const float f = std::sqrt(std::clamp((flow[k] - threshold) / span, 0.0f, 1.0f));
+                const float radius = settings.width * f;
+                const int r = static_cast<int>(std::ceil(radius));
+                for (int dj = -r; dj <= r; ++dj)
+                    for (int di = -r; di <= r; ++di)
+                    {
+                        const int x = i + di, z = j + dj;
+                        if (x < 0 || z < 0 || x >= w || z >= d ||
+                            static_cast<float>(di * di + dj * dj) > radius * radius + 1e-3f)
+                            continue;
+                        const std::size_t n = index(x, z);
+                        if (terrain.at(x, z) + 0.5f * settings.minDepth < level[k] && terrain.at(x, z) >= settings.seaLevel &&
+                            (wide[n] != 2 || wideLevel[n] < level[k]))
+                        {
+                            wide[n] = 2;
+                            wideLevel[n] = level[k];
+                        }
+                    }
+            }
+        state = std::move(wide);
+        level = std::move(wideLevel);
+    }
+
+    // Smoothed along the river (water points only, averaging water neighbours)
+    for (int pass = 0; pass < settings.smoothing; ++pass)
+    {
+        std::vector<float> next = level;
+        for (int j = 0; j < d; ++j)
+            for (int i = 0; i < w; ++i)
+            {
+                if (state[index(i, j)] != 2)
+                    continue;
+                float sum = 0.0f;
+                int n = 0;
+                for (int dj = -1; dj <= 1; ++dj)
+                    for (int di = -1; di <= 1; ++di)
+                    {
+                        const int x = i + di, z = j + dj;
+                        if (x >= 0 && z >= 0 && x < w && z < d && state[index(x, z)] == 2)
+                        {
+                            sum += level[index(x, z)];
+                            ++n;
+                        }
+                    }
+                // Never below the ground plus the minimum depth
+                next[index(i, j)] = std::max(sum / static_cast<float>(n), terrain.at(i, j) + settings.minDepth);
+            }
+        level = std::move(next);
+    }
+    // Banks: one point around the water, at the neighbouring water's level (under the ground there)
+    for (int j = 0; j < d; ++j)
+        for (int i = 0; i < w; ++i)
+        {
+            if (state[index(i, j)] != 0)
+                continue;
+            float sum = 0.0f;
+            int n = 0;
+            for (int dj = -1; dj <= 1; ++dj)
+                for (int di = -1; di <= 1; ++di)
+                {
+                    const int x = i + di, z = j + dj;
+                    if (x >= 0 && z >= 0 && x < w && z < d && state[index(x, z)] == 2)
+                    {
+                        sum += level[index(x, z)];
+                        ++n;
+                    }
+                }
+            if (n > 0)
+            {
+                state[index(i, j)] = 1;
+                level[index(i, j)] = std::min(sum / static_cast<float>(n), terrain.at(i, j) - 0.02f);
+            }
+        }
+
+    // Cells with water at all four corners (banks included) and at least one water point
+    std::vector<std::uint32_t> vertex(count, ~0u);
+    auto at = [&](int i, int j) {
+        const std::size_t k = index(i, j);
+        if (vertex[k] == ~0u)
+        {
+            vertex[k] = static_cast<std::uint32_t>(mesh.positions.size());
+            const glm::vec2 xz = terrain.position(i, j);
+            mesh.positions.emplace_back(xz.x, level[k], xz.y);
+            mesh.normals.emplace_back(0.0f, 1.0f, 0.0f);
+            mesh.texCoords.push_back(xz);
+            mesh.colors.emplace_back(state[k] == 2 ? flow[k] : 0.0f, 0.0f, 0.0f, 1.0f);
+        }
+        return vertex[k];
+    };
+    for (int j = 0; j + 1 < d; ++j)
+        for (int i = 0; i + 1 < w; ++i)
+        {
+            const std::uint8_t s00 = state[index(i, j)], s10 = state[index(i + 1, j)], s01 = state[index(i, j + 1)],
+                               s11 = state[index(i + 1, j + 1)];
+            if (s00 == 0 || s10 == 0 || s01 == 0 || s11 == 0 || (s00 != 2 && s10 != 2 && s01 != 2 && s11 != 2))
+                continue;
+            const std::uint32_t a = at(i, j), b = at(i + 1, j), c = at(i, j + 1), e = at(i + 1, j + 1);
+            mesh.indices.emplace_back(a, c, b); // counter-clockwise seen from above
+            mesh.indices.emplace_back(b, c, e);
+        }
+    // Normals from the surface
+    std::vector<glm::vec3> normals(mesh.positions.size(), glm::vec3(0.0f));
+    for (const auto &t : mesh.indices)
+    {
+        const glm::vec3 n = glm::cross(mesh.positions[t.y] - mesh.positions[t.x], mesh.positions[t.z] - mesh.positions[t.x]);
+        normals[t.x] += n;
+        normals[t.y] += n;
+        normals[t.z] += n;
+    }
+    for (std::size_t v = 0; v < normals.size(); ++v)
+        mesh.normals[v] = glm::length(normals[v]) > 0.0f ? glm::normalize(normals[v]) : glm::vec3(0.0f, 1.0f, 0.0f);
+    return mesh;
 }
 
 void ivfproc::colorizeTerrain(ivf::MeshData &mesh, std::span<const TerrainLayer> layers)

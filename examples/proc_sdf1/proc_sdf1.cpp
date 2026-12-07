@@ -6,7 +6,8 @@
  * Demonstrates ivfproc's Sdf (phase 2 of ROADMAP_PROCEDURAL.md):
  *  - Shapes built from primitives with union, subtraction and their smooth versions
  *  - Metaballs that merge as they come closer
- *  - meshSdf() with marching cubes (rounded) or dual contouring (sharp edges and corners),
+ *  - meshSdf() with marching cubes (rounded) or dual contouring (sharp edges and corners;
+ *    "Adaptive" merges cells where the surface is flat: fewer triangles),
  *    built on a worker thread by a ProceduralNode
  *  - SdfPreview: the same shape ray marched on the GPU, updated instantly
  * Left: the mesh; right: the ray-marched preview.
@@ -32,6 +33,7 @@ struct ShapeSettings {
     float spread{0.9f};
     int resolution{64};
     int mesher{0}; // 0 marching cubes, 1 dual contouring
+    float tolerance{0.0f}; // dual contouring: > 0 merges cells (adaptive)
 };
 
 const char *ShapeNames[] = {"Smooth blend", "Metaballs", "Machined part"};
@@ -159,6 +161,7 @@ public:
             ivfproc::SdfMeshOptions options;
             options.resolution = s.resolution;
             options.method = s.mesher == 1 ? ivfproc::SdfMesher::DualContouring : ivfproc::SdfMesher::MarchingCubes;
+            options.tolerance = s.tolerance;
             return ivfproc::meshSdf(shape, options);
         });
         return true;
@@ -182,6 +185,8 @@ public:
             changed |= ImGui::SliderFloat("Spread", &m_settings.spread, 0.3f, 1.6f);
         changed |= ImGui::Combo("Mesher", &m_settings.mesher, MesherNames, 2);
         changed |= ImGui::SliderInt("Resolution", &m_settings.resolution, 16, 160);
+        if (m_settings.mesher == 1)
+            changed |= ImGui::SliderFloat("Adaptive", &m_settings.tolerance, 0.0f, 0.02f, "%.4f");
         ImGui::Checkbox("Show GPU preview", &m_showPreview);
         if (changed)
             static_cast<void>(rebuild()); // a failed compile is logged

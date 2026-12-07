@@ -11,14 +11,18 @@
 
 #include <ivfproc/assets.h>
 #include <ivfproc/field.h>
+#include <ivfproc/lsystem.h>
 #include <ivfproc/mesh_ops.h>
 #include <ivfproc/noise.h>
 #include <ivfproc/noise_glsl.h>
+#include <ivfproc/plant.h>
 #include <ivfproc/procedural_node.h>
 #include <ivfproc/random.h>
 #include <ivfproc/sampling.h>
 #include <ivfproc/scatter.h>
 #include <ivfproc/sdf.h>
 #include <ivfproc/sdf_preview.h>
+#include <ivfproc/shape_grammar.h>
 #include <ivfproc/terrain.h>
+#include <ivfproc/terrain_lod.h>
 #include <ivfproc/terrain_material.h>

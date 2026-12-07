@@ -71,6 +71,8 @@ shapes are `unbounded()`: intersect them with a box or pass bounds to the mesher
 ```cpp
 auto smooth = ivfproc::meshSdf(shape, {.resolution = 96});
 auto sharp  = ivfproc::meshSdf(shape, {.method = ivfproc::SdfMesher::DualContouring, .resolution = 64});
+auto light  = ivfproc::meshSdf(shape, {.method = ivfproc::SdfMesher::DualContouring, .resolution = 64,
+                                       .tolerance = 0.005f}); // adaptive: fewer triangles
 node->createFromMeshData(sharp);
 ```
 
@@ -78,8 +80,15 @@ node->createFromMeshData(sharp);
   gradient. Sharp edges and corners are cut off at the size of a cell.
 - **Dual contouring** places one vertex per cell where the surface's planes meet, so edges and
   corners of machined shapes stay sharp; `creaseAngle` decides which edges get split normals.
-  A corner that pokes into a cell without any grid point inside the shape is still rounded by
-  about a third of a cell.
+  Besides the crossings on the cell's edges, each cell takes the surface points nearest its
+  corners into account, so corners that poke into a cell without a grid point inside the shape
+  stay sharp too.
+- **Adaptive dual contouring** (`tolerance` above 0) merges blocks of 2 x 2 x 2 cells, then
+  blocks of blocks as in an octree (up to 32 cells across), wherever one vertex fits all their
+  planes within the tolerance: flat faces need a few large triangles, curved parts keep the
+  resolution they need, edges and corners stay. A tolerance of a few thousandths of the shape's
+  size typically removes two thirds of the triangles of a machined part; parts thinner than the
+  tolerance may vanish.
 
 `resolution` is the number of cells along the longest side of the bounds. The work grows with its
 cube: 64 is quick, 128 detailed, 192 slow. The grid is sampled on all processor cores. Wrap the

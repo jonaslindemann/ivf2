@@ -66,6 +66,26 @@ Hydraulic erosion is the slow step: 60 000 drops on 257 x 257 points take about 
 release build. In `proc_terrain1` the number of drops scales with the resolution, so the
 landscape looks alike at every resolution.
 
+## Rivers
+
+The flow map of the raindrops shows where water ran, but spread out: good for wet ground, too
+scattered for rivers. `flowAccumulation(terrain, seaLevel)` computes a drainage network instead:
+depressions are filled (priority flood), every point drains to its steepest lower neighbour,
+and the area draining through each point is accumulated (0 to 1). Its channels are connected and
+end at the sea or the field's edge.
+
+`riverMesh(terrain, flow, settings)` makes water surfaces where a flow map is high:
+`threshold` (or `coverage`, the share of the land with water, which adapts to any terrain),
+`depth` and `minDepth` above the ground, `width` (extra points on each side at full flow),
+`seaLevel` (no rivers below it) and `smoothing` of the water level. The surface reaches one
+point into the banks, under the ground there, so the terrain draws its edges:
+
+```cpp
+const auto drainage = ivfproc::flowAccumulation(terrain, 0.0f);
+river->createFromMeshData(ivfproc::riverMesh(terrain, drainage,
+                                             {.coverage = 0.012f, .depth = 0.25f, .seaLevel = 0.05f, .width = 2.0f}));
+```
+
 ## Meshes and materials
 
 `terrainMesh(terrain, options)` makes one vertex per point with normals from the heights and
@@ -73,6 +93,22 @@ texture coordinates from 0 to 1 over the field. `options.skirt` hangs a strip do
 edges; `options.wetness` (for example the flow map) is stored in the vertex colour's red for
 `TerrainMaterial`. `terrainChunks(terrain, cells, skirt)` splits the field into square chunks
 that share their borders, each with a skirt, for culling large terrains.
+
+**Level of detail:** `terrainLodChunks(terrain, cells, levels, skirt, wetness)` makes each chunk at
+several resolutions (every point, every second, every fourth, ...), and `TerrainLodNode` shows
+each chunk at the level its distance from the camera asks for: level 0 nearer than
+`setLodDistance()`, one level coarser for every doubling of the distance. Call `update()` with
+the camera position every frame; skirts that grow with the level hide the cracks between
+neighbouring chunks of different levels, and materials set on the node apply to all chunks:
+
+```cpp
+auto terrainNode = ivfproc::TerrainLodNode::create();
+terrainNode->setMaterial(material);
+terrainNode->setChunks(ivfproc::terrainLodChunks(terrain, 32, 4, 0.3f, flow));
+add(terrainNode);
+// onUpdate():
+terrainNode->update(cameraManipulator()->cameraPosition());
+```
 
 `colorizeTerrain(mesh, layers)` gives the vertices colours from height and slope rules (with no
 rules: sand, grass, rock and snow). `TerrainMaterial` does the same per pixel in its shader,
@@ -88,5 +124,5 @@ which looks sharp at any mesh resolution:
 | `setSandColor()` ... `setWetColor()`, `setSkyAmbient()` | Colours |
 
 The material is lit by the scene's directional and point lights and receives their shadows. The
-water in `proc_terrain1` is a large `Plane` with `WaterMaterial` and a `PlanarReflection` at the
-water level.
+sea in `proc_terrain1` is a large `Plane` with `WaterMaterial` and a `PlanarReflection` at the
+water level; the rivers are a glossy `PBRMaterial` reflecting the sky's environment map.

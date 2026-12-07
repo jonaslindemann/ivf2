@@ -8,6 +8,15 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 
 ## [Unreleased]
 
+## [2.0.0-beta.2] - 2026-12-07
+
+The second beta adds procedural generation (`ivf2::ivfproc`): noise with a GLSL twin, signed
+distance fields, terrain with erosion, scattering, L-systems and space colonisation, shape
+grammars for buildings, Wave Function Collapse and voxels, and growth methods; eleven `proc_*`
+examples and the guide section "Procedural Generation". It also brings the example launcher
+(`ivf2_launcher`, all examples in a walkable museum), moves marching cubes into the core, fixes
+texture state in the stock shader and reorganises the documentation into six tabs.
+
 ### Added
 
 - `ivf2_launcher` (`examples/launcher/`, CMake option `IVF2_BUILD_LAUNCHER`, on with the
@@ -679,7 +688,8 @@ First public pre-release of ivf2: scene graph, primitives, materials and lightin
 text rendering, model loading with assimp, keyframe animation, procedural geometry (generator),
 ImGui-based user interface and around 20 examples.
 
-[Unreleased]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-beta.1...HEAD
+[Unreleased]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-beta.2...HEAD
+[2.0.0-beta.2]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-beta.1...v2.0.0-beta.2
 [2.0.0-beta.1]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-alpha.3...v2.0.0-beta.1
 [2.0.0-alpha.3]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-alpha.2...v2.0.0-alpha.3
 [2.0.0-alpha.2]: https://github.com/jonaslindemann/ivf2/compare/2.0.0-alpha...v2.0.0-alpha.2

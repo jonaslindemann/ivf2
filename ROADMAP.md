@@ -7,9 +7,9 @@ the user guide have the details, and the git history of this file has the full d
 
 ## Status (December 2026)
 
-Latest release: **2.0.0-beta.1** (5 December 2026). Procedural generation (3.9,
-`ROADMAP_PROCEDURAL.md`) is done apart from GPU compute versions; next: 2.0.0-beta.2, then the
-Python bindings (3.2), aimed at beta.3.
+Latest release: **2.0.0-beta.2** (7 December 2026; procedural generation, 3.9,
+`ROADMAP_PROCEDURAL.md`, done apart from GPU compute versions). Next: the Python bindings (3.2),
+aimed at beta.3.
 2.0.0 when the beta has been used for a while.
 
 | Phase | State |

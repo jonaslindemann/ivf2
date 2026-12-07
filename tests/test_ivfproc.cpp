@@ -19,6 +19,7 @@
 #include <numbers>
 #include <tuple>
 #include <algorithm>
+#include <array>
 #include <vector>
 
 using namespace ivfproc;
@@ -1513,6 +1514,287 @@ IVF_TEST(procedural_node_builds)
     IVF_CHECK(!node->building());
     IVF_CHECK(node->stats().triangles == ivf::geometry::icoSphere(1.0, 3).indices.size());
     IVF_CHECK(node->stats().builds >= 2 && node->stats().builds <= 5);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Wave Function Collapse and voxels
+
+namespace {
+
+// Roads on grass: straight pieces, bends and crossings (2D)
+WfcTileSet roadTiles()
+{
+    WfcTileSet tiles;
+    tiles.add({.name = "grass", .sockets = {"g", "g", "", "", "g", "g"}, .rotations = 1, .weight = 4.0f});
+    tiles.add({.name = "road", .sockets = {"r", "r", "", "", "g", "g"}, .rotations = 2, .weight = 1.0f});
+    tiles.add({.name = "bend", .sockets = {"r", "g", "", "", "r", "g"}, .rotations = 4, .weight = 1.0f});
+    tiles.add({.name = "cross", .sockets = {"r", "r", "", "", "r", "r"}, .rotations = 1, .weight = 0.5f});
+    return tiles;
+}
+
+// Every pair of neighbours fits
+bool tilingFits(const WfcGrid &grid, const WfcTileSet &tiles)
+{
+    const auto &variants = tiles.variants();
+    for (int k = 0; k < grid.size.z; ++k)
+        for (int j = 0; j < grid.size.y; ++j)
+            for (int i = 0; i < grid.size.x; ++i)
+            {
+                const int a = grid.at({i, j, k});
+                if (a < 0)
+                    return false;
+                for (int face : {0, 2, 4})
+                {
+                    const glm::ivec3 n = glm::ivec3(i, j, k) + faceOffset(static_cast<WfcFace>(face));
+                    if (n.x >= grid.size.x || n.y >= grid.size.y || n.z >= grid.size.z)
+                        continue;
+                    const int b = grid.at(n);
+                    if (!tiles.fits(variants[static_cast<std::size_t>(a)].sockets[static_cast<std::size_t>(face)],
+                                    variants[static_cast<std::size_t>(b)].sockets[static_cast<std::size_t>(face + 1)]))
+                        return false;
+                }
+            }
+    return true;
+}
+
+} // namespace
+
+IVF_TEST(wfc_turned_tiles)
+{
+    const WfcTileSet tiles = roadTiles();
+    IVF_CHECK(tiles.variants().size() == 8u); // 1 + 2 + 4 + 1
+    // The bend (+X and +Z) turned once joins +Z and -X
+    const WfcVariant &bend1 = tiles.variants()[4];
+    IVF_CHECK(bend1.tile == 2 && bend1.rotation == 1);
+    IVF_CHECK(bend1.sockets[static_cast<int>(WfcFace::PosZ)] == "r");
+    IVF_CHECK(bend1.sockets[static_cast<int>(WfcFace::NegX)] == "r");
+    IVF_CHECK(bend1.sockets[static_cast<int>(WfcFace::PosX)] == "g");
+    IVF_CHECK(opposite(WfcFace::PosY) == WfcFace::NegY);
+
+    // Turns of vertical sockets and connections
+    WfcTileSet stairs;
+    stairs.add({.name = "stair", .sockets = {"s", "s", "top", "foot", "s", "s"}, .rotations = 4, .topTurns = true, .bottomTurns = true});
+    stairs.connect("block", "foot", false);
+    IVF_CHECK(stairs.variants()[2].sockets[static_cast<int>(WfcFace::NegY)] == "foot#2");
+    IVF_CHECK(stairs.fits("block", "foot"));
+    IVF_CHECK(!stairs.fits("foot", "block"));
+    IVF_CHECK(stairs.fits("x#1", "x#1"));
+    IVF_CHECK(!stairs.fits("x#1", "x#2"));
+}
+
+IVF_TEST(wfc_tiled_solutions_fit)
+{
+    const WfcTileSet tiles = roadTiles();
+    WfcSettings settings;
+    settings.size = {16, 1, 12};
+    settings.seed = 5;
+    settings.boundary = {"g", "g", "", "", "g", "g"}; // roads stay inside
+    auto grid = solveTiles(tiles, settings);
+    IVF_CHECK(grid.has_value());
+    if (!grid)
+        return;
+    IVF_CHECK(tilingFits(*grid, tiles));
+    bool edgesGrass = true;
+    int roads = 0;
+    for (int k = 0; k < 12; ++k)
+        for (int i = 0; i < 16; ++i)
+        {
+            const WfcVariant &v = tiles.variants()[static_cast<std::size_t>(grid->at({i, 0, k}))];
+            roads += v.tile != 0 ? 1 : 0;
+            if (i == 0)
+                edgesGrass = edgesGrass && v.sockets[1] == "g";
+            if (i == 15)
+                edgesGrass = edgesGrass && v.sockets[0] == "g";
+            if (k == 0)
+                edgesGrass = edgesGrass && v.sockets[5] == "g";
+            if (k == 11)
+                edgesGrass = edgesGrass && v.sockets[4] == "g";
+        }
+    IVF_CHECK(edgesGrass);
+    IVF_CHECK(roads > 0);
+
+    // Deterministic per seed
+    auto again = solveTiles(tiles, settings);
+    IVF_CHECK(again.has_value() && again->cells == grid->cells);
+    settings.seed = 6;
+    auto other = solveTiles(tiles, settings);
+    IVF_CHECK(other.has_value() && other->cells != grid->cells);
+
+    // Periodic: fits across the edges too
+    settings.periodic = true;
+    settings.boundary = {};
+    auto wrapped = solveTiles(tiles, settings);
+    IVF_CHECK(wrapped.has_value());
+    if (wrapped)
+    {
+        bool fits = tilingFits(*wrapped, tiles);
+        for (int k = 0; k < 12; ++k)
+            fits = fits && tiles.fits(tiles.variants()[static_cast<std::size_t>(wrapped->at({15, 0, k}))].sockets[0],
+                                      tiles.variants()[static_cast<std::size_t>(wrapped->at({0, 0, k}))].sockets[1]);
+        IVF_CHECK(fits);
+    }
+}
+
+IVF_TEST(wfc_steps_restrictions_and_failures)
+{
+    const WfcTileSet tiles = roadTiles();
+    WfcSettings settings;
+    settings.size = {10, 1, 10};
+    settings.seed = 2;
+    WfcSolver solver(tiles, settings);
+    IVF_CHECK(solver.status() == WfcSolver::Status::Running);
+    // A crossing in the middle
+    IVF_CHECK(solver.restrict({5, 0, 5}, [&](int v) { return tiles.variants()[static_cast<std::size_t>(v)].tile == 3; }));
+    IVF_CHECK(solver.value({5, 0, 5}) == 7);
+    // Its neighbours must continue the roads
+    IVF_CHECK(solver.optionCount({6, 0, 5}) < static_cast<int>(tiles.variants().size()));
+    const std::size_t before = solver.decidedCount();
+    solver.step();
+    IVF_CHECK(solver.decidedCount() > before);
+    IVF_CHECK(solver.run() == WfcSolver::Status::Done);
+    IVF_CHECK(solver.decidedCount() == solver.cellCount());
+    IVF_CHECK(solver.value({5, 0, 5}) == 7);
+    IVF_CHECK(tilingFits(solver.grid(), tiles));
+
+    // A tile that cannot continue itself: one cell works, a row does not
+    WfcTileSet bad;
+    bad.add({.name = "a", .sockets = {"x", "y", "", "", "z", "z"}});
+    settings.size = {1, 1, 1};
+    IVF_CHECK(solveTiles(bad, settings).has_value());
+    settings.size = {3, 1, 1};
+    IVF_CHECK(!solveTiles(bad, settings).has_value());
+
+    // A hard 3D set: solids need solids below, so tall towers need backtracking at times
+    WfcTileSet towers;
+    towers.add({.name = "air", .sockets = {"a", "a", "a+", "a-", "a", "a"}, .weight = 2.0f});
+    towers.add({.name = "solid", .sockets = {"s", "s", "s+", "s-", "s", "s"}});
+    towers.add({.name = "path", .sockets = {"p", "p", "p+", "s-", "s", "s"}, .rotations = 2});
+    towers.connect("a", "s");
+    towers.connect("s+", "s-", false);
+    towers.connect("s+", "a-", false);
+    towers.connect("p+", "a-", false);
+    settings.size = {8, 4, 8};
+    settings.boundary = {"", "", "a+", "s-", "", ""};
+    for (std::uint32_t seed = 1; seed <= 4; ++seed)
+    {
+        settings.seed = seed;
+        auto grid = solveTiles(towers, settings);
+        IVF_CHECK(grid.has_value());
+        if (grid)
+            IVF_CHECK(tilingFits(*grid, towers));
+    }
+}
+
+IVF_TEST(wfc_tile_instances)
+{
+    const WfcTileSet tiles = roadTiles();
+    WfcGrid grid;
+    grid.size = {2, 1, 1};
+    grid.cells = {0, 4}; // grass, bend turned once
+    const auto placed = tileInstances(grid, tiles, {10.0f, 0.0f, 0.0f}, 2.0f);
+    IVF_CHECK(placed.size() == 2u);
+    const ScatterInstance &bend = placed.at("bend").front();
+    IVF_CHECK(glm::length(bend.position - glm::vec3(13.0f, 1.0f, 1.0f)) < 1e-5f);
+    IVF_CHECK(bend.scale.x == 2.0f);
+    // A quarter turn takes +X (the bend's road) to +Z
+    const glm::vec3 x = bend.rotation * glm::vec3(1.0f, 0.0f, 0.0f);
+    IVF_CHECK(glm::length(x - glm::vec3(0.0f, 0.0f, 1.0f)) < 1e-5f);
+}
+
+IVF_TEST(wfc_overlapping)
+{
+    // Stripes three wide: the output has the same stripes
+    std::vector<int> sample(8 * 8);
+    for (int z = 0; z < 8; ++z)
+        for (int x = 0; x < 8; ++x)
+            sample[static_cast<std::size_t>(x + 8 * z)] = ((x / 2) % 2 == 0) ? 1 : 2;
+    WfcOverlapOptions options;
+    options.n = 3;
+    options.rotations = false;
+    options.reflections = false;
+    auto model = WfcOverlapModel::fromSample(sample, {8, 1, 8}, options);
+    IVF_CHECK(model.has_value());
+    if (!model)
+        return;
+    IVF_CHECK(model->patternCount() == 4u); // four phases of the stripes
+    IVF_CHECK(model->patternSize() == glm::ivec3(3, 1, 3));
+    WfcSettings settings;
+    settings.size = {20, 1, 20};
+    settings.seed = 9;
+    auto solver = model->solver(settings);
+    IVF_CHECK(solver.run() == WfcSolver::Status::Done);
+    const WfcGrid values = model->values(solver);
+    bool stripes = true;
+    for (int z = 0; z < 20; ++z)
+        for (int x = 0; x < 20; ++x)
+        {
+            stripes = stripes && values.at({x, 0, z}) == values.at({x, 0, 0}); // same along z
+            if (x >= 2)
+            {
+                // Runs of exactly two along x
+                const int a = values.at({x - 2, 0, z}), b = values.at({x - 1, 0, z}), c = values.at({x, 0, z});
+                stripes = stripes && !(a == b && b == c);
+            }
+        }
+    IVF_CHECK(stripes);
+
+    // Rotations add the turned stripes; a bad sample is an error
+    options.rotations = true;
+    auto turned = WfcOverlapModel::fromSample(sample, {8, 1, 8}, options);
+    IVF_CHECK(turned.has_value() && turned->patternCount() == 8u);
+    IVF_CHECK(!WfcOverlapModel::fromSample(sample, {7, 1, 8}).has_value());
+    auto solved = solveOverlapping(sample, {8, 1, 8}, settings, options);
+    IVF_CHECK(solved.has_value());
+}
+
+IVF_TEST(voxels_meshing)
+{
+    // A ball of voxels
+    auto ball = voxelize([](glm::vec3 p) { return glm::length(p) - 5.0f; }, {glm::vec3(-6.0f), glm::vec3(6.0f)}, 0.5f,
+                         [](glm::vec3 p) { return static_cast<std::uint8_t>(p.y > 0.0f ? 2 : 1); });
+    IVF_CHECK(ball.size == glm::ivec3(24));
+    const float filledVolume = static_cast<float>(ball.filled()) * 0.125f;
+    IVF_CHECK(std::fabs(filledVolume - 4.0f / 3.0f * Pi * 125.0f) < 0.05f * 4.0f / 3.0f * Pi * 125.0f);
+
+    const std::array<glm::vec4, 3> palette{glm::vec4(0.0f), glm::vec4(1.0f, 0.0f, 0.0f, 1.0f),
+                                           glm::vec4(0.0f, 1.0f, 0.0f, 1.0f)};
+    const ivf::MeshData greedy = greedyMesh(ball, palette);
+    // Closed and exact: the volume of the faces is the voxels' volume
+    IVF_CHECK_NEAR(ivfproc::volume(greedy), filledVolume, 1e-2f * filledVolume);
+    IVF_CHECK(greedy.indices.size() < voxelFaceCount(ball) * 2u / 2u);
+    IVF_CHECK(greedy.colors.size() == greedy.positions.size());
+    bool colours = true;
+    for (std::size_t i = 0; i < greedy.positions.size(); ++i)
+    {
+        const glm::vec3 c = glm::vec3(greedy.colors[i]);
+        colours = colours && (c == glm::vec3(1, 0, 0) || c == glm::vec3(0, 1, 0));
+    }
+    IVF_CHECK(colours);
+
+    // One voxel: a cube of 12 triangles
+    VoxelGrid one({1, 1, 1});
+    one.set({0, 0, 0}, 1);
+    const ivf::MeshData cube = greedyMesh(one);
+    IVF_CHECK(cube.indices.size() == 12u);
+    IVF_CHECK_NEAR(ivfproc::volume(cube), 1.0f, 1e-5f);
+    // A slab merges each side into one quad
+    VoxelGrid slab({8, 1, 4});
+    std::fill(slab.voxels.begin(), slab.voxels.end(), std::uint8_t{1});
+    IVF_CHECK(greedyMesh(slab).indices.size() == 12u);
+    IVF_CHECK(voxelFaceCount(slab) == 2u * 32u + 2u * 8u + 2u * 4u);
+
+    // Smooth: close to the ball
+    const ivf::MeshData smooth = smoothVoxelMesh(ball, 1, palette);
+    IVF_CHECK(!smooth.indices.empty());
+    IVF_CHECK(std::fabs(ivfproc::volume(smooth) - filledVolume) < 0.1f * filledVolume);
+    IVF_CHECK(smooth.colors.size() == smooth.positions.size());
+
+    // From a WFC grid
+    WfcGrid wfc;
+    wfc.size = {2, 1, 2};
+    wfc.cells = {0, 1, 1, 0};
+    const VoxelGrid fromWfc = voxelize(wfc, [](int v) { return static_cast<std::uint8_t>(v); }, 2.0f);
+    IVF_CHECK(fromWfc.filled() == 2u && fromWfc.voxelSize == 2.0f);
 }
 
 int main()

@@ -219,3 +219,8 @@ body,
   color: #191B1F;
   transform: none;
 }
+
+/* Call to action on the home page: the button on its own, with space around it */
+.ivf-cta {
+  margin: 1.6em 0 2em;
+}

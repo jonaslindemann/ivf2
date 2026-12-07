@@ -158,9 +158,11 @@ WEB_INDEX = """<!doctype html>
 </head>
 <body>
 <h1>ivf2 examples in the browser</h1>
-<p>{count} of the ivf2 examples, compiled to WebAssembly and rendering with WebGL 2. Click a picture to
-run the example; drag to rotate the camera. The pages need a browser with WebGL 2 (current Chrome, Edge,
-Firefox and Safari). Back to the <a href="../">documentation</a>.</p>
+<p>{count} of the ivf2 examples, running live in your browser. They are the same C++ code as the
+desktop examples, compiled to WebAssembly and rendering with WebGL 2 (see
+<a href="../getting_started/web/">Running in the Browser</a>). Click a picture to run the example; drag
+to rotate the camera. The pages need a browser with WebGL 2 (current Chrome, Edge, Firefox and
+Safari). Back to the <a href="../">documentation</a>.</p>
 {sections}
 </body>
 </html>

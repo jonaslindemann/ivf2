@@ -98,6 +98,14 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 - `ivf::marchingCubes()` (`ivf/marching_cubes.h`): marching cubes moved from ivfvis into the
   core, on a plain grid view; `ivfvis::extractIsosurface()` uses it.
 
+### Changed
+
+- Documentation: the top menu has six tabs instead of fifteen. The core library's pages are
+  grouped in "User Guide" (scene graph, appearance, animation and time, effects, user interface,
+  internals), the optional libraries in "Modules" (visualisation, physics, procedural generation,
+  music and creative coding), and the per-topic example pages in one section of "Examples".
+  No pages moved, so links stay valid.
+
 ### Fixed
 
 - Texture state of the stock shader: `useTexture`, `blendMode` and `blendFactor` were uniforms

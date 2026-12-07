@@ -141,6 +141,21 @@ jobs:
             -DVCPKG_MANIFEST_MODE=OFF
           cmake --build "$TMP_DIR/ci_app/build" --config Release --parallel
 
+      # The same with --ivf2-source: ivf2 built from this checkout through the "-local" presets,
+      # its dependencies installed by vcpkg from the checkout's vcpkg.json (manifest mode)
+      - name: New project with ivf2 from the checkout
+        env:
+          TEMPLATE_REF: ${{ inputs.template_ref || 'main' }}
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then py=python; preset=vs-local; build=vs-local-release
+          else py=python3; preset=release-local; build=release-local; fi
+          "$py" tools/ivf2_new_project.py clone_app --dir "$TMP_DIR" --with all --no-git --ref "$TEMPLATE_REF" \
+            --ivf2-source "$WORKSPACE_DIR"
+          cd "$TMP_DIR/clone_app"
+          cmake --preset "$preset"
+          cmake --build --preset "$build" --parallel
+          find build -path '*/bin/*' -name 'clone_app*' | grep .
+
       - name: Upload vcpkg logs
         if: failure()
         uses: actions/upload-artifact@v7

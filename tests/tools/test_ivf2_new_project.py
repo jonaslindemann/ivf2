@@ -24,6 +24,7 @@ import ivf2_new_project as tool  # noqa: E402
 CMAKE = """option(APP_WITH_VIS "Visualisation (ivf2::vis)" OFF)
 option(APP_WITH_PHYSICS "Physics (ivf2::physics)" OFF)
 project(ivf2_app VERSION 0.1.0 DESCRIPTION "An application built with ivf2" LANGUAGES CXX)
+find_package(ivf2 2.0 CONFIG REQUIRED)
 add_executable(ivf2_app src/main.cpp)
 ivf2_windows_gui_executable(ivf2_app)
 """
@@ -57,6 +58,21 @@ CHANGES = {
         {"file": "LICENSE", "old": "Copyright (c) 2026 Someone", "new": "Copyright (c) {year} {author}"},
     ],
     "mustVanish": ["ivf2_app", "ivf2-app"],
+    "ivf2Source": copy.deepcopy(tool.TEMPLATE_CHANGES["ivf2Source"]),
+}
+
+PRESETS = {
+    "version": 6,
+    "configurePresets": [
+        {"name": "base", "hidden": True},
+        {"name": "vs", "displayName": "Visual Studio", "inherits": "base"},
+        {"name": "release", "inherits": "base"},
+    ],
+    "buildPresets": [
+        {"name": "vs-debug", "configurePreset": "vs", "configuration": "Debug"},
+        {"name": "vs-release", "configurePreset": "vs", "configuration": "Release"},
+        {"name": "release", "configurePreset": "release"},
+    ],
 }
 
 VCPKG_CONFIGURATION = """{
@@ -69,7 +85,7 @@ VCPKG_CONFIGURATION = """{
 """ % ("a" * 40, "b" * 40)
 
 
-def make_template(root: Path, crlf_readme: bool = False) -> Path:
+def make_template(root: Path, crlf_readme: bool = False, gitignore_presets: bool = True) -> Path:
     files = {
         "CMakeLists.txt": CMAKE,
         "vcpkg.json": '{\n  "name": "ivf2-app",\n  "dependencies": ["ivf2"]\n}\n',
@@ -78,13 +94,26 @@ def make_template(root: Path, crlf_readme: bool = False) -> Path:
         "README.md": README,
         "LICENSE": "MIT No Attribution\n\nCopyright (c) 2026 Someone\n",
         "assets/shaders/glow.frag": "void main() {}\n",
+        "CMakePresets.json": json.dumps(PRESETS, indent=2),
+        ".gitignore": "build/\n" + ("" if not gitignore_presets else "CMakeUserPresets.json\n"),
         "build/vs/junk.txt": "ivf2_app build output\n",  # not copied
+        "CMakeUserPresets.json": "{}",  # not copied
     }
     for name, text in files.items():
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         newline = "\r\n" if crlf_readme and name == "README.md" else "\n"
         path.write_bytes(text.replace("\n", newline).encode("utf-8"))
+    return root
+
+
+def make_clone(root: Path, helpers: bool = True) -> Path:
+    """Enough of an ivf2 clone for check_ivf2_source()."""
+    (root / "cmake").mkdir(parents=True)
+    (root / "CMakeLists.txt").write_text("cmake_minimum_required(VERSION 3.24)\nproject(ivf2\n    VERSION 2.0.0)\n")
+    (root / "vcpkg.json").write_text('{"name": "ivf2", "features": {"physics": {}}}')
+    if helpers:
+        (root / "cmake" / "ivf2Helpers.cmake").write_text("")
     return root
 
 
@@ -211,6 +240,79 @@ class Create(Base):
         self.assertEqual(config["registries"][0]["baseline"], "c" * 40)
 
 
+class Ivf2Source(Base):
+    def test_check(self) -> None:
+        self.assertIn("does not exist", tool.check_ivf2_source(self.tmp / "nothing"))
+        (self.tmp / "other").mkdir()
+        (self.tmp / "other" / "CMakeLists.txt").write_text("project(other)\n")
+        self.assertIn("not an ivf2 clone", tool.check_ivf2_source(self.tmp / "other"))
+        self.assertIn("too old", tool.check_ivf2_source(make_clone(self.tmp / "old", helpers=False)))
+        self.assertIsNone(tool.check_ivf2_source(make_clone(self.tmp / "ivf2")))
+        # The script's own clone, when it runs from one (as in these tests)
+        self.assertEqual(tool.this_ivf2_clone(), Path(__file__).resolve().parents[2])
+
+    def test_project(self) -> None:
+        clone = make_clone(self.tmp / "ivf2")
+        spec = self.spec(libraries=["vis"], ivf2_source=clone)
+        folder = tool.create_project(self.template(), spec, log=self.quiet)
+        cmake = (folder / "CMakeLists.txt").read_text()
+        self.assertLess(cmake.index("set(VCPKG_MANIFEST_DIR"), cmake.index("\nproject("))
+        self.assertIn("set(IVF2_BUILD_VIS ${APP_WITH_VIS})", cmake)
+        self.assertIn("set(IVF2_BUILD_PHYSICS ${APP_WITH_PHYSICS})", cmake)
+        self.assertIn('add_subdirectory("${IVF2_SOURCE_DIR}" ivf2 EXCLUDE_FROM_ALL)', cmake)
+        self.assertIn("else()\n    find_package(ivf2 2.0 CONFIG REQUIRED)\nendif()", cmake)
+        self.assertNotIn("\n\n\n", cmake)
+        presets = json.loads((folder / "CMakeUserPresets.json").read_text())
+        configure = {p["name"]: p for p in presets["configurePresets"]}
+        self.assertEqual(sorted(configure), ["release-local", "vs-local"])  # not the hidden base
+        self.assertEqual(configure["vs-local"]["inherits"], "vs")
+        self.assertEqual(configure["vs-local"]["cacheVariables"]["IVF2_SOURCE_DIR"], clone.resolve().as_posix())
+        build = {p["name"]: p for p in presets["buildPresets"]}
+        self.assertEqual(sorted(build), ["release-local", "vs-local-debug", "vs-local-release"])
+        self.assertEqual(build["vs-local-release"], {"name": "vs-local-release", "configurePreset": "vs-local",
+                                                     "configuration": "Release"})
+        self.assertEqual((folder / ".gitignore").read_text().count("CMakeUserPresets.json"), 1)
+        self.assertIn("-local", tool.next_steps(spec))
+
+    def test_gitignore(self) -> None:
+        spec = self.spec(ivf2_source=make_clone(self.tmp / "ivf2"))
+        folder = tool.create_project(self.template(gitignore_presets=False), spec, log=self.quiet)
+        self.assertTrue((folder / ".gitignore").read_text().endswith("build/\nCMakeUserPresets.json\n"))
+
+    def test_without_clone(self) -> None:
+        folder = tool.create_project(self.template(), self.spec(), log=self.quiet)
+        self.assertNotIn("IVF2_SOURCE_DIR", (folder / "CMakeLists.txt").read_text())
+        self.assertFalse((folder / "CMakeUserPresets.json").exists())
+
+    def test_not_a_clone(self) -> None:
+        with self.assertRaisesRegex(tool.ProjectError, "does not exist"):
+            tool.create_project(self.template(), self.spec(ivf2_source=self.tmp / "nothing"), log=self.quiet)
+        self.assertFalse(self.out.exists() and any(self.out.iterdir()))
+
+    def test_questions(self) -> None:
+        clone = make_clone(self.tmp / "ivf2")
+        template = str(make_template(self.tmp / "template"))
+        answers = iter(["asked", "", "", str(self.out), "Ada", "n", "n", "n", "y", str(self.tmp / "nothing"),
+                        str(clone), "n", ""])
+        out = io.StringIO()
+        with mock.patch.object(tool, "load_qt", return_value=None), \
+                mock.patch.object(sys.stdin, "isatty", return_value=True, create=True), \
+                mock.patch.object(builtins, "input", lambda prompt="": next(answers)), redirect_stdout(out):
+            code = tool.main(["--template", template])
+        self.assertEqual(code, 0, out.getvalue())
+        self.assertIn("does not exist", out.getvalue())
+        self.assertTrue((self.out / "asked" / "CMakeUserPresets.json").is_file())
+
+    def test_command_line(self) -> None:
+        clone = make_clone(self.tmp / "ivf2")
+        template = str(make_template(self.tmp / "template"))
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            code = tool.main(["cli", "--template", template, "--dir", str(self.out), "--no-git", "--ivf2-source",
+                              str(clone)])
+        self.assertEqual(code, 0)
+        self.assertTrue((self.out / "cli" / "CMakeUserPresets.json").is_file())
+
+
 class FrontEnds(Base):
     def run_main(self, *args: str) -> tuple:
         out, err = io.StringIO(), io.StringIO()
@@ -250,7 +352,7 @@ class FrontEnds(Base):
 
     def test_questions(self) -> None:
         template = str(make_template(self.tmp / "template"))
-        answers = iter(["9bad", "asked", "", "", str(self.out), "Ada", "y", "n", "n", "n", ""])
+        answers = iter(["9bad", "asked", "", "", str(self.out), "Ada", "y", "n", "n", "n", "n", ""])
         with mock.patch.object(tool, "load_qt", return_value=None), \
                 mock.patch.object(sys.stdin, "isatty", return_value=True, create=True), \
                 mock.patch.object(builtins, "input", lambda prompt="": next(answers)):
@@ -265,7 +367,7 @@ class FrontEnds(Base):
 
     def test_questions_declined(self) -> None:
         template = str(make_template(self.tmp / "template"))
-        answers = iter(["asked", "", "", str(self.out), "", "n", "n", "n", "n", "n"])
+        answers = iter(["asked", "", "", str(self.out), "", "n", "n", "n", "n", "n", "n"])
         with mock.patch.object(tool, "load_qt", return_value=None), \
                 mock.patch.object(sys.stdin, "isatty", return_value=True, create=True), \
                 mock.patch.object(builtins, "input", lambda prompt="": next(answers)):

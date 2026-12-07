@@ -35,6 +35,7 @@ python ivf2_new_project.py my_viewer --with vis,proc --dir ~/projects
 | `--title`, `--description`, `--author` | Window title (default made from the name), description, name in the licence (default git's `user.name`) |
 | `--dir DIR` | Folder to create the project in (default: the current one) |
 | `--latest-ivf2` | Use the latest ivf2 release instead of the one the template names (see [Updating ivf2](#updating-ivf2)) |
+| `--ivf2-source DIR` | Also build ivf2 from a clone (see [Developing with an ivf2 clone](#developing-with-an-ivf2-clone)) |
 | `--no-git` | Don't create a git repository |
 | `--gui`, `--no-gui` | Insist on the window, or never open it |
 | `--template`, `--ref` | Another template repository or a local folder, and its branch, tag or commit |
@@ -164,6 +165,27 @@ git ls-remote https://github.com/jonaslindemann/ivf2 refs/heads/main
 
 `ivf2_new_project.py --latest-ivf2` does this when it creates the project, and also sets the
 default registry's `baseline` to the vcpkg commit that ivf2 uses.
+
+## Developing with an ivf2 clone
+
+To work on ivf2 and an application at the same time, create the project with
+`--ivf2-source <clone>` (in the window: **Also build ivf2 from a local clone**). The project
+then has presets `vs-local`, `debug-local` and `release-local` that build ivf2 from the clone
+together with the application, so a change in the clone is in the next build:
+
+```bash
+python ivf2_new_project.py my_app --ivf2-source ~/src/ivf2
+cd my_app
+cmake --preset release-local         # Windows: cmake --preset vs-local
+cmake --build --preset release-local # Windows: cmake --build --preset vs-local-release
+```
+
+With these presets vcpkg installs ivf2's dependencies from the clone's own `vcpkg.json`, so they
+always fit its source, and the `APP_WITH_*` options choose which of ivf2's libraries are built.
+The clone's path is in `CMakeUserPresets.json`, which stays out of git: the normal presets
+still take ivf2 from vcpkg, for everyone else who builds the project. In an existing project
+made from the template, the same works with `-DIVF2_SOURCE_DIR=<clone>` once its
+`CMakeLists.txt` has the `IVF2_SOURCE_DIR` block, which only the script adds.
 
 To use ivf2 in an existing project instead, see
 [Installing with vcpkg](installation.md#installing-with-vcpkg) and

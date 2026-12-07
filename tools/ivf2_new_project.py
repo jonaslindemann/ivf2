@@ -8,6 +8,7 @@ in the licence and, unless --no-git, a git repository with a first commit.
 How it asks depends on what it gets:
 
   ivf2_new_project.py my_app --with physics,proc   command line, no questions
+  ivf2_new_project.py my_app --ivf2-source ../ivf2 also build ivf2 from a clone (presets *-local)
   ivf2_new_project.py                               a window if Qt for Python is installed
                                                     (qtpy, PySide6 or PyQt6) and there is a
                                                     display, otherwise questions in the terminal
@@ -106,7 +107,52 @@ TEMPLATE_CHANGES = {
         {"file": "LICENSE", "old": "Copyright (c) 2026 Jonas Lindemann", "new": "Copyright (c) {year} {author}"},
     ],
     "mustVanish": ["ivf2_app", "ivf2-app"],
+    # --ivf2-source: CMakeLists.txt gets IVF2_SOURCE_BLOCK before "insertBefore", and
+    # "findPackage" is replaced by IVF2_SOURCE_FIND; CMakeUserPresets.json gets a "-local"
+    # copy of each preset in "presets" with the clone's path.
+    "ivf2Source": {
+        "file": "CMakeLists.txt",
+        "insertBefore": "\nproject(",
+        "findPackage": "find_package(ivf2 2.0 CONFIG REQUIRED)",
+        "presets": "CMakePresets.json",
+        "gitignore": ".gitignore",
+    },
 }
+
+# Inserted before project(): with IVF2_SOURCE_DIR set, vcpkg installs the dependencies from the
+# clone's own vcpkg.json (all its features; physics only when the app uses it)
+IVF2_SOURCE_BLOCK = """
+# ivf2 from a clone instead of the vcpkg package: set IVF2_SOURCE_DIR (the "-local" presets in
+# CMakeUserPresets.json do). vcpkg then installs ivf2's dependencies from the clone's own
+# vcpkg.json, and ivf2 is built with the project, so changes in the clone are picked up.
+set(IVF2_SOURCE_DIR "" CACHE PATH "ivf2 clone to build with the project (empty: the vcpkg package)")
+if(IVF2_SOURCE_DIR)
+    if(NOT EXISTS "${IVF2_SOURCE_DIR}/vcpkg.json")
+        message(FATAL_ERROR "IVF2_SOURCE_DIR=${IVF2_SOURCE_DIR} is not an ivf2 clone (no vcpkg.json)")
+    endif()
+    set(VCPKG_MANIFEST_DIR "${IVF2_SOURCE_DIR}")
+    set(VCPKG_MANIFEST_FEATURES "")
+    file(READ "${IVF2_SOURCE_DIR}/vcpkg.json" _ivf2_manifest)
+    string(JSON _ivf2_features ERROR_VARIABLE _ivf2_json_error LENGTH "${_ivf2_manifest}" features)
+    if(_ivf2_features GREATER 0)
+        math(EXPR _ivf2_last "${_ivf2_features} - 1")
+        foreach(_i RANGE ${_ivf2_last})
+            string(JSON _ivf2_feature MEMBER "${_ivf2_manifest}" features ${_i})
+            if(NOT _ivf2_feature STREQUAL "physics" OR APP_WITH_PHYSICS)
+                list(APPEND VCPKG_MANIFEST_FEATURES "${_ivf2_feature}")
+            endif()
+        endforeach()
+    endif()
+endif()
+"""
+
+# Replaces find_package(ivf2 ...): the clone as a subproject, with the libraries the options ask for
+IVF2_SOURCE_FIND = """if(IVF2_SOURCE_DIR)
+    # ivf2's libraries follow the APP_WITH_* options; no examples, tests or install rules
+{build_options}    add_subdirectory("${{IVF2_SOURCE_DIR}}" ivf2 EXCLUDE_FROM_ALL)
+else()
+    {find_package}
+endif()"""
 
 OUT_OF_STEP = ("the template has changed since this script was written: get the latest "
                f"ivf2_new_project.py from {IVF2_REPO}, or use an older template with --ref")
@@ -279,6 +325,7 @@ class ProjectSpec:
     author: str = ""  # empty: default_author()
     latest_ivf2: bool = False
     git: bool = True
+    ivf2_source: Optional[Path] = None  # an ivf2 clone to build with the project ("-local" presets)
 
     def destination(self) -> Path:
         return Path(self.location).expanduser() / self.name
@@ -308,7 +355,39 @@ def complete_spec(spec: ProjectSpec, template: Template) -> ProjectSpec:
     destination = spec.destination()
     if destination.exists() and (not destination.is_dir() or any(destination.iterdir())):
         raise ProjectError(f"{destination} exists and is not an empty folder.")
+    if spec.ivf2_source is not None and str(spec.ivf2_source).strip():
+        problem = check_ivf2_source(Path(spec.ivf2_source))
+        if problem:
+            raise ProjectError(problem)
+        spec.ivf2_source = Path(spec.ivf2_source).expanduser().resolve()
+    else:
+        spec.ivf2_source = None
     return spec
+
+
+def check_ivf2_source(path: Path) -> Optional[str]:
+    """Returns why path is not an ivf2 clone the project can build with, or None if it is."""
+    path = path.expanduser()
+    if not path.is_dir():
+        return f"The ivf2 clone {path} does not exist."
+    try:
+        cmake = (path / "CMakeLists.txt").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        cmake = ""
+    if not re.search(r"\bproject\(\s*ivf2\b", cmake) or not (path / "vcpkg.json").is_file():
+        return f"{path} is not an ivf2 clone (it needs CMakeLists.txt with project(ivf2) and vcpkg.json)."
+    if not (path / "cmake" / "ivf2Helpers.cmake").is_file():
+        return f"The ivf2 clone {path} is too old for the template (no cmake/ivf2Helpers.cmake); update it."
+    return None
+
+
+def this_ivf2_clone() -> Optional[Path]:
+    """The ivf2 clone this script is in (tools/ of a clone), if it is in one."""
+    try:
+        root = Path(__file__).resolve().parents[1]
+    except IndexError:
+        return None
+    return root if check_ivf2_source(root) is None else None
 
 
 def _read_text(path: Path) -> tuple:
@@ -429,6 +508,69 @@ def _update_baselines(project: Path, ivf2_sha: str, builtin: str, log: Log) -> N
     log(f"  ivf2 from commit {ivf2_sha[:10]}, other packages from vcpkg {builtin[:10]}")
 
 
+def _use_ivf2_source(template: Template, project: Path, clone: Path, log: Log) -> None:
+    """CMakeLists.txt can build ivf2 from a clone; CMakeUserPresets.json has presets that do."""
+    changes = template.manifest.get("ivf2Source")
+    if not changes:
+        raise ProjectError("This template cannot build ivf2 from a clone.")
+
+    # CMakeLists.txt: the clone's dependencies before project(), the clone instead of find_package()
+    path = project / changes["file"]
+    text, newline = _read_text(path)
+    anchor, find = changes["insertBefore"], changes["findPackage"]
+    for old in (anchor, find):
+        if text.count(old) != 1:
+            raise ProjectError(f"{path.name} has {text.count(old)} times {old.strip()!r}; {OUT_OF_STEP}.")
+    build_options = "".join(f"    set(IVF2_BUILD_{option.id.upper()} ${{{option.cmake}}})\n"
+                            for option in template.options)
+    text = text.replace(anchor, IVF2_SOURCE_BLOCK + anchor)
+    text = text.replace(find, IVF2_SOURCE_FIND.format(build_options=build_options, find_package=find))
+    _write_text(path, text, newline)
+
+    # CMakeUserPresets.json: "<preset>-local" for each visible configure preset, and build presets
+    presets_path = project / changes["presets"]
+    try:
+        presets = json.loads(presets_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        raise ProjectError(f"Cannot read {presets_path.name}: {e}; {OUT_OF_STEP}.") from None
+    clone_path = clone.as_posix()
+    configure, local_names = [], {}
+    for preset in presets.get("configurePresets", []):
+        if preset.get("hidden"):
+            continue
+        name = preset["name"]
+        local_names[name] = f"{name}-local"
+        configure.append({
+            "name": f"{name}-local",
+            "displayName": f"{preset.get('displayName', name)}, ivf2 from {clone_path}",
+            "inherits": name,
+            "cacheVariables": {"IVF2_SOURCE_DIR": clone_path},
+        })
+    if not configure:
+        raise ProjectError(f"{presets_path.name} has no presets; {OUT_OF_STEP}.")
+    build = []
+    for preset in presets.get("buildPresets", []):
+        base = preset.get("configurePreset")
+        if base not in local_names:
+            continue
+        name = preset["name"]
+        local = local_names[base] + name[len(base):] if name.startswith(base) else f"{name}-local"
+        entry = {"name": local, "configurePreset": local_names[base]}
+        if "configuration" in preset:
+            entry["configuration"] = preset["configuration"]
+        build.append(entry)
+    user_presets = {"version": presets.get("version", 6), "configurePresets": configure, "buildPresets": build}
+    (project / "CMakeUserPresets.json").write_text(json.dumps(user_presets, indent=2) + "\n", encoding="utf-8")
+
+    # The presets hold a path of this machine: keep them out of the repository
+    gitignore = project / changes["gitignore"]
+    text = gitignore.read_text(encoding="utf-8") if gitignore.is_file() else ""
+    if "CMakeUserPresets.json" not in (line.strip().lstrip("/") for line in text.splitlines()):
+        with open(gitignore, "a", encoding="utf-8", newline="") as out:
+            out.write(("" if not text or text.endswith("\n") else "\n") + "CMakeUserPresets.json\n")
+    log(f"  ivf2 from {clone_path} with the presets " + ", ".join(p["name"] for p in configure))
+
+
 def _init_git(project: Path, log: Log) -> None:
     git = shutil.which("git")
     if not git:
@@ -479,6 +621,8 @@ def create_project(template: Template, spec: ProjectSpec, log: Log = print) -> P
         _check_vanished(template.manifest, staging)
         if baselines:
             _update_baselines(staging, *baselines, log)
+        if spec.ivf2_source is not None:
+            _use_ivf2_source(template, staging, spec.ivf2_source, log)
         if destination.exists():
             destination.rmdir()  # checked to be empty
         staging.rename(destination)
@@ -494,13 +638,20 @@ def create_project(template: Template, spec: ProjectSpec, log: Log = print) -> P
 
 def next_steps(spec: ProjectSpec) -> str:
     folder = spec.destination()
+    local = "-local" if spec.ivf2_source is not None else ""
     if sys.platform == "win32":
-        build = (f"  cmake --preset vs\n  cmake --build --preset vs-release\n"
-                 f"  build\\vs\\bin\\Release\\{spec.name}.exe")
+        build = (f"  cmake --preset vs{local}\n  cmake --build --preset vs{local}-release\n"
+                 f"  build\\vs{local}\\bin\\Release\\{spec.name}.exe")
     else:
-        build = f"  cmake --preset release\n  cmake --build --preset release\n  ./build/release/bin/{spec.name}"
-    return (f"Next steps (with VCPKG_ROOT set; the first configure builds ivf2 and takes a while):\n"
-            f"  cd {folder}\n{build}")
+        build = (f"  cmake --preset release{local}\n  cmake --build --preset release{local}\n"
+                 f"  ./build/release{local}/bin/{spec.name}")
+    first = ("the first configure builds ivf2's dependencies" if local
+             else "the first configure builds ivf2 and takes a while")
+    steps = f"Next steps (with VCPKG_ROOT set; {first}):\n  cd {folder}\n{build}"
+    if local:
+        steps += ("\nThe presets without -local use the vcpkg package instead of the clone "
+                  "(for others who build the project).")
+    return steps
 
 
 # --------------------------------------------------------------------------------------------
@@ -561,6 +712,17 @@ def ask_in_terminal(template: Template, spec: ProjectSpec) -> Optional[ProjectSp
         spec.libraries = chosen
     print()
     spec.latest_ivf2 = _ask_yes("Use the latest ivf2 release instead of the template's", spec.latest_ivf2)
+    if _ask_yes("Also build ivf2 from a local clone (presets *-local)", spec.ivf2_source is not None):
+        suggestion = spec.ivf2_source or this_ivf2_clone()
+        while True:
+            answer = _ask("  Folder of the ivf2 clone", str(suggestion) if suggestion else "")
+            problem = check_ivf2_source(Path(answer)) if answer else "Enter the folder of an ivf2 clone."
+            if not problem:
+                spec.ivf2_source = Path(answer)
+                break
+            print(f"  {problem}")
+    else:
+        spec.ivf2_source = None
     spec.git = _ask_yes("Create a git repository", spec.git)
     print()
     return spec if _ask_yes(f"Create {spec.destination()}", True) else None
@@ -662,7 +824,22 @@ def make_qt_dialog(qt: SimpleNamespace, template: Template, spec: ProjectSpec):
             self.git = QtWidgets.QCheckBox("Create a git repository with a first commit")
             self.git.setChecked(spec.git and shutil.which("git") is not None)
             self.git.setEnabled(shutil.which("git") is not None)
+            clone = spec.ivf2_source or this_ivf2_clone()
+            self.use_clone = QtWidgets.QCheckBox("Also build ivf2 from a local clone (presets *-local):")
+            self.use_clone.setChecked(spec.ivf2_source is not None)
+            self.use_clone.setToolTip("ivf2 is built with the project from this folder, so changes in the clone "
+                                      "are picked up. The normal presets still use the vcpkg package.")
+            self.clone = QtWidgets.QLineEdit(str(clone) if clone else "")
+            self.clone.setPlaceholderText("Folder of an ivf2 clone")
+            self.clone_button = QtWidgets.QPushButton("Browse...")
+            self.clone_button.clicked.connect(self.browse_clone)
+            clone_row = QtWidgets.QHBoxLayout()
+            clone_row.setContentsMargins(22, 0, 0, 0)
+            clone_row.addWidget(self.clone, 1)
+            clone_row.addWidget(self.clone_button)
             column.addWidget(self.latest)
+            column.addWidget(self.use_clone)
+            column.addLayout(clone_row)
             column.addWidget(self.git)
             layout.addWidget(group)
 
@@ -691,8 +868,10 @@ def make_qt_dialog(qt: SimpleNamespace, template: Template, spec: ProjectSpec):
 
             self.name.textChanged.connect(self.name_changed)
             self.title.textEdited.connect(self.title_changed)
-            for edit in (self.title, self.description, self.location):
+            for edit in (self.title, self.description, self.location, self.clone):
                 edit.textChanged.connect(self.validate)
+            self.use_clone.toggled.connect(self.clone_toggled)
+            self.clone_toggled(self.use_clone.isChecked())
             self.name_changed(self.name.text())
 
         def name_changed(self, text: str) -> None:
@@ -708,12 +887,24 @@ def make_qt_dialog(qt: SimpleNamespace, template: Template, spec: ProjectSpec):
             if folder:
                 self.location.setText(folder)
 
+        def clone_toggled(self, on: bool) -> None:
+            self.clone.setEnabled(on)
+            self.clone_button.setEnabled(on)
+            self.validate()
+
+        def browse_clone(self) -> None:
+            folder = QtWidgets.QFileDialog.getExistingDirectory(self, "ivf2 clone", self.clone.text())
+            if folder:
+                self.clone.setText(folder)
+
         def current_spec(self) -> ProjectSpec:
             return ProjectSpec(name=self.name.text().strip(), title=self.title.text(),
                                description=self.description.text(), location=Path(self.location.text().strip()),
                                libraries=[k for k, box in self.libraries.items() if box.isChecked()],
                                author=self.author.text(), latest_ivf2=self.latest.isChecked(),
-                               git=self.git.isChecked())
+                               git=self.git.isChecked(),
+                               ivf2_source=Path(self.clone.text().strip()) if self.use_clone.isChecked()
+                               and self.clone.text().strip() else None)
 
         def problem(self) -> Optional[str]:
             s = self.current_spec()
@@ -723,6 +914,9 @@ def make_qt_dialog(qt: SimpleNamespace, template: Template, spec: ProjectSpec):
             problem = problem or check_text("window title", s.title) or check_text("description", s.description)
             if not problem and not str(s.location).strip():
                 problem = "Choose a location."
+            if not problem and self.use_clone.isChecked():
+                problem = (check_ivf2_source(s.ivf2_source) if s.ivf2_source is not None
+                           else "Choose the folder of the ivf2 clone.")
             if not problem:
                 d = s.destination()
                 if d.exists() and (not d.is_dir() or any(d.iterdir())):
@@ -743,7 +937,7 @@ def make_qt_dialog(qt: SimpleNamespace, template: Template, spec: ProjectSpec):
 
         def inputs(self) -> list:
             return [self.name, self.title, self.description, self.location, self.browse_button, self.author,
-                    self.latest, self.git, *self.libraries.values()]
+                    self.latest, self.use_clone, self.clone, self.clone_button, self.git, *self.libraries.values()]
 
         def append(self, text: str) -> None:
             self.log.setVisible(True)
@@ -764,7 +958,7 @@ def make_qt_dialog(qt: SimpleNamespace, template: Template, spec: ProjectSpec):
                 self.append(f"Error: {e}")
                 for widget in self.inputs():
                     widget.setEnabled(widget is not self.git or shutil.which("git") is not None)
-                self.validate()
+                self.clone_toggled(self.use_clone.isChecked())
                 return
             finally:
                 QtWidgets.QApplication.restoreOverrideCursor()
@@ -815,6 +1009,9 @@ def parse_args(argv: Optional[list]) -> argparse.Namespace:
     parser.add_argument("--author", default="", help="name in the licence (default: git's user.name)")
     parser.add_argument("--latest-ivf2", action="store_true",
                         help="use the latest ivf2 release (ivf2's main branch) instead of the template's")
+    parser.add_argument("--ivf2-source", default="", metavar="DIR",
+                        help="also build ivf2 from this clone: presets *-local in CMakeUserPresets.json "
+                             "(the other presets keep using the vcpkg package)")
     parser.add_argument("--no-git", action="store_true", help="don't create a git repository")
     parser.add_argument("--template", default=TEMPLATE_REPO,
                         help=f"template folder or GitHub repository (default: {TEMPLATE_REPO})")
@@ -853,7 +1050,8 @@ def main(argv: Optional[list] = None) -> int:
         spec = ProjectSpec(name=args.name, title=args.title, description=args.description,
                            location=Path(args.dir).expanduser().resolve(),
                            libraries=_libraries(args.libraries, template), author=args.author,
-                           latest_ivf2=args.latest_ivf2, git=not args.no_git)
+                           latest_ivf2=args.latest_ivf2, git=not args.no_git,
+                           ivf2_source=Path(args.ivf2_source) if args.ivf2_source else None)
 
         if args.gui or (not args.name and not args.no_gui):
             qt = load_qt()

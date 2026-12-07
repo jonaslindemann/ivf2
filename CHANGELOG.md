@@ -14,7 +14,9 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   [ivf2-template](https://github.com/jonaslindemann/ivf2-template): the name in the CMake
   project, program, vcpkg package, window title and licence, the chosen optional libraries
   switched on, a git repository, and optionally the latest ivf2 release in
-  `vcpkg-configuration.json`. A single file for Python 3.9+ without dependencies: a window when
+  `vcpkg-configuration.json`. `--ivf2-source <clone>` adds presets `*-local` that build ivf2
+  from a clone together with the application (dependencies from the clone's `vcpkg.json`; the
+  path in `CMakeUserPresets.json`, outside git). A single file for Python 3.9+ without dependencies: a window when
   Qt for Python (qtpy, PySide6 or PyQt6) and a display are available, questions in the terminal
   otherwise, or command-line options.
   Tested by `test_new_project` (ctest) and, against the installed port, in the port workflow.

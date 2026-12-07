@@ -186,9 +186,11 @@ previewed on the GPU, are described in [Distance Fields](sdf.md); landscapes wit
 terrain material in [Terrain](terrain.md); rocks, bushes and grass placed by rules in
 [Scattering](scatter.md); trees and plants from L-systems and space colonisation in
 [Plants](plants.md); buildings and city blocks from rules in [Shape Grammars](grammars.md); grids of tiles by Wave
-Function Collapse and voxel meshes in [Tiles and Voxels](wfc.md).
+Function Collapse and voxel meshes in [Tiles and Voxels](wfc.md); reaction-diffusion,
+differential growth and aggregation in [Growth](growth.md).
 
 ## What comes next
 
-`ivfproc` grows in phases (see `ROADMAP_PROCEDURAL.md` in the repository): growth methods
-(reaction-diffusion, differential growth, aggregation) are planned next.
+`ivfproc` grows in phases (see `ROADMAP_PROCEDURAL.md` in the repository): the planned phases
+are done; GPU compute versions of the heavier generators will follow with compute shader
+support in the core.

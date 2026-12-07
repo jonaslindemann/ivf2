@@ -7,8 +7,9 @@ the user guide have the details, and the git history of this file has the full d
 
 ## Status (December 2026)
 
-Latest release: **2.0.0-beta.1** (5 December 2026). In progress: procedural generation
-(3.9, `ROADMAP_PROCEDURAL.md`; phases 1-6 done, phase 7 later); the Python bindings (3.2) after it or later.
+Latest release: **2.0.0-beta.1** (5 December 2026). Procedural generation (3.9,
+`ROADMAP_PROCEDURAL.md`) is done apart from GPU compute versions; next: 2.0.0-beta.2, then the
+Python bindings (3.2), aimed at beta.3.
 2.0.0 when the beta has been used for a while.
 
 | Phase | State |
@@ -16,7 +17,7 @@ Latest release: **2.0.0-beta.1** (5 December 2026). In progress: procedural gene
 | 0 - Build system | Done |
 | 1 - Foundations | Done (open items below) |
 | 2 - Rendering | Done (open items below) |
-| 3 - Differentiators | 3.1 `ivfvis`, 3.3 web target and 3.7 `ivfphysics` done; 3.9 procedural generation in progress (phases 1-6 done) |
+| 3 - Differentiators | 3.1 `ivfvis`, 3.3 web target and 3.7 `ivfphysics` done; 3.9 procedural generation (phases 1-7) done |
 | 4 - Reach | vcpkg port in the repository; registry submission open |
 
 ### Towards 2.0.0
@@ -164,7 +165,7 @@ Decisions that still shape the code:
    sampling, implicit surfaces (SDF) meshed with marching cubes, terrain with erosion,
    scattering through instancing, L-systems, trees and shape grammars, Wave Function
    Collapse and voxels, growth methods. Plan and decisions in `ROADMAP_PROCEDURAL.md`.
-   *Phases 1-6 done* (December 2026): `ivfproc` with noise and its GLSL twin, mesh
+   *Done* (December 2026, phases 1-7; GPU compute versions open with 3.6): `ivfproc` with noise and its GLSL twin, mesh
    operations, sampling, fields, `ProceduralNode`; marching cubes moved to the core; signed
    distance fields (`Sdf`, marching cubes and dual contouring, `SdfPreview`); terrain (height
    fields, erosion, `TerrainMaterial`); scattering with procedural rocks, bushes and grass;
@@ -173,7 +174,9 @@ Decisions that still shape the code:
    Their open items are done too (context-sensitive L-systems, JSON grammars, outlines and
    occlusion, Catmull-Clark, adaptive dual contouring, terrain level of detail, rivers,
    lighter web defaults). Phase 6: Wave Function Collapse (tiled and overlapping, 2D and 3D,
-   backtracking) and voxels (greedy and smooth meshing); `proc_wfc1`, `proc_voxels1`.
+   backtracking) and voxels (greedy and smooth meshing); `proc_wfc1`, `proc_voxels1`. Phase 7:
+   reaction-diffusion, differential growth and diffusion-limited aggregation;
+   `proc_reaction1`, `proc_growth1`.
 
 ### Phase 4 - Reach and distribution
 

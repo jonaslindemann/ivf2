@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <map>
 #include <numbers>
+#include <string>
 #include <tuple>
 #include <algorithm>
 #include <array>
@@ -1795,6 +1796,188 @@ IVF_TEST(voxels_meshing)
     wfc.cells = {0, 1, 1, 0};
     const VoxelGrid fromWfc = voxelize(wfc, [](int v) { return static_cast<std::uint8_t>(v); }, 2.0f);
     IVF_CHECK(fromWfc.filled() == 2u && fromWfc.voxelSize == 2.0f);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Growth: reaction-diffusion, differential growth, DLA
+
+IVF_TEST(reaction_diffusion)
+{
+    auto run = [](GrayScottPreset preset) {
+        ReactionDiffusion rd(64, 48, grayScottPreset(preset));
+        rd.seedRandom(6, 4.0f, 3);
+        rd.step(1500);
+        return rd;
+    };
+    const ReactionDiffusion coral = run(GrayScottPreset::Coral);
+    IVF_CHECK(coral.iterations() == 1500);
+    float lo = 1.0f, hi = 0.0f;
+    bool inRange = true;
+    for (std::size_t i = 0; i < coral.b().size(); ++i)
+    {
+        lo = std::min(lo, coral.b()[i]);
+        hi = std::max(hi, coral.b()[i]);
+        inRange = inRange && coral.a()[i] >= 0.0f && coral.a()[i] <= 1.0f && coral.b()[i] >= 0.0f && coral.b()[i] <= 1.0f;
+    }
+    IVF_CHECK(inRange);
+    IVF_CHECK(hi > 0.2f && lo < 0.05f); // a pattern, not a uniform field
+    // Deterministic, and the presets differ
+    const ReactionDiffusion again = run(GrayScottPreset::Coral);
+    IVF_CHECK(std::equal(coral.b().begin(), coral.b().end(), again.b().begin()));
+    const ReactionDiffusion maze = run(GrayScottPreset::Maze);
+    IVF_CHECK(!std::equal(coral.b().begin(), coral.b().end(), maze.b().begin()));
+    IVF_CHECK(std::string(grayScottPresetName(GrayScottPreset::Waves)) == "Waves");
+    // Sampling wraps; pixels
+    IVF_CHECK_NEAR(coral.sample({0.3f, 0.7f}), coral.sample({1.3f, -0.3f}), 1e-4f);
+    IVF_CHECK_NEAR(coral.sample({(10.0f + 0.5f) / 64.0f, (7.0f + 0.5f) / 48.0f}), coral.b()[10 + 64 * 7], 1e-5f);
+    const auto pixels = coral.toRgba(glm::vec4(0.0f, 0.0f, 0.0f, 1.0f), glm::vec4(1.0f));
+    IVF_CHECK(pixels.size() == 64u * 48u * 4u);
+    // Feed and kill across the grid
+    ReactionDiffusion varied(32, 32);
+    varied.setVariation([](glm::vec2 uv) { return glm::vec2(0.02f + 0.05f * uv.x, 0.06f); });
+    varied.seedRandom(4, 3.0f, 1);
+    varied.step(200);
+    IVF_CHECK(varied.iterations() == 200);
+}
+
+IVF_TEST(differential_growth)
+{
+    std::vector<glm::vec3> circle;
+    for (int i = 0; i < 30; ++i)
+    {
+        const float a = 2.0f * Pi * static_cast<float>(i) / 30.0f;
+        circle.emplace_back(2.0f * std::cos(a), 0.0f, 2.0f * std::sin(a));
+    }
+    DifferentialGrowthSettings settings;
+    settings.seed = 4;
+    DifferentialGrowth growth(circle, true, settings);
+    growth.setConstraint([](glm::vec3 p) { return glm::vec3(p.x, 0.0f, p.z); });
+    const float startLength = growth.length();
+    growth.step(250);
+    IVF_CHECK(growth.iterations() == 250);
+    IVF_CHECK(growth.length() > 2.5f * startLength);
+    IVF_CHECK(growth.points().size() > 60u);
+    // Flat, and points that are not neighbours keep apart (the curve does not cross itself)
+    const auto &p = growth.points();
+    bool flat = true;
+    float closest = 1e9f;
+    for (std::size_t i = 0; i < p.size(); ++i)
+    {
+        flat = flat && p[i].y == 0.0f;
+        for (std::size_t j = i + 3; j < p.size(); ++j)
+            if (!(i < 3 && j + 3 > p.size()))
+                closest = std::min(closest, glm::distance(p[i], p[j]));
+    }
+    IVF_CHECK(flat);
+    IVF_CHECK(closest > 0.2f);
+    // Deterministic
+    DifferentialGrowth again(circle, true, settings);
+    again.setConstraint([](glm::vec3 q) { return glm::vec3(q.x, 0.0f, q.z); });
+    again.step(250);
+    IVF_CHECK(again.points() == growth.points());
+
+    // On a sphere, with a limit
+    settings.maxPoints = 150;
+    DifferentialGrowth onSphere(circle, true, settings);
+    onSphere.setConstraint([](glm::vec3 q) { return glm::normalize(q + glm::vec3(0.0f, 0.01f, 0.0f)) * 4.0f; });
+    onSphere.step(300);
+    bool onSurface = true;
+    for (const auto &q : onSphere.points())
+        onSurface = onSurface && std::fabs(glm::length(q) - 4.0f) < 1e-3f;
+    IVF_CHECK(onSurface);
+    IVF_CHECK(onSphere.points().size() <= 150u);
+
+    // Growth rate 0 stops the splitting
+    DifferentialGrowth still(circle, true, settings);
+    still.setGrowthRate([](glm::vec3) { return 0.0f; });
+    still.step(100);
+    IVF_CHECK(still.points().size() == 30u);
+}
+
+IVF_TEST(curve_mesh)
+{
+    // A ring of radius 3 as a tube of radius 0.25: a torus
+    std::vector<glm::vec3> ring;
+    for (int i = 0; i < 64; ++i)
+    {
+        const float a = 2.0f * Pi * static_cast<float>(i) / 64.0f;
+        ring.emplace_back(3.0f * std::cos(a), 0.5f * std::sin(3.0f * a), 3.0f * std::sin(a));
+    }
+    const ivf::MeshData torus = curveMesh(ring, true, 0.25f, 12);
+    IVF_CHECK(torus.indices.size() == 64u * 12u * 2u);
+    DifferentialGrowth measure(ring, true);
+    const float expected = Pi * 0.25f * 0.25f * measure.length();
+    IVF_CHECK(std::fabs(std::fabs(ivfproc::volume(torus)) - expected) < 0.05f * expected);
+    IVF_CHECK(ivfproc::volume(torus) > 0.0f); // outward normals
+    // Open: capped, a cylinder
+    const std::vector<glm::vec3> line{{0, 0, 0}, {0, 1, 0}, {0, 2, 0}};
+    const ivf::MeshData cylinder = curveMesh(line, false, 0.5f, 24);
+    IVF_CHECK_NEAR(ivfproc::volume(cylinder), Pi * 0.25f * 2.0f * (24.0f / (2.0f * Pi) * std::sin(2.0f * Pi / 24.0f)), 1e-3f);
+}
+
+IVF_TEST(diffusion_limited_aggregation)
+{
+    DlaSettings settings;
+    settings.radius = 0.5f;
+    settings.seed = 2;
+    const std::array<glm::vec3, 1> seed{glm::vec3(0.0f)};
+    Dla dla(seed, settings);
+    dla.grow(400);
+    const DlaCluster &c = dla.cluster();
+    IVF_CHECK(c.points.size() == 401u);
+    bool touching = true, apart = true;
+    for (std::size_t i = 1; i < c.points.size(); ++i)
+    {
+        const int parent = c.parents[i];
+        touching = touching && parent >= 0 && static_cast<std::size_t>(parent) < i &&
+                   std::fabs(glm::distance(c.points[i], c.points[static_cast<std::size_t>(parent)]) - 1.0f) < 1e-4f;
+        for (std::size_t j = 0; j < i; ++j)
+            apart = apart && glm::distance(c.points[i], c.points[j]) > 0.5f;
+    }
+    IVF_CHECK(touching);
+    IVF_CHECK(apart);
+    IVF_CHECK(dla.extent() > 4.0f); // branches reach out (a ball of 400 would have radius ~3.7)
+    // Deterministic
+    Dla again(seed, settings);
+    again.grow(400);
+    IVF_CHECK(again.cluster().points == c.points);
+
+    // Planar and above ground
+    settings.planar = true;
+    Dla flat(seed, settings);
+    flat.grow(200);
+    bool inPlane = true;
+    for (const auto &p : flat.cluster().points)
+        inPlane = inPlane && p.y == 0.0f;
+    IVF_CHECK(inPlane);
+    settings.planar = false;
+    settings.aboveGround = true;
+    const std::array<glm::vec3, 3> floor{glm::vec3(-3, 0, 0), glm::vec3(0, 0, 0), glm::vec3(3, 0, 0)};
+    Dla coral(floor, settings);
+    coral.grow(300);
+    bool above = true;
+    for (const auto &p : coral.cluster().points)
+        above = above && p.y >= 0.0f;
+    IVF_CHECK(above);
+
+    // As branches
+    const PlantSkeleton skeleton = dlaSkeleton(c, 0.05f);
+    IVF_CHECK(!skeleton.branches.empty());
+    std::size_t points = 0;
+    bool parentsFirst = true, radii = true;
+    for (std::size_t b = 0; b < skeleton.branches.size(); ++b)
+    {
+        const Branch &branch = skeleton.branches[b];
+        points += branch.points.size();
+        parentsFirst = parentsFirst && branch.parent < static_cast<int>(b);
+        radii = radii && branch.radii.size() == branch.points.size() && branch.radii.front() >= branch.radii.back();
+    }
+    // Every particle once, plus the start point of each side branch
+    IVF_CHECK(points == c.points.size() + skeleton.branches.size() - 1u);
+    IVF_CHECK(parentsFirst);
+    IVF_CHECK(radii);
+    IVF_CHECK(skeleton.branches[0].radii[0] > 0.2f); // the trunk carries everything
+    IVF_CHECK(!branchMesh(skeleton).indices.empty());
 }
 
 int main()

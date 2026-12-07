@@ -14,7 +14,8 @@ How it asks depends on what it gets:
   --gui / --no-gui                                  choose the window or the terminal yourself
 
 It needs only Python 3.9 or newer, and downloads the template from GitHub (or takes a local copy
-with --template <folder>). What the template wants changed is described by its template.json.
+with --template <folder>). What it changes in the template's files is listed in TEMPLATE_CHANGES
+below: when the template changes, change that list with it.
 
 Part of ivf2 (MIT licence): https://github.com/jonaslindemann/ivf2
 """
@@ -44,8 +45,6 @@ from typing import Callable, Optional
 
 TEMPLATE_REPO = "jonaslindemann/ivf2-template"
 IVF2_REPO = "jonaslindemann/ivf2"
-MANIFEST_NAME = "template.json"
-MANIFEST_FORMAT = 1
 USER_AGENT = "ivf2-new-project"
 NETWORK_TIMEOUT = 30
 
@@ -61,6 +60,56 @@ RESERVED_NAMES = {"ivf2", "ivf", "ivfui", "ivfmath", "ivfvis", "ivfphysics", "iv
                   "core", "default"}
 
 Log = Callable[[str], None]
+
+# What the script changes in the template's files. Each "old" text must be in its file (the
+# script stops otherwise), and no "mustVanish" name may be left anywhere afterwards. Placeholders:
+# {name}, {vcpkg_name}, {title}, {description}, {author}, {year}. Replacements run in order; an
+# empty "new" removes the text (and the blank lines it leaves).
+TEMPLATE_CHANGES = {
+    "defaults": {"description": "An application built with ivf2"},
+    "options": [
+        {"id": "vis", "cmake": "APP_WITH_VIS", "label": "Scientific visualisation",
+         "description": "Data sets, colormaps, isosurfaces, glyphs, streamlines, volumes, plots (ivf2::vis)"},
+        {"id": "physics", "cmake": "APP_WITH_PHYSICS", "label": "Physics",
+         "description": "Rigid bodies, joints and collision queries with ReactPhysics3D (ivf2::physics)"},
+        {"id": "proc", "cmake": "APP_WITH_PROC", "label": "Procedural generation",
+         "description": "Noise, signed distance fields, terrain, plants, shape grammars, WFC (ivf2::proc)"},
+        {"id": "music", "cmake": "APP_WITH_MUSIC", "label": "Music scenes",
+         "description": "Scenes driven by a song: transport, automation, MIDI controls (ivf2::music)"},
+    ],
+    "optionsFile": "CMakeLists.txt",
+    "replace": [
+        {"file": "CMakeLists.txt", "old": "ivf2_app", "new": "{name}"},
+        {"file": "CMakeLists.txt", "old": '"An application built with ivf2"', "new": '"{description}"'},
+        {"file": "vcpkg.json", "old": '"ivf2-app"', "new": '"{vcpkg_name}"'},
+        {"file": "vcpkg.json", "old": '"An application built with ivf2"', "new": '"{description}"'},
+        {"file": "src/main.cpp", "old": '"ivf2 application"', "new": '"{title}"'},
+        {"file": "README.md", "old": "# ivf2 application template", "new": "# {title}"},
+        {"file": "README.md",
+         "old": "A starting point for applications built with [ivf2](https://github.com/jonaslindemann/ivf2), "
+                "the\nInteractive Visualisation Framework 2: a C++23 scene graph library for OpenGL with "
+                "creative\ncoding, scientific visualisation, physics and procedural generation.",
+         "new": "{description}, made from [ivf2-template](https://github.com/jonaslindemann/ivf2-template).\n"
+                "[ivf2](https://github.com/jonaslindemann/ivf2) is the Interactive Visualisation Framework 2: "
+                "a\nC++23 scene graph library for OpenGL with creative coding, scientific visualisation, "
+                "physics\nand procedural generation."},
+        # Only for the template itself
+        {"file": "README.md",
+         "old": "Click **Use this template** on GitHub to make a new repository from it, or download it as a "
+                "ZIP.\n",
+         "new": ""},
+        {"file": "README.md",
+         "old": "- Rename the project and the program: `project(ivf2_app ...)` and the `ivf2_app` target "
+                "in\n  `CMakeLists.txt`, and `name` in `vcpkg.json`.\n",
+         "new": ""},
+        {"file": "README.md", "old": "ivf2_app", "new": "{name}"},
+        {"file": "LICENSE", "old": "Copyright (c) 2026 Jonas Lindemann", "new": "Copyright (c) {year} {author}"},
+    ],
+    "mustVanish": ["ivf2_app", "ivf2-app"],
+}
+
+OUT_OF_STEP = ("the template has changed since this script was written: get the latest "
+               f"ivf2_new_project.py from {IVF2_REPO}, or use an older template with --ref")
 
 
 class ProjectError(Exception):
@@ -139,7 +188,7 @@ class LibraryOption:
 class Template:
     root: Path  # folder with the template's files
     source: str  # where it came from, for messages
-    manifest: dict
+    manifest: dict  # TEMPLATE_CHANGES
     options: list = field(default_factory=list)  # LibraryOption
     tempdir: Optional[tempfile.TemporaryDirectory] = None
 
@@ -186,8 +235,11 @@ def _extract_zip(data: bytes, target: Path) -> Path:
     return target
 
 
-def load_template(source: str = TEMPLATE_REPO, ref: str = "main", log: Log = print) -> Template:
-    """Loads a template from a local folder or downloads it from GitHub ('owner/repo' at ref)."""
+def load_template(source: str = TEMPLATE_REPO, ref: str = "main", log: Log = print,
+                  changes: Optional[dict] = None) -> Template:
+    """Loads a template from a local folder or downloads it from GitHub ('owner/repo' at ref).
+
+    changes replaces TEMPLATE_CHANGES (for tests)."""
     local = Path(source).expanduser()
     tempdir = None
     if local.is_dir():
@@ -207,22 +259,7 @@ def load_template(source: str = TEMPLATE_REPO, ref: str = "main", log: Log = pri
             raise ProjectError(f"Cannot unpack {url}: {e}") from None
         description = f"{source} ({ref})"
 
-    manifest_path = root / MANIFEST_NAME
-    try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        if tempdir:
-            tempdir.cleanup()
-        raise ProjectError(f"The template {description} has no {MANIFEST_NAME}; it is too old for this script.") from None
-    except (json.JSONDecodeError, OSError) as e:
-        if tempdir:
-            tempdir.cleanup()
-        raise ProjectError(f"Cannot read {manifest_path}: {e}") from None
-    if manifest.get("format") != MANIFEST_FORMAT:
-        if tempdir:
-            tempdir.cleanup()
-        raise ProjectError(f"{MANIFEST_NAME} of {description} has format {manifest.get('format')}; this script "
-                           f"reads format {MANIFEST_FORMAT}. Get the latest script from {IVF2_REPO}.")
+    manifest = TEMPLATE_CHANGES if changes is None else changes
     options = [LibraryOption(o["id"], o["cmake"], o.get("label", o["id"]), o.get("description", ""))
                for o in manifest.get("options", [])]
     return Template(root=root, source=description, manifest=manifest, options=options, tempdir=tempdir)
@@ -289,18 +326,15 @@ def _fill(text: str, values: dict) -> str:
     def value(match: re.Match) -> str:
         key = match.group(1)
         if key not in values:
-            raise ProjectError(f"{MANIFEST_NAME} uses the unknown placeholder {{{key}}}.")
+            raise ProjectError(f"TEMPLATE_CHANGES uses the unknown placeholder {{{key}}}.")
         return values[key]
 
     return re.sub(r"\{(\w+)\}", value, text)
 
 
 def _copy_template(template: Template, target: Path) -> None:
-    removed = set(template.manifest.get("remove", []))
-
-    def ignore(folder: str, names: list) -> list:
-        relative = Path(folder).relative_to(template.root)
-        return [n for n in names if n in IGNORED_NAMES or (relative / n).as_posix() in removed]
+    def ignore(_folder: str, names: list) -> list:
+        return [n for n in names if n in IGNORED_NAMES]
 
     shutil.copytree(template.root, target, ignore=ignore, dirs_exist_ok=True)
 
@@ -309,7 +343,7 @@ def _apply_replacements(manifest: dict, project: Path, values: dict) -> None:
     for entry in manifest.get("replace", []):
         path = project / entry["file"]
         if not path.is_file():
-            raise ProjectError(f"{MANIFEST_NAME} names {entry['file']}, which the template does not have.")
+            raise ProjectError(f"The template has no {entry['file']}; {OUT_OF_STEP}.")
         text, newline = _read_text(path)
         old = entry["old"]
         found = text.count(old)
@@ -317,26 +351,11 @@ def _apply_replacements(manifest: dict, project: Path, values: dict) -> None:
         if found == 0 or (expected is not None and found != expected):
             raise ProjectError(f"{entry['file']} has {found} times {old!r}"
                                + (f" instead of {expected}" if expected is not None else "")
-                               + f"; {MANIFEST_NAME} and the template disagree.")
-        _write_text(path, text.replace(old, _fill(entry["new"], values)), newline)
-
-
-def _strip_blocks(manifest: dict, project: Path) -> None:
-    blocks = manifest.get("stripBlocks")
-    if not blocks:
-        return
-    begin, end = blocks["begin"], blocks["end"]
-    pattern = re.compile(re.escape(begin) + r".*?" + re.escape(end) + r"[ \t]*\n?", re.S)
-    for name in blocks.get("files", []):
-        path = project / name
-        if not path.is_file():
-            continue
-        text, newline = _read_text(path)
-        stripped = pattern.sub("", text)
-        if begin in stripped or end in stripped:
-            raise ProjectError(f"{name} has an unmatched {begin!r} or {end!r}.")
-        stripped = re.sub(r"\n{3,}", "\n\n", stripped)
-        _write_text(path, stripped, newline)
+                               + f"; {OUT_OF_STEP}.")
+        text = text.replace(old, _fill(entry["new"], values))
+        if not entry["new"]:
+            text = re.sub(r"\n{3,}", "\n\n", text)
+        _write_text(path, text, newline)
 
 
 def _enable_options(template: Template, project: Path, libraries: list) -> None:
@@ -350,8 +369,7 @@ def _enable_options(template: Template, project: Path, libraries: list) -> None:
         pattern = re.compile(r"^(option\(\s*" + re.escape(option.cmake) + r"\s+\"[^\"]*\"\s+)OFF(\s*\))", re.M)
         text, count = pattern.subn(r"\1ON\2", text)
         if count != 1:
-            raise ProjectError(f"{path.name} has no 'option({option.cmake} \"...\" OFF)'; "
-                               f"{MANIFEST_NAME} and the template disagree.")
+            raise ProjectError(f"{path.name} has no 'option({option.cmake} \"...\" OFF)'; {OUT_OF_STEP}.")
     _write_text(path, text, newline)
 
 
@@ -372,7 +390,7 @@ def _check_vanished(manifest: dict, project: Path) -> None:
                 left.append(f"{path.relative_to(project).as_posix()} ({token})")
     if left:
         raise ProjectError("The template's name is left in " + ", ".join(left)
-                           + f"; add these to 'replace' in {MANIFEST_NAME}.")
+                           + f"; {OUT_OF_STEP}.")
 
 
 def latest_ivf2_baselines(log: Log = print) -> tuple:
@@ -457,7 +475,6 @@ def create_project(template: Template, spec: ProjectSpec, log: Log = print) -> P
         log(f"Creating {destination}")
         _copy_template(template, staging)
         _apply_replacements(template.manifest, staging, values)
-        _strip_blocks(template.manifest, staging)
         _enable_options(template, staging, spec.libraries)
         _check_vanished(template.manifest, staging)
         if baselines:

@@ -1,9 +1,14 @@
 """Tests of tools/ivf2_new_project.py with a small template made on the fly (no network, no Qt).
 
+The tests give the script their own list of changes for that template; the real template and
+the script's TEMPLATE_CHANGES are tested together by the port workflow, which builds a project
+made from ivf2-template.
+
 Run: python -B tests/tools/test_ivf2_new_project.py (ctest runs it as test_new_project).
 """
 
 import builtins
+import copy
 import io
 import json
 import sys
@@ -27,17 +32,14 @@ README = """# ivf2 application template
 
 Intro.
 
-<!-- template-only -->
 Use this template.
-<!-- /template-only -->
 
 ## Build
 
 build/release/bin/ivf2_app
 """
 
-MANIFEST = {
-    "format": 1,
+CHANGES = {
     "defaults": {"description": "An application built with ivf2"},
     "options": [
         {"id": "vis", "cmake": "APP_WITH_VIS", "label": "Visualisation", "description": "Plots"},
@@ -46,16 +48,15 @@ MANIFEST = {
     "optionsFile": "CMakeLists.txt",
     "replace": [
         {"file": "CMakeLists.txt", "old": "ivf2_app", "new": "{name}"},
-        {"file": "CMakeLists.txt", "old": "\"An application built with ivf2\"", "new": "\"{description}\""},
-        {"file": "vcpkg.json", "old": "\"ivf2-app\"", "new": "\"{vcpkg_name}\""},
-        {"file": "src/main.cpp", "old": "\"ivf2 application\"", "new": "\"{title}\""},
+        {"file": "CMakeLists.txt", "old": '"An application built with ivf2"', "new": '"{description}"'},
+        {"file": "vcpkg.json", "old": '"ivf2-app"', "new": '"{vcpkg_name}"'},
+        {"file": "src/main.cpp", "old": '"ivf2 application"', "new": '"{title}"'},
         {"file": "README.md", "old": "# ivf2 application template", "new": "# {title}"},
+        {"file": "README.md", "old": "Use this template.\n", "new": ""},
         {"file": "README.md", "old": "ivf2_app", "new": "{name}"},
         {"file": "LICENSE", "old": "Copyright (c) 2026 Someone", "new": "Copyright (c) {year} {author}"},
     ],
-    "stripBlocks": {"files": ["README.md"], "begin": "<!-- template-only -->", "end": "<!-- /template-only -->"},
     "mustVanish": ["ivf2_app", "ivf2-app"],
-    "remove": ["template.json"],
 }
 
 VCPKG_CONFIGURATION = """{
@@ -68,7 +69,7 @@ VCPKG_CONFIGURATION = """{
 """ % ("a" * 40, "b" * 40)
 
 
-def make_template(root: Path, manifest=None, crlf_readme=False) -> Path:
+def make_template(root: Path, crlf_readme: bool = False) -> Path:
     files = {
         "CMakeLists.txt": CMAKE,
         "vcpkg.json": '{\n  "name": "ivf2-app",\n  "dependencies": ["ivf2"]\n}\n',
@@ -78,7 +79,6 @@ def make_template(root: Path, manifest=None, crlf_readme=False) -> Path:
         "LICENSE": "MIT No Attribution\n\nCopyright (c) 2026 Someone\n",
         "assets/shaders/glow.frag": "void main() {}\n",
         "build/vs/junk.txt": "ivf2_app build output\n",  # not copied
-        "template.json": json.dumps(manifest or MANIFEST, indent=2),
     }
     for name, text in files.items():
         path = root / name
@@ -94,12 +94,16 @@ class Base(unittest.TestCase):
         self.tmp = Path(self._dir.name)
         self.out = self.tmp / "out"
         self.quiet = lambda message: None
+        # main() and load_template() use the test's changes instead of the real template's
+        patcher = mock.patch.object(tool, "TEMPLATE_CHANGES", CHANGES)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def tearDown(self) -> None:
         self._dir.cleanup()
 
-    def template(self, **kwargs) -> "tool.Template":
-        return tool.load_template(str(make_template(self.tmp / "template", **kwargs)))
+    def template(self, changes=None, **kwargs) -> "tool.Template":
+        return tool.load_template(str(make_template(self.tmp / "template", **kwargs)), changes=changes)
 
     def spec(self, **kwargs) -> "tool.ProjectSpec":
         values = dict(name="my_viewer", location=self.out, author="Ada", git=False)
@@ -125,6 +129,17 @@ class Names(unittest.TestCase):
         for bad in ('a"b', "a\\b", "${x}", "a;b", "", "a\nb"):
             self.assertIsNotNone(tool.check_text("title", bad), repr(bad))
 
+    def test_template_changes(self) -> None:
+        """The script's own list is complete: every placeholder is known, every option has a CMake name."""
+        changes = tool.TEMPLATE_CHANGES
+        known = {"name", "vcpkg_name", "title", "description", "author", "year"}
+        for entry in changes["replace"]:
+            self.assertTrue(entry["old"], entry)
+            self.assertLessEqual(set(tool.re.findall(r"\{(\w+)\}", entry["new"])), known, entry)
+        for option in changes["options"]:
+            self.assertRegex(option["cmake"], r"^APP_WITH_[A-Z]+$")
+        self.assertIn("ivf2_app", changes["mustVanish"])
+
 
 class Create(Base):
     def test_project(self) -> None:
@@ -141,12 +156,10 @@ class Create(Base):
         self.assertIn("Ada", (folder / "LICENSE").read_text())
         readme = (folder / "README.md").read_text()
         self.assertTrue(readme.startswith("# Viewer\n"))
-        self.assertNotIn("template-only", readme)
         self.assertNotIn("Use this template", readme)
-        self.assertNotIn("\n\n\n", readme)
+        self.assertNotIn("\n\n\n", readme)  # removed text leaves no gap
         self.assertIn("bin/my_viewer", readme)
         self.assertTrue((folder / "assets/shaders/glow.frag").is_file())
-        self.assertFalse((folder / "template.json").exists())
         self.assertFalse((folder / "build").exists())
         self.assertEqual([p.name for p in self.out.iterdir()], ["my_viewer"])  # no staging folder left
 
@@ -162,22 +175,22 @@ class Create(Base):
         self.assertIn('DESCRIPTION "A viewer"', (folder / "CMakeLists.txt").read_text())
 
     def test_errors_leave_nothing(self) -> None:
-        manifest = json.loads(json.dumps(MANIFEST))
-        manifest["replace"].append({"file": "src/main.cpp", "old": "not there", "new": "x"})
-        with self.assertRaisesRegex(tool.ProjectError, "not there"):
-            tool.create_project(self.template(manifest=manifest), self.spec(), log=self.quiet)
+        changes = copy.deepcopy(CHANGES)
+        changes["replace"].append({"file": "src/main.cpp", "old": "not there", "new": "x"})
+        with self.assertRaisesRegex(tool.ProjectError, "not there.*has changed"):
+            tool.create_project(self.template(changes), self.spec(), log=self.quiet)
         self.assertEqual(list(self.out.iterdir()), [])
 
     def test_name_left_behind(self) -> None:
-        manifest = json.loads(json.dumps(MANIFEST))
-        manifest["replace"] = [r for r in manifest["replace"] if r["file"] != "README.md" or r["old"] != "ivf2_app"]
+        changes = copy.deepcopy(CHANGES)
+        changes["replace"] = [r for r in changes["replace"] if r["file"] != "README.md" or r["old"] != "ivf2_app"]
         with self.assertRaisesRegex(tool.ProjectError, "README.md"):
-            tool.create_project(self.template(manifest=manifest), self.spec(), log=self.quiet)
+            tool.create_project(self.template(changes), self.spec(), log=self.quiet)
 
     def test_unknown_option(self) -> None:
-        manifest = json.loads(json.dumps(MANIFEST))
-        manifest["options"].append({"id": "gpu", "cmake": "APP_WITH_GPU", "label": "GPU"})
-        template = self.template(manifest=manifest)
+        changes = copy.deepcopy(CHANGES)
+        changes["options"].append({"id": "gpu", "cmake": "APP_WITH_GPU", "label": "GPU"})
+        template = self.template(changes)
         with self.assertRaisesRegex(tool.ProjectError, "APP_WITH_GPU"):
             tool.create_project(template, self.spec(libraries=["gpu"]), log=self.quiet)
         with self.assertRaisesRegex(tool.ProjectError, "Unknown library: sound"):
@@ -189,15 +202,6 @@ class Create(Base):
         tool.create_project(template, self.spec(), log=self.quiet)  # empty: fine
         with self.assertRaisesRegex(tool.ProjectError, "not an empty folder"):
             tool.create_project(template, self.spec(), log=self.quiet)
-
-    def test_old_template(self) -> None:
-        root = make_template(self.tmp / "template")
-        (root / "template.json").unlink()
-        with self.assertRaisesRegex(tool.ProjectError, "no template.json"):
-            tool.load_template(str(root))
-        (root / "template.json").write_text('{"format": 2}')
-        with self.assertRaisesRegex(tool.ProjectError, "format 2"):
-            tool.load_template(str(root))
 
     def test_baselines(self) -> None:
         folder = tool.create_project(self.template(), self.spec(), log=self.quiet)

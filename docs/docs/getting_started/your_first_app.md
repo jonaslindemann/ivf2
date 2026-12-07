@@ -39,7 +39,9 @@ python ivf2_new_project.py my_viewer --with vis,proc --dir ~/projects
 | `--gui`, `--no-gui` | Insist on the window, or never open it |
 | `--template`, `--ref` | Another template repository or a local folder, and its branch, tag or commit |
 
-What the script changes is listed in the template's `template.json`.
+If the template has changed in a way the script doesn't know yet, it stops with a message
+instead of making a half-renamed project; get the latest script, or use an older template with
+`--ref`.
 
 ### From GitHub
 

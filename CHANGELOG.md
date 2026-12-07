@@ -8,6 +8,18 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 
 ## [Unreleased]
 
+### Added
+
+- `tools/ivf2_new_project.py`: creates an application project from
+  [ivf2-template](https://github.com/jonaslindemann/ivf2-template): the name in the CMake
+  project, program, vcpkg package, window title and licence, the chosen optional libraries
+  switched on, a git repository, and optionally the latest ivf2 release in
+  `vcpkg-configuration.json`. A single file for Python 3.9+ without dependencies: a window when
+  Qt for Python (qtpy, PySide6 or PyQt6) and a display are available, questions in the terminal
+  otherwise, or command-line options. The template describes its changes in `template.json`.
+  Tested by `test_new_project` (ctest) and, against the installed port, in the port workflow.
+  See "Your first Application" in the guide.
+
 ## [2.0.0-beta.2] - 2026-12-07
 
 The second beta adds procedural generation (`ivf2::ivfproc`): noise with a GLSL twin, signed

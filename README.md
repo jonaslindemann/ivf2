@@ -44,7 +44,9 @@ Documentation for Ivf++ can be found at https://interactive-visualisation-framew
 **Starting an application?** Use the template repository
 [ivf2-template](https://github.com/jonaslindemann/ivf2-template) (**Use this template** on
 GitHub): a ready-to-build project with CMake presets in which vcpkg fetches and builds ivf2, so
-you don't need this repository. See
+you don't need this repository. `tools/ivf2_new_project.py` makes a project from it with your
+name and the optional libraries you choose (a window with Qt for Python, otherwise questions or
+command-line options). See
 [Your first Application](https://interactive-visualisation-framework-2.readthedocs.io/en/latest/getting_started/your_first_app/).
 
 To build ivf2 itself and run its examples:

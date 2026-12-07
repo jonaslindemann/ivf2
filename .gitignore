@@ -57,3 +57,6 @@ _CMakePresets.json
 /install/
 CMakeUserPresets.json
 compile_commands.json
+
+# Python
+__pycache__/

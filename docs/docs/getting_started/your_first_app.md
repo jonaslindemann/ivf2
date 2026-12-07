@@ -8,6 +8,41 @@ ivf2 repository.
 
 ## Create the project
 
+### With the new-project script
+
+The script `ivf2_new_project.py` (in `tools/` of the ivf2 repository) makes a project from the
+template with your name in it: CMake project and program, vcpkg package, window title and
+licence. It switches on the optional libraries you choose and creates a git repository with a
+first commit. It needs only Python 3.9 or newer:
+
+```bash
+curl -O https://raw.githubusercontent.com/jonaslindemann/ivf2/main/tools/ivf2_new_project.py
+python ivf2_new_project.py
+```
+
+Started without arguments, it opens a window if Qt for Python is installed (qtpy, PySide6 or
+PyQt6; `pip install PySide6`) and asks its questions in the terminal otherwise. With a project
+name it asks nothing:
+
+```bash
+python ivf2_new_project.py my_viewer --with vis,proc --dir ~/projects
+```
+
+| Argument | Meaning |
+|----------|---------|
+| `name` | Project name: letters, digits, `_` and `-`; also the folder and the program |
+| `--with LIBS` | Optional libraries, comma-separated or `all` (`--list-libraries` shows them) |
+| `--title`, `--description`, `--author` | Window title (default made from the name), description, name in the licence (default git's `user.name`) |
+| `--dir DIR` | Folder to create the project in (default: the current one) |
+| `--latest-ivf2` | Use the latest ivf2 release instead of the one the template names (see [Updating ivf2](#updating-ivf2)) |
+| `--no-git` | Don't create a git repository |
+| `--gui`, `--no-gui` | Insist on the window, or never open it |
+| `--template`, `--ref` | Another template repository or a local folder, and its branch, tag or commit |
+
+What the script changes is listed in the template's `template.json`.
+
+### From GitHub
+
 On GitHub, open [ivf2-template](https://github.com/jonaslindemann/ivf2-template) and click
 **Use this template** to make a repository of your own from it, then clone that. Or clone the
 template directly:
@@ -16,6 +51,8 @@ template directly:
 git clone https://github.com/jonaslindemann/ivf2-template.git my_app
 cd my_app
 ```
+
+Then rename the project yourself (see the template's README, "Making it yours").
 
 ## What you need
 
@@ -109,7 +146,8 @@ cmake --preset vs -DAPP_WITH_PHYSICS=ON -DAPP_WITH_PROC=ON
 
 Each option turns on the vcpkg feature of the same name, links the library and defines
 `APP_WITH_<NAME>` for your code. After changing an option, delete the build directory
-(`build/<preset>`), so vcpkg installs the new features.
+(`build/<preset>`), so vcpkg installs the new features. `ivf2_new_project.py` sets the options of
+the libraries you chose to `ON` in `CMakeLists.txt`, so they need no `-D` flags.
 
 ## Updating ivf2
 
@@ -121,6 +159,9 @@ latest commit of ivf2's `main` branch:
 ```bash
 git ls-remote https://github.com/jonaslindemann/ivf2 refs/heads/main
 ```
+
+`ivf2_new_project.py --latest-ivf2` does this when it creates the project, and also sets the
+default registry's `baseline` to the vcpkg commit that ivf2 uses.
 
 To use ivf2 in an existing project instead, see
 [Installing with vcpkg](installation.md#installing-with-vcpkg) and

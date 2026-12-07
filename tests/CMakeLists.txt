@@ -48,6 +48,15 @@ if(IVF2_BUILD_EXAMPLES AND IVF2_BUILD_LAUNCHER AND NOT EMSCRIPTEN)
     target_compile_definitions(test_launcher PRIVATE IVF2_TEST_CMAKE="${CMAKE_COMMAND}")
 endif()
 
+# tools/ivf2_new_project.py (new projects from ivf2-template), with a template made by the test
+if(NOT EMSCRIPTEN)
+    find_package(Python3 3.9 COMPONENTS Interpreter QUIET)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME test_new_project
+                 COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_ivf2_new_project.py")
+    endif()
+endif()
+
 # Public headers must compile on their own with only public dependencies.
 include(${CMAKE_CURRENT_SOURCE_DIR}/header_check.cmake)
 ivf2_add_header_check(ivfmath)

@@ -1,0 +1,275 @@
+"""Tests of tools/ivf2_new_project.py with a small template made on the fly (no network, no Qt).
+
+Run: python -B tests/tools/test_ivf2_new_project.py (ctest runs it as test_new_project).
+"""
+
+import builtins
+import io
+import json
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+import ivf2_new_project as tool  # noqa: E402
+
+CMAKE = """option(APP_WITH_VIS "Visualisation (ivf2::vis)" OFF)
+option(APP_WITH_PHYSICS "Physics (ivf2::physics)" OFF)
+project(ivf2_app VERSION 0.1.0 DESCRIPTION "An application built with ivf2" LANGUAGES CXX)
+add_executable(ivf2_app src/main.cpp)
+ivf2_windows_gui_executable(ivf2_app)
+"""
+
+README = """# ivf2 application template
+
+Intro.
+
+<!-- template-only -->
+Use this template.
+<!-- /template-only -->
+
+## Build
+
+build/release/bin/ivf2_app
+"""
+
+MANIFEST = {
+    "format": 1,
+    "defaults": {"description": "An application built with ivf2"},
+    "options": [
+        {"id": "vis", "cmake": "APP_WITH_VIS", "label": "Visualisation", "description": "Plots"},
+        {"id": "physics", "cmake": "APP_WITH_PHYSICS", "label": "Physics", "description": "Bodies"},
+    ],
+    "optionsFile": "CMakeLists.txt",
+    "replace": [
+        {"file": "CMakeLists.txt", "old": "ivf2_app", "new": "{name}"},
+        {"file": "CMakeLists.txt", "old": "\"An application built with ivf2\"", "new": "\"{description}\""},
+        {"file": "vcpkg.json", "old": "\"ivf2-app\"", "new": "\"{vcpkg_name}\""},
+        {"file": "src/main.cpp", "old": "\"ivf2 application\"", "new": "\"{title}\""},
+        {"file": "README.md", "old": "# ivf2 application template", "new": "# {title}"},
+        {"file": "README.md", "old": "ivf2_app", "new": "{name}"},
+        {"file": "LICENSE", "old": "Copyright (c) 2026 Someone", "new": "Copyright (c) {year} {author}"},
+    ],
+    "stripBlocks": {"files": ["README.md"], "begin": "<!-- template-only -->", "end": "<!-- /template-only -->"},
+    "mustVanish": ["ivf2_app", "ivf2-app"],
+    "remove": ["template.json"],
+}
+
+VCPKG_CONFIGURATION = """{
+  "default-registry": { "kind": "builtin", "baseline": "%s" },
+  "registries": [
+    { "kind": "git", "repository": "https://github.com/jonaslindemann/ivf2", "baseline": "%s",
+      "packages": ["ivf2"] }
+  ]
+}
+""" % ("a" * 40, "b" * 40)
+
+
+def make_template(root: Path, manifest=None, crlf_readme=False) -> Path:
+    files = {
+        "CMakeLists.txt": CMAKE,
+        "vcpkg.json": '{\n  "name": "ivf2-app",\n  "dependencies": ["ivf2"]\n}\n',
+        "vcpkg-configuration.json": VCPKG_CONFIGURATION,
+        "src/main.cpp": 'auto w = make(1280, 720, "ivf2 application");\n',
+        "README.md": README,
+        "LICENSE": "MIT No Attribution\n\nCopyright (c) 2026 Someone\n",
+        "assets/shaders/glow.frag": "void main() {}\n",
+        "build/vs/junk.txt": "ivf2_app build output\n",  # not copied
+        "template.json": json.dumps(manifest or MANIFEST, indent=2),
+    }
+    for name, text in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        newline = "\r\n" if crlf_readme and name == "README.md" else "\n"
+        path.write_bytes(text.replace("\n", newline).encode("utf-8"))
+    return root
+
+
+class Base(unittest.TestCase):
+    def setUp(self) -> None:
+        self._dir = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._dir.name)
+        self.out = self.tmp / "out"
+        self.quiet = lambda message: None
+
+    def tearDown(self) -> None:
+        self._dir.cleanup()
+
+    def template(self, **kwargs) -> "tool.Template":
+        return tool.load_template(str(make_template(self.tmp / "template", **kwargs)))
+
+    def spec(self, **kwargs) -> "tool.ProjectSpec":
+        values = dict(name="my_viewer", location=self.out, author="Ada", git=False)
+        values.update(kwargs)
+        return tool.ProjectSpec(**values)
+
+
+class Names(unittest.TestCase):
+    def test_check_name(self) -> None:
+        for good in ("app", "my_viewer", "My-App2"):
+            self.assertIsNone(tool.check_name(good), good)
+        for bad in ("", "2app", "my app", "a/b", "ivf2", "ivfvis", "ALL", "default", "com1", "ivf2-tools", "x" * 65):
+            self.assertIsNotNone(tool.check_name(bad), bad)
+
+    def test_derived_names(self) -> None:
+        self.assertEqual(tool.vcpkg_name("My_Viewer"), "my-viewer")
+        self.assertEqual(tool.vcpkg_name("a__b--c"), "a-b-c")
+        self.assertEqual(tool.default_title("my_viewer"), "My Viewer")
+        self.assertEqual(tool.default_title("myGL-app"), "MyGL App")
+
+    def test_check_text(self) -> None:
+        self.assertIsNone(tool.check_text("title", "A (small) viewer: 3D!"))
+        for bad in ('a"b', "a\\b", "${x}", "a;b", "", "a\nb"):
+            self.assertIsNotNone(tool.check_text("title", bad), repr(bad))
+
+
+class Create(Base):
+    def test_project(self) -> None:
+        template = self.template()
+        folder = tool.create_project(template, self.spec(libraries=["physics"], title="Viewer"), log=self.quiet)
+        self.assertEqual(folder, self.out / "my_viewer")
+        cmake = (folder / "CMakeLists.txt").read_text()
+        self.assertIn('option(APP_WITH_VIS "Visualisation (ivf2::vis)" OFF)', cmake)
+        self.assertIn('option(APP_WITH_PHYSICS "Physics (ivf2::physics)" ON)', cmake)
+        self.assertIn("add_executable(my_viewer src/main.cpp)", cmake)
+        self.assertIn('"An application built with ivf2"', cmake)
+        self.assertIn('"name": "my-viewer"', (folder / "vcpkg.json").read_text())
+        self.assertIn('"Viewer"', (folder / "src/main.cpp").read_text())
+        self.assertIn("Ada", (folder / "LICENSE").read_text())
+        readme = (folder / "README.md").read_text()
+        self.assertTrue(readme.startswith("# Viewer\n"))
+        self.assertNotIn("template-only", readme)
+        self.assertNotIn("Use this template", readme)
+        self.assertNotIn("\n\n\n", readme)
+        self.assertIn("bin/my_viewer", readme)
+        self.assertTrue((folder / "assets/shaders/glow.frag").is_file())
+        self.assertFalse((folder / "template.json").exists())
+        self.assertFalse((folder / "build").exists())
+        self.assertEqual([p.name for p in self.out.iterdir()], ["my_viewer"])  # no staging folder left
+
+    def test_line_endings_kept(self) -> None:
+        folder = tool.create_project(self.template(crlf_readme=True), self.spec(), log=self.quiet)
+        readme = (folder / "README.md").read_bytes()
+        self.assertIn(b"# My Viewer\r\n", readme)
+        self.assertEqual(readme.count(b"\n"), readme.count(b"\r\n"))  # every line end is CRLF
+        self.assertNotIn(b"\r\n", (folder / "CMakeLists.txt").read_bytes())
+
+    def test_description(self) -> None:
+        folder = tool.create_project(self.template(), self.spec(description="A viewer."), log=self.quiet)
+        self.assertIn('DESCRIPTION "A viewer"', (folder / "CMakeLists.txt").read_text())
+
+    def test_errors_leave_nothing(self) -> None:
+        manifest = json.loads(json.dumps(MANIFEST))
+        manifest["replace"].append({"file": "src/main.cpp", "old": "not there", "new": "x"})
+        with self.assertRaisesRegex(tool.ProjectError, "not there"):
+            tool.create_project(self.template(manifest=manifest), self.spec(), log=self.quiet)
+        self.assertEqual(list(self.out.iterdir()), [])
+
+    def test_name_left_behind(self) -> None:
+        manifest = json.loads(json.dumps(MANIFEST))
+        manifest["replace"] = [r for r in manifest["replace"] if r["file"] != "README.md" or r["old"] != "ivf2_app"]
+        with self.assertRaisesRegex(tool.ProjectError, "README.md"):
+            tool.create_project(self.template(manifest=manifest), self.spec(), log=self.quiet)
+
+    def test_unknown_option(self) -> None:
+        manifest = json.loads(json.dumps(MANIFEST))
+        manifest["options"].append({"id": "gpu", "cmake": "APP_WITH_GPU", "label": "GPU"})
+        template = self.template(manifest=manifest)
+        with self.assertRaisesRegex(tool.ProjectError, "APP_WITH_GPU"):
+            tool.create_project(template, self.spec(libraries=["gpu"]), log=self.quiet)
+        with self.assertRaisesRegex(tool.ProjectError, "Unknown library: sound"):
+            tool.create_project(template, self.spec(libraries=["sound"]), log=self.quiet)
+
+    def test_existing_folder(self) -> None:
+        template = self.template()
+        (self.out / "my_viewer").mkdir(parents=True)
+        tool.create_project(template, self.spec(), log=self.quiet)  # empty: fine
+        with self.assertRaisesRegex(tool.ProjectError, "not an empty folder"):
+            tool.create_project(template, self.spec(), log=self.quiet)
+
+    def test_old_template(self) -> None:
+        root = make_template(self.tmp / "template")
+        (root / "template.json").unlink()
+        with self.assertRaisesRegex(tool.ProjectError, "no template.json"):
+            tool.load_template(str(root))
+        (root / "template.json").write_text('{"format": 2}')
+        with self.assertRaisesRegex(tool.ProjectError, "format 2"):
+            tool.load_template(str(root))
+
+    def test_baselines(self) -> None:
+        folder = tool.create_project(self.template(), self.spec(), log=self.quiet)
+        tool._update_baselines(folder, "c" * 40, "d" * 40, self.quiet)
+        config = json.loads((folder / "vcpkg-configuration.json").read_text())
+        self.assertEqual(config["default-registry"]["baseline"], "d" * 40)
+        self.assertEqual(config["registries"][0]["baseline"], "c" * 40)
+
+
+class FrontEnds(Base):
+    def run_main(self, *args: str) -> tuple:
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = tool.main(list(args))
+        return code, out.getvalue(), err.getvalue()
+
+    def test_command_line(self) -> None:
+        template = make_template(self.tmp / "template")
+        code, out, err = self.run_main("cli_app", "--template", str(template), "--dir", str(self.out), "--with",
+                                       "all", "--no-git", "--author", "Ada")
+        self.assertEqual(code, 0, err)
+        self.assertIn("cmake --preset", out)
+        cmake = (self.out / "cli_app" / "CMakeLists.txt").read_text()
+        self.assertEqual(cmake.count(" ON)"), 2)
+
+    def test_command_line_errors(self) -> None:
+        template = str(make_template(self.tmp / "template"))
+        code, _, err = self.run_main("x y", "--template", template, "--dir", str(self.out), "--no-git")
+        self.assertEqual(code, 1)
+        self.assertIn("starting with a letter", err)
+        code, out, _ = self.run_main("--template", template, "--list-libraries")
+        self.assertEqual(code, 0)
+        self.assertIn("physics", out)
+        with mock.patch.object(tool, "load_qt", return_value=None):
+            code, _, err = self.run_main("--template", template, "--gui")
+        self.assertEqual(code, 1)
+        self.assertIn("pip install PySide6", err)
+
+    def test_no_terminal(self) -> None:
+        template = str(make_template(self.tmp / "template"))
+        with mock.patch.object(tool, "load_qt", return_value=None), \
+                mock.patch.object(sys.stdin, "isatty", return_value=False, create=True):
+            code, _, err = self.run_main("--template", template)
+        self.assertEqual(code, 1)
+        self.assertIn("no terminal", err)
+
+    def test_questions(self) -> None:
+        template = str(make_template(self.tmp / "template"))
+        answers = iter(["9bad", "asked", "", "", str(self.out), "Ada", "y", "n", "n", "n", ""])
+        with mock.patch.object(tool, "load_qt", return_value=None), \
+                mock.patch.object(sys.stdin, "isatty", return_value=True, create=True), \
+                mock.patch.object(builtins, "input", lambda prompt="": next(answers)):
+            code, out, err = self.run_main("--template", template)
+        self.assertEqual(code, 0, err + out)
+        self.assertIn("starting with a letter", out)
+        cmake = (self.out / "asked" / "CMakeLists.txt").read_text()
+        self.assertIn('APP_WITH_VIS "Visualisation (ivf2::vis)" ON', cmake)
+        self.assertIn('APP_WITH_PHYSICS "Physics (ivf2::physics)" OFF', cmake)
+        self.assertIn('"Asked"', (self.out / "asked" / "src/main.cpp").read_text())
+        self.assertFalse((self.out / "asked" / ".git").exists())
+
+    def test_questions_declined(self) -> None:
+        template = str(make_template(self.tmp / "template"))
+        answers = iter(["asked", "", "", str(self.out), "", "n", "n", "n", "n", "n"])
+        with mock.patch.object(tool, "load_qt", return_value=None), \
+                mock.patch.object(sys.stdin, "isatty", return_value=True, create=True), \
+                mock.patch.object(builtins, "input", lambda prompt="": next(answers)):
+            code, out, _ = self.run_main("--template", template, "--no-gui")
+        self.assertEqual(code, 1)
+        self.assertIn("Nothing created", out)
+        self.assertFalse(self.out.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

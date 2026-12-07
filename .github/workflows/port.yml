@@ -5,6 +5,9 @@
 # checked-out source instead, so pull requests test their own changes to the port and the build.
 # vcpkg runs in classic mode (no manifest), as for a user who runs "vcpkg install ivf2".
 #
+# It also creates a project from ivf2-template with tools/ivf2_new_project.py and builds it
+# against the installed port.
+#
 # Called by build.yml with the full matrix (pull requests, nightly, manual runs, releases); can
 # also be started by itself ("Run workflow").
 
@@ -13,6 +16,10 @@ name: Port
 on:
   workflow_call:
   workflow_dispatch:
+    inputs:
+      template_ref:
+        description: "Branch, tag or commit of ivf2-template for the new-project test"
+        default: main
 
 permissions:
   contents: read
@@ -118,6 +125,21 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
             -DVCPKG_MANIFEST_MODE=OFF
           cmake --build "$TMP_DIR/package-build" --config Release --parallel
+
+      # tools/ivf2_new_project.py: a project from ivf2-template with all optional libraries, built
+      # against the installed port (manifest mode off, so its vcpkg.json is not used)
+      - name: New project from the template
+        env:
+          TEMPLATE_REF: ${{ inputs.template_ref || 'main' }}
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then py=python; else py=python3; fi
+          "$py" tools/ivf2_new_project.py ci_app --dir "$TMP_DIR" --with all --no-git --ref "$TEMPLATE_REF"
+          grep -q 'APP_WITH_MUSIC .* ON)' "$TMP_DIR/ci_app/CMakeLists.txt"
+          cmake -S "$TMP_DIR/ci_app" -B "$TMP_DIR/ci_app/build" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_MANIFEST_MODE=OFF
+          cmake --build "$TMP_DIR/ci_app/build" --config Release --parallel
 
       - name: Upload vcpkg logs
         if: failure()

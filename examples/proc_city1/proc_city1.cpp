@@ -502,11 +502,20 @@ public:
         return 0;
     }
 
+    // Ray casts against the triangles only, up to @p maxDistance
+    static PickOptions pickOptions(float maxDistance)
+    {
+        PickOptions options;
+        options.boundsFallback = false;
+        options.maxDistance = maxDistance;
+        return options;
+    }
+
     // Where the walker stands: the highest surface at most a step above the feet
     float groundAt(glm::vec2 p, float feet) const
     {
         const Ray down{{p.x, feet + StepHeight, p.y}, {0.0f, -1.0f, 0.0f}};
-        const RayHit hit = ivf::pick(m_colliders, down, {.boundsFallback = false, .maxDistance = StepHeight + 2.0f});
+        const RayHit hit = ivf::pick(m_colliders, down, pickOptions(StepHeight + 2.0f));
         return hit ? hit.position.y : 0.0f;
     }
 
@@ -517,7 +526,7 @@ public:
         for (const float height : {0.3f, 1.2f})
         {
             const Ray ray{{from.x, m_feet.y + height, from.y}, {dir.x, 0.0f, dir.y}};
-            if (ivf::pick(m_colliders, ray, {.boundsFallback = false, .maxDistance = distance + BodyRadius}))
+            if (ivf::pick(m_colliders, ray, pickOptions(distance + BodyRadius)))
                 return true;
         }
         return false;
@@ -736,7 +745,7 @@ public:
         bool changed = false;
         changed |= ImGui::Combo("Rules", &m_settings.rules, "C++\0JSON\0");
         changed |= ImGui::InputInt("Seed", &m_settings.seed);
-        changed |= ImGui::SliderInt("Blocks", &m_settings.blocks, 1, 6);
+        changed |= ImGui::SliderInt("Blocks", &m_settings.blocks, 1, 20);
         changed |= ImGui::SliderFloat("Parks", &m_settings.parks, 0.0f, 1.0f);
         changed |= ImGui::SliderInt("Tower floors", &m_settings.maxFloors, 4, 30);
         changed |= ImGui::SliderFloat("Tree spacing", &m_settings.treeSpacing, 4.0f, 20.0f);

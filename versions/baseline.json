@@ -1,0 +1,8 @@
+{
+  "default": {
+    "ivf2": {
+      "baseline": "2.0.0-beta.2",
+      "port-version": 0
+    }
+  }
+}

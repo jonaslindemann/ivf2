@@ -104,6 +104,14 @@ To make a release:
    `vcpkg install ivf2 --overlay-ports=ports --overlay-ports=overlay-ports` from a directory
    without a `vcpkg.json`. It fails with the archive's actual SHA512; put that in
    `portfile.cmake` (`SHA512`), install again to check, and commit.
+5. Add the new version to the vcpkg registry in `versions/` (the repository is a git registry for
+   the port, used by projects made from
+   [ivf2-template](https://github.com/jonaslindemann/ivf2-template)): after committing the port,
+   take its git tree with `git rev-parse HEAD:ports/ivf2`, add an entry with it at the top of
+   `versions/i-/ivf2.json`, set the version in `versions/baseline.json` and commit.
+   (`vcpkg x-add-version ivf2 --x-builtin-ports-root=ports --x-builtin-registry-versions-dir=versions`
+   does the same if vcpkg's git accepts the checkout.) Projects pick it up by moving the
+   `baseline` of the ivf2 registry in their `vcpkg-configuration.json` to that commit.
 
 ## License
 

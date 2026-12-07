@@ -1,6 +1,6 @@
 {
   "name": "ivf2",
-  "version-semver": "2.0.0-beta.1",
+  "version-semver": "2.0.0-beta.2",
   "description": "Interactive Visualisation Framework 2: a C++23 scene graph library for OpenGL, with creative coding, scientific visualisation, physics and music-driven scenes",
   "homepage": "https://github.com/jonaslindemann/ivf2",
   "license": "MIT AND OFL-1.1 AND Apache-2.0",

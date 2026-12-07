@@ -220,17 +220,7 @@ body,
   transform: none;
 }
 
-/* Call to action on the home page: the button with its caption below it */
+/* Call to action on the home page: the button on its own, with space around it */
 .ivf-cta {
   margin: 1.6em 0 2em;
-}
-
-.ivf-cta p {
-  margin: 0;
-}
-
-.ivf-cta p + p {
-  margin-top: 0.6em;
-  font-size: 0.85em;
-  color: var(--md-default-fg-color--light);
 }

@@ -8,10 +8,7 @@ ivf2 is a complete rewrite of [ivfplusplus](https://github.com/jonaslindemann/iv
 
 <div class="ivf-cta" markdown>
 
-[Run the examples in your browser](https://jonaslindemann.github.io/ivf2/web/){ .md-button .md-button--primary }
-
-The same C++ code compiled to WebAssembly, rendering with WebGL 2; see
-[Running in the Browser](getting_started/web.md).
+[See the library in action](https://jonaslindemann.github.io/ivf2/web/){ .md-button .md-button--primary }
 
 </div>
 

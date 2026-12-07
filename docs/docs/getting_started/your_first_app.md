@@ -1,74 +1,127 @@
-# Your first app
+# Your first Application
 
-The easiest way to create an application using the Ivf2 framework is to use the available template application that is available on GitHub. This template contains all the necessary files and folders to get started with your application. You can find the template application [here](https://github.com/jonaslindemann/ivf2_app).
+The quickest way to start an application of your own is the template repository
+[ivf2-template](https://github.com/jonaslindemann/ivf2-template). It is a small, complete
+project: a scene window with a few lit shapes, a custom shader and an ImGui panel, built with
+CMake presets and vcpkg. vcpkg downloads and builds ivf2 itself, so you don't need a copy of the
+ivf2 repository.
 
-## Create a new application
+## Create the project
 
-First we clone the template application from GitHub. Open a terminal and run the following command:
+On GitHub, open [ivf2-template](https://github.com/jonaslindemann/ivf2-template) and click
+**Use this template** to make a repository of your own from it, then clone that. Or clone the
+template directly:
 
 ```bash
-git clone https://github.com/jonaslindemann/ivf2_app.git
+git clone https://github.com/jonaslindemann/ivf2-template.git my_app
+cd my_app
 ```
 
-This will create a new folder called `ivf2_app` in your current directory. You can rename this folder to whatever you like. For this example, we will keep the name `ivf2_app`.
+## What you need
 
-## Configure and build the application (Windows)
+- CMake 3.24 or newer and a C++23 compiler (Visual Studio 2022 or newer, GCC 13+, Clang 17+ or
+  Xcode 16+).
+- [vcpkg](https://vcpkg.io), with the environment variable `VCPKG_ROOT` pointing at it (see
+  [Installation](installation.md#2-install-vcpkg)).
+- On Linux, the system packages listed in the template's README.
 
-To configure the application you need to run CMake with the following options:
+## Build and run
+
+Windows (Visual Studio):
 
 ```bash
-cmake --preset windows
+cmake --preset vs
+cmake --build --preset vs-release
+build\vs\bin\Release\ivf2_app.exe
 ```
 
-To configure a debug build, use the following command:
+Linux and macOS (Ninja):
 
 ```bash
-cmake --preset windows-debug
-```
-
-To build a release version of the application, use the following command:
-
-```bash
+cmake --preset release
 cmake --build --preset release
-``` 
+./build/release/bin/ivf2_app
+```
 
-To build a debug version of the application, use the following command:
+The first configure builds ivf2 and its dependencies, which takes a while; vcpkg caches the
+result, so later projects start quickly. Use the `debug` preset (or `vs-debug`) for a debug
+build. Visual Studio, VS Code with CMake Tools and CLion pick up the presets when you open the
+folder.
+
+## What is in it
+
+| Path | What it is |
+|------|-----------|
+| `src/main.cpp` | The application: a `GLFWSceneWindow` subclass |
+| `assets/` | Your data (shaders, textures, models), copied next to the program after each build |
+| `CMakeLists.txt` | The build, with options for the optional ivf2 libraries |
+| `vcpkg.json` | Dependencies: ivf2, and the features the options turn on |
+| `vcpkg-configuration.json` | Where vcpkg finds ivf2 |
+| `CMakePresets.json` | Presets `vs`, `debug` and `release` |
+
+The application is a window class with a few overrides:
+
+```cpp
+class AppWindow : public ivfui::GLFWSceneWindow {
+public:
+    using GLFWSceneWindow::GLFWSceneWindow;
+
+    int onSetup() override
+    {
+        auto cube = ivf::Cube::create();   // build the scene once
+        add(cube);
+        return 0;
+    }
+
+    void onUpdate() override { /* every frame, before drawing */ }
+    void onDrawUi() override { /* ImGui panels */ }
+};
+
+int main()
+{
+    auto app = ivfui::GLFWApplication::create();
+    app->addWindow(std::make_shared<AppWindow>(1280, 720, "ivf2 application"));
+    return app->loop();
+}
+```
+
+The scene window brings a camera you move with the mouse, lighting, and built-in tools; press
+**?** for its keyboard shortcuts. The sphere in the template uses a shader from
+`assets/shaders/`, which is reloaded when you save it, so you can edit it while the program
+runs. [Basic Concepts](basic_concepts.md) explains the scene graph, and the
+[examples](../examples/index.md) show most features in short programs.
+
+## Optional libraries
+
+The visualisation, physics, procedural generation and music libraries are switched on with
+CMake options when you configure the first time:
 
 ```bash
-cmake --build --preset debug
+cmake --preset vs -DAPP_WITH_PHYSICS=ON -DAPP_WITH_PROC=ON
 ```
 
-There is also a windows batch file that can be used to build the application. To use it, run the following command:
+| Option | Library | Header |
+|--------|---------|--------|
+| `APP_WITH_VIS` | [Visualisation](../visualisation/index.md) (`ivf2::vis`) | `<ivfvis/ivfvis.h>` |
+| `APP_WITH_PHYSICS` | [Physics](../physics/index.md) (`ivf2::physics`) | `<ivfphysics/ivfphysics.h>` |
+| `APP_WITH_PROC` | [Procedural Generation](../procedural/index.md) (`ivf2::proc`) | `<ivfproc/ivfproc.h>` |
+| `APP_WITH_MUSIC` | [Music-driven scenes](../creative/music_scenes.md) (`ivf2::music`) | `<ivfmusic/ivfmusic.h>` |
+
+Each option turns on the vcpkg feature of the same name, links the library and defines
+`APP_WITH_<NAME>` for your code. After changing an option, delete the build directory
+(`build/<preset>`), so vcpkg installs the new features.
+
+## Updating ivf2
+
+ivf2 is not in vcpkg's official registry yet; the template takes it from the ivf2 repository,
+which is a vcpkg registry of its own. In `vcpkg-configuration.json`, the `baseline` of that
+registry is the ivf2 commit whose version you get. To move to a newer release, set it to the
+latest commit of ivf2's `main` branch:
 
 ```bash
-build_windows.bat [debug|release] [ivf2_path]
+git ls-remote https://github.com/jonaslindemann/ivf2 refs/heads/main
 ```
 
-Where `ivf2_path` is the path to the Ivf2 framework. If you want to use the default path, you can omit this argument. The default path is `..\ivf2`. The `debug` or `release` argument specifies whether you want to build a debug or release version of the application. If you omit this argument, it will default to `release`. For example:
-```
-
-This will build the application in the specified mode (debug or release) and use the specified path to the Ivf2 framework. If no path is specified, it will use the default path which is `..\ivf2`.
-
-## Configure and build the application (Linux)
-
-To configure the application you need to run CMake with the following options:
-
-```bash
-cmake --preset linux
-```
-To configure a debug build, use the following command:
-
-```bash
-cmake --preset linux-debug
-```
-To build a release version of the application, use the following command:
-
-```bash
-cmake --build --preset release
-```
-To build a debug version of the application, use the following command:
-
-```bash
-cmake --build --preset debug
-```
-
+To use ivf2 in an existing project instead, see
+[Installing with vcpkg](installation.md#installing-with-vcpkg) and
+[Integrating with Your Project](installation.md#integrating-with-your-project).

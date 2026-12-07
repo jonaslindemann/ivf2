@@ -41,6 +41,14 @@ Documentation for Ivf++ can be found at https://interactive-visualisation-framew
 
 # Getting Started
 
+**Starting an application?** Use the template repository
+[ivf2-template](https://github.com/jonaslindemann/ivf2-template) (**Use this template** on
+GitHub): a ready-to-build project with CMake presets in which vcpkg fetches and builds ivf2, so
+you don't need this repository. See
+[Your first Application](https://interactive-visualisation-framework-2.readthedocs.io/en/latest/getting_started/your_first_app/).
+
+To build ivf2 itself and run its examples:
+
 ## 1. Clone the repository
 
 ```bash
@@ -159,7 +167,27 @@ into one tree and add a `<Config>` level: `build/vs/bin/Debug/`, `build/vs/bin/R
 
 # Using ivf2 in your own projects
 
-With vcpkg, install ivf2 from its port in this repository (`ports/ivf2/`, used as an overlay
+The easiest start is the template [ivf2-template](https://github.com/jonaslindemann/ivf2-template).
+It takes ivf2 from this repository, which is a vcpkg registry for its port (`versions/`); any
+project can do the same in its `vcpkg-configuration.json`:
+
+```json
+{
+  "default-registry": { "kind": "builtin", "baseline": "<vcpkg commit>" },
+  "registries": [
+    {
+      "kind": "git",
+      "repository": "https://github.com/jonaslindemann/ivf2",
+      "baseline": "<ivf2 commit on main>",
+      "packages": ["ivf2"]
+    }
+  ]
+}
+```
+
+and `"dependencies": [{ "name": "ivf2", "features": ["physics", "vis"] }]` in its `vcpkg.json`.
+
+Or install ivf2 from its port in this repository (`ports/ivf2/`, used as an overlay
 port; features select the optional parts):
 
 ```bash
@@ -174,13 +202,14 @@ All libraries are exported as `ivf2::` targets, each with a short alias; both na
 
 | Target | Short alias | Library file | Contents |
 |--------|-------------|--------------|----------|
-| `ivf2::ivf2` | | | Everything except music, vis, physics and generator |
+| `ivf2::ivf2` | | | Everything except music, vis, physics, proc and generator |
 | `ivf2::ivf` | `ivf2::core` | `ivf2_core` | Scene graph, rendering |
 | `ivf2::ivfui` | `ivf2::ui` | `ivf2_ui` | Windows, input, ImGui |
 | `ivf2::ivfmath` | `ivf2::math` | `ivf2_math` | Splines, keyframes |
 | `ivf2::ivfmusic` | `ivf2::music` | `ivf2_music` | Music-driven scenes |
 | `ivf2::ivfvis` | `ivf2::vis` | `ivf2_vis` | Scientific visualisation |
 | `ivf2::ivfphysics` | `ivf2::physics` | `ivf2_physics` | Rigid-body physics |
+| `ivf2::ivfproc` | `ivf2::proc` | `ivf2_proc` | Procedural generation |
 | `ivf2::ivfgenerator` | `ivf2::generator` | `ivf2_generator` | generator meshes (optional) |
 
 ## As an installed package

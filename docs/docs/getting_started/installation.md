@@ -135,8 +135,31 @@ Shaders and fonts from `data/shaders/` and `data/fonts/`, and the example assets
 
 ## Installing with vcpkg
 
-ivf2 has a vcpkg port in `ports/ivf2/` of the repository (not yet in the vcpkg registry). Use it
-as an overlay port, from a project with its own `vcpkg.json` or in classic mode:
+ivf2 has a vcpkg port in `ports/ivf2/` of the repository (not yet in the official vcpkg
+registry). For a new application, start from the template
+[ivf2-template](https://github.com/jonaslindemann/ivf2-template) (see
+[Your first Application](your_first_app.md)).
+
+The ivf2 repository is a vcpkg registry for its port, so a project with its own `vcpkg.json`
+can depend on ivf2 by adding the registry to its `vcpkg-configuration.json`:
+
+```json
+{
+  "default-registry": { "kind": "builtin", "baseline": "<vcpkg commit>" },
+  "registries": [
+    {
+      "kind": "git",
+      "repository": "https://github.com/jonaslindemann/ivf2",
+      "baseline": "<ivf2 commit on main>",
+      "packages": ["ivf2"]
+    }
+  ]
+}
+```
+
+The ivf2 `baseline` chooses the version: the latest commit on `main` gives the latest release.
+Alternatively, use the port as an overlay port, from a project with its own `vcpkg.json` or in
+classic mode:
 
 ```bash
 vcpkg install ivf2 --overlay-ports=<ivf2>/ports --overlay-ports=<ivf2>/overlay-ports
@@ -159,6 +182,7 @@ The port builds static libraries and installs the CMake package, the runtime dat
 | `vis` | | `IVF2_BUILD_VIS` | `ivf2::vis` |
 | `vtk-xml` | | `IVF2_WITH_VTK_XML` | VTK XML files in ivfvis (adds `vis`) |
 | `physics` | | `IVF2_BUILD_PHYSICS` | `ivf2::physics` |
+| `proc` | | `IVF2_BUILD_PROC` | `ivf2::proc` |
 
 The optional generator library (`IVF2_WITH_GENERATOR`) is not a port feature; build ivf2 from
 source to use it.
@@ -169,13 +193,14 @@ All libraries are exported as `ivf2::` targets, each with a short alias; both na
 
 | Target | Short alias | Library file | Contents |
 |--------|-------------|--------------|----------|
-| `ivf2::ivf2` | | | Everything except music, vis, physics and generator |
+| `ivf2::ivf2` | | | Everything except music, vis, physics, proc and generator |
 | `ivf2::ivf` | `ivf2::core` | `ivf2_core` | Scene graph, rendering |
 | `ivf2::ivfui` | `ivf2::ui` | `ivf2_ui` | Windows, input, ImGui |
 | `ivf2::ivfmath` | `ivf2::math` | `ivf2_math` | Splines, keyframes |
 | `ivf2::ivfmusic` | `ivf2::music` | `ivf2_music` | Music-driven scenes |
 | `ivf2::ivfvis` | `ivf2::vis` | `ivf2_vis` | Scientific visualisation |
 | `ivf2::ivfphysics` | `ivf2::physics` | `ivf2_physics` | Rigid-body physics |
+| `ivf2::ivfproc` | `ivf2::proc` | `ivf2_proc` | Procedural generation |
 | `ivf2::ivfgenerator` | `ivf2::generator` | `ivf2_generator` | generator meshes (optional) |
 
 **Installed package:**

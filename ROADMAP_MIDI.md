@@ -9,7 +9,9 @@ Written December 2026 from a read of the ivf2 tree and of the flowfield demo app
 (`ivf2_app`, target `flow_field_demo`), where most of the ideas were tried first. Names of
 existing APIs were checked against the headers listed; verify signatures before relying on them.
 
-**Status (December 2026):** planned; no phase started. Decisions 1 and 2 are taken (see the end).
+**Status (December 2026):** phase 1 is done (library `ivf2::ivfmidi`, see the *Done:* note there);
+phase 2 is next. Decisions 1 and 2 are taken; phase 1 follows the proposals of decisions 4 and 5,
+which are still open (see the end).
 
 ## Goals and constraints
 
@@ -149,6 +151,21 @@ file round trip, the music scene's controls file, devices with injected messages
 
 **Done when:** the library builds on all CI platforms (a no-op where RtMidi is missing, including
 the web build), the tests pass, and the core's guarded open is used by `MidiDevices`.
+
+*Done:* (December 2026) `ivf2::ivfmidi` (option `IVF2_BUILD_MIDI`, port feature `midi-control`,
+package component `MidiControl`; GL-free, built in every preset). Core: `MidiMessage` with all
+channel messages, factories and `bytes()`/`fromBytes()`; `MidiController::createGuarded()`,
+`openPortGuarded()` (`MidiOpenResult`), `isVirtualPort()` and MIDI output. ivfmidi:
+`control.h`, `targets.h` (`PropertyTarget`, `ParameterSet`), `midi_devices.h`, `control_map.h`,
+`bindings_file.h`; 23 tests in `tests/test_ivfmidi.cpp`. Deviations from the plan:
+- the bindings file is reloaded by `ControlMap::reloadIfChanged()` (the application calls it, e.g.
+  every second), not through `ResourceWatcher`, which belongs to a `RenderContext`;
+- saving after learn is left to the application (the panel of phase 2 will do it);
+- a parameter bound with a component (`"param": "color", "component": 1`) is the parameter
+  `color[1]`; parameters only named in a file appear when their control is first moved;
+- a control is ignored while its property target is not registered (it has no range to map to),
+  and learn times out after 10 s (`setLearnTimeout()`, event `LearnTimedOut`);
+- `CombineMode` is read and written but only `LiveControls` (phase 3) uses offset and scale.
 
 ---
 

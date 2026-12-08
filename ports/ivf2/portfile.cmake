@@ -18,6 +18,7 @@ vcpkg_check_features(OUT_FEATURE_OPTIONS FEATURE_OPTIONS
         freetype    IVF2_WITH_FREETYPE
         implot      IVF2_WITH_IMPLOT
         midi        IVF2_WITH_MIDI
+        midi-control IVF2_BUILD_MIDI
         music       IVF2_BUILD_MUSIC
         physics     IVF2_BUILD_PHYSICS
         proc        IVF2_BUILD_PROC

@@ -1004,6 +1004,8 @@ INPUT                  = docs/api_mainpage.md \
                          include/ivfmusic \
                          src/ivfmusic \
                          include/ivfphysics \
+                         include/ivfproc \
+                         include/ivfmidi \
                          examples
 
 # This tag can be used to specify the character encoding of the source files

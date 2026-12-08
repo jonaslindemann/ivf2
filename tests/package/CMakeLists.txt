@@ -40,6 +40,11 @@ if(TARGET ivf2::ivfproc)
     target_link_libraries(package_test_proc PRIVATE ivf2::proc)
 endif()
 
+if(TARGET ivf2::ivfmidi)
+    add_executable(package_test_midi midi.cpp)
+    target_link_libraries(package_test_midi PRIVATE ivf2::midi)
+endif()
+
 if(TARGET ivf2::ivfgenerator)
     add_executable(package_test_generator main.cpp)
     target_link_libraries(package_test_generator PRIVATE ivf2::ivf2 ivf2::generator)

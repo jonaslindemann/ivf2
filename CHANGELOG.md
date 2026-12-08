@@ -21,6 +21,17 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   otherwise, or command-line options.
   Tested by `test_new_project` (ctest) and, against the installed port, in the port workflow.
   See "Your first Application" in the guide.
+- `ivf2::ivfmidi` (option `IVF2_BUILD_MIDI`, vcpkg feature `midi-control`, package component
+  `MidiControl`): MIDI controllers mapped to properties of any `PropertyInspectable`, named
+  parameters, triggers and actions. `MidiDevices` opens inputs by name when they are plugged in,
+  without ever blocking; `ControlMap` applies bindings with ranges, curves, smoothing, pickup,
+  momentary and toggle buttons, velocity, 14-bit controllers, pitch bend, pressure and relative
+  encoders, and has MIDI learn (the kind of control is detected); bindings are read and written
+  as JSON, a superset of ivfmusic's controls files. First phase of `ROADMAP_MIDI.md`.
+- `ivf::MidiController`: `createGuarded()` and `openPortGuarded()` give up after a timeout on a
+  stuck driver; `isVirtualPort()`; MIDI output (`openOutputPort()`, `send()`). `MidiMessage`
+  reports poly and channel pressure and program changes (before: `Other`), and gains factories,
+  `value14()`, `bytes()` and `fromBytes()`.
 
 ## [2.0.0-beta.2] - 2026-12-07
 

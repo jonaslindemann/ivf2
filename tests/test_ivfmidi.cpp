@@ -1,0 +1,670 @@
+// ivfmidi: MIDI messages, sources and responses, bindings files, the ControlMap (properties,
+// parameters, buttons, smoothing, pickup, 14-bit and relative controls, MIDI learn) and injected
+// messages through MidiDevices. No MIDI hardware: everything is injected.
+
+#include "test_main.h"
+
+#include <ivf/property_inspectable.h>
+#include <ivfmidi/ivfmidi.h>
+
+#include <glm/glm.hpp>
+
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <vector>
+
+using namespace ivfmidi;
+using ivf::MidiMessage;
+
+namespace {
+
+class Thing : public ivf::PropertyInspectable {
+public:
+    float intensity{0.25f};
+    int count{3};
+    bool enabled{false};
+    glm::vec3 color{0.1f, 0.2f, 0.3f};
+    std::string label{"x"};
+    double readOnlyValue{1.0};
+    int changes{0};
+
+protected:
+    void setupProperties() override
+    {
+        addProperty("Intensity", &intensity, 0.0, 2.0, "Look");
+        addProperty("Count", &count, 0.0, 10.0);
+        addProperty("Enabled", &enabled);
+        addPropertyWithRange("Color", &color, 0.0, 1.0);
+        addProperty("Label", &label);
+        addReadOnlyProperty("Fixed", &readOnlyValue);
+    }
+    void onPropertyChanged(const std::string & /*name*/) override
+    {
+        ++changes;
+    }
+};
+
+Binding ccBinding(int cc, TargetKind kind, const std::string &name, float smoothing = 0.0f)
+{
+    Binding b;
+    b.source.type = SourceType::ControlChange;
+    b.source.number = cc;
+    b.kind = kind;
+    b.name = name;
+    b.response.smoothing = smoothing;
+    return b;
+}
+
+Binding noteBinding(int note, TargetKind kind, const std::string &name)
+{
+    Binding b;
+    b.source.type = SourceType::Note;
+    b.source.number = note;
+    b.kind = kind;
+    b.name = name;
+    b.response.smoothing = 0.0f;
+    return b;
+}
+
+void send(ControlMap &map, const MidiMessage &message, const std::string &device = "dev")
+{
+    map.handleMessage(device, message);
+}
+
+std::filesystem::path tempFile(const std::string &name)
+{
+    return std::filesystem::temp_directory_path() / ("ivf2_test_ivfmidi_" + name);
+}
+
+} // namespace
+
+// --- Messages, sources, responses ------------------------------------------------------------
+
+IVF_TEST(midi_message_bytes_round_trip)
+{
+    for (const MidiMessage &m : {MidiMessage::noteOn(2, 60, 100), MidiMessage::controlChange(15, 7, 64),
+                                 MidiMessage::pitchBend(0, 12345), MidiMessage::channelPressure(3, 90),
+                                 MidiMessage::programChange(4, 12)})
+    {
+        const MidiMessage back = MidiMessage::fromBytes(m.bytes());
+        IVF_CHECK(back.type == m.type);
+        IVF_CHECK(back.channel == m.channel);
+        IVF_CHECK(back.data1 == m.data1);
+        IVF_CHECK(back.data2 == m.data2);
+    }
+    IVF_CHECK(MidiMessage::pitchBend(0, 12345).value14() == 12345);
+    IVF_CHECK(MidiMessage::fromBytes({0x90, 60, 0}).type == MidiMessage::NoteOff);
+    IVF_CHECK(MidiMessage::fromBytes({0xF8}).type == MidiMessage::Other);
+}
+
+IVF_TEST(relative_encodings)
+{
+    IVF_CHECK(relativeStep(Encoding::Absolute, 5) == 0);
+    IVF_CHECK(relativeStep(Encoding::TwosComplement, 1) == 1);
+    IVF_CHECK(relativeStep(Encoding::TwosComplement, 127) == -1);
+    IVF_CHECK(relativeStep(Encoding::BinaryOffset, 65) == 1);
+    IVF_CHECK(relativeStep(Encoding::BinaryOffset, 61) == -3);
+    IVF_CHECK(relativeStep(Encoding::SignMagnitude, 3) == 3);
+    IVF_CHECK(relativeStep(Encoding::SignMagnitude, 66) == -2);
+}
+
+IVF_TEST(response_curves_invert)
+{
+    for (Curve curve : {Curve::Linear, Curve::Exponential, Curve::Logarithmic, Curve::Power})
+    {
+        Response r;
+        r.curve = curve;
+        r.exponent = 3.0f;
+        IVF_CHECK_NEAR(r.shape(0.0f), 0.0f, 1e-5);
+        IVF_CHECK_NEAR(r.shape(1.0f), 1.0f, 1e-5);
+        for (float t : {0.1f, 0.37f, 0.8f})
+            IVF_CHECK_NEAR(r.unshape(r.shape(t)), t, 1e-4);
+        r.invert = true;
+        IVF_CHECK_NEAR(r.shape(0.0f), 1.0f, 1e-5);
+        IVF_CHECK_NEAR(r.unshape(r.shape(0.3f)), 0.3f, 1e-4);
+    }
+    Response exp;
+    exp.curve = Curve::Exponential;
+    IVF_CHECK(exp.shape(0.5f) < 0.5f);
+    Response q;
+    q.step = 0.25f;
+    IVF_CHECK_NEAR(q.quantise(0.6f, 0.0f), 0.5f, 1e-6);
+}
+
+IVF_TEST(source_matching)
+{
+    Source s;
+    s.type = SourceType::ControlChange14;
+    s.number = 2;
+    s.channel = 0;
+    IVF_CHECK(s.matches("a", MidiMessage::controlChange(0, 2, 1)));
+    IVF_CHECK(s.matches("a", MidiMessage::controlChange(0, 34, 1)));
+    IVF_CHECK(!s.matches("a", MidiMessage::controlChange(1, 2, 1)));
+    s.device = "mixer";
+    IVF_CHECK(!s.matches("pads", MidiMessage::controlChange(0, 2, 1)));
+
+    Source cc;
+    cc.type = SourceType::ControlChange;
+    cc.number = 2;
+    cc.channel = 0;
+    cc.device = "mixer";
+    IVF_CHECK(cc.sameControl(s)); // the 14-bit knob and its 7-bit controller
+}
+
+// --- Bindings files --------------------------------------------------------------------------
+
+IVF_TEST(music_scene_controls_file)
+{
+    const std::filesystem::path path =
+        std::filesystem::path(IVF2_TEST_SOURCE_DIR) / "examples/music_scene1/assets/music_scene1_controls.json";
+    auto file = readBindingsFile(path);
+    IVF_CHECK(file.has_value());
+    if (!file)
+        return;
+    IVF_CHECK(file->devices.size() == 2u);
+    IVF_CHECK(file->devices.at("mixer") == "nanoKONTROL");
+    IVF_CHECK(file->bindings.size() == 15u);
+    const Binding &bloom = file->bindings[0];
+    IVF_CHECK(bloom.kind == TargetKind::Param && bloom.name == "bloom");
+    IVF_CHECK(bloom.response.hasRange && bloom.response.max == 2.0f && bloom.response.pickup);
+    IVF_CHECK(file->bindings[2].component == 0);
+    const Binding &strobe = file->bindings[7];
+    IVF_CHECK(strobe.source.type == SourceType::Note && strobe.source.number == 37);
+    IVF_CHECK(strobe.response.button == ButtonMode::Toggle && strobe.response.smoothing == 0.0f);
+    IVF_CHECK(file->bindings[8].kind == TargetKind::Trigger);
+    IVF_CHECK(file->bindings[14].kind == TargetKind::Action && file->bindings[14].source.number == 44);
+}
+
+IVF_TEST(bindings_file_errors)
+{
+    IVF_CHECK(!parseBindings("{ not json").has_value());
+    IVF_CHECK(!parseBindings(R"({"bindings": [{"cc": 1, "note": 2, "param": "a"}]})").has_value());
+    IVF_CHECK(!parseBindings(R"({"bindings": [{"cc": 1}]})").has_value());
+    IVF_CHECK(!parseBindings(R"({"bindings": [{"cc": 1, "param": "a", "channel": 17}]})").has_value());
+    IVF_CHECK(!parseBindings(R"({"bindings": [{"cc": 128, "param": "a"}]})").has_value());
+    IVF_CHECK(!parseBindings(R"({"bindings": [{"cc14": 40, "param": "a"}]})").has_value());
+    IVF_CHECK(!parseBindings(R"({"bindings": [{"cc": 1, "property": "Intensity"}]})").has_value());
+    IVF_CHECK(!parseBindings(R"({"bindings": [{"note": 1, "param": "a", "encoding": "twos-complement"}]})")
+                   .has_value());
+    IVF_CHECK(!parseBindings(R"({"devices": {"a": "x"}, "bindings": [{"device": "b", "cc": 1, "param": "a"}]})")
+                   .has_value());
+    IVF_CHECK(!parseBindings(R"({"bindings": [{"cc": 1, "param": "a", "curve": "wobbly"}]})").has_value());
+}
+
+IVF_TEST(bindings_file_round_trip)
+{
+    auto file = parseBindings(R"({
+        // comments are allowed
+        "devices": {"mixer": "nano"},
+        "bindings": [
+          {"device": "mixer", "channel": 2, "cc": 16, "target": "effect:Bloom", "property": "Intensity",
+           "curve": "exponential", "exponent": 4, "invert": true, "pickup": true, "step": 0.5},
+          {"cc14": 3, "param": "fine", "smoothing": 0, "range": [-1, 1]},
+          {"cc": 20, "encoding": "binary-offset", "sensitivity": 0.01, "param": "angle"},
+          {"note": 36, "trigger": "burst", "velocity": true},
+          {"note": 37, "action": "freeze", "toggle": true},
+          {"cc": 64, "param": "hold", "button": "momentary"},
+          {"pitchbend": true, "param": "bend", "mode": "offset"},
+          {"pressure": true, "param": "p"},
+          {"polypressure": 40, "param": "pp"},
+          {"program": true, "param": "prog"}
+        ]})");
+    IVF_CHECK(file.has_value());
+    if (!file)
+        return;
+    IVF_CHECK(file->bindings.size() == 10u);
+    const Binding &b0 = file->bindings[0];
+    IVF_CHECK(b0.kind == TargetKind::Property && b0.target == "effect:Bloom" && b0.name == "Intensity");
+    IVF_CHECK(b0.source.channel == 1 && b0.response.curve == Curve::Exponential && b0.response.invert);
+    IVF_CHECK(file->bindings[1].source.type == SourceType::ControlChange14);
+    IVF_CHECK(file->bindings[2].source.encoding == Encoding::BinaryOffset);
+    IVF_CHECK(file->bindings[5].response.button == ButtonMode::Momentary);
+    IVF_CHECK(file->bindings[6].mode == CombineMode::Offset);
+    IVF_CHECK(file->bindings[8].source.type == SourceType::PolyPressure && file->bindings[8].source.number == 40);
+
+    const std::string text = formatBindings(*file);
+    auto again = parseBindings(text, "formatted");
+    IVF_CHECK(again.has_value());
+    if (!again)
+        return;
+    IVF_CHECK(formatBindings(*again) == text);
+    IVF_CHECK(again->devices == file->devices);
+    IVF_CHECK(again->bindings.size() == file->bindings.size());
+    IVF_CHECK(again->bindings[0].response.exponent == 4.0f && again->bindings[0].response.step == 0.5f);
+    IVF_CHECK(again->bindings[3].response.velocity);
+}
+
+// --- ControlMap: parameters ------------------------------------------------------------------
+
+IVF_TEST(param_follows_control)
+{
+    ControlMap map;
+    float &speed = map.param("speed", 0.0f, 10.0f, 1.0f);
+    map.addBinding(ccBinding(7, TargetKind::Param, "speed"));
+
+    map.update(0.016);
+    IVF_CHECK(speed == 1.0f); // nothing happens before the control moves
+
+    send(map, MidiMessage::controlChange(0, 7, 127));
+    map.update(0.016);
+    IVF_CHECK_NEAR(speed, 10.0f, 1e-5);
+    send(map, MidiMessage::controlChange(0, 7, 0));
+    map.update(0.016);
+    IVF_CHECK_NEAR(speed, 0.0f, 1e-5);
+    IVF_CHECK_NEAR(map.value("speed"), 0.0f, 1e-5);
+    IVF_CHECK(map.value("missing", 7.0f) == 7.0f);
+}
+
+IVF_TEST(param_from_file_appears_when_moved)
+{
+    ControlMap map;
+    auto file = parseBindings(R"({"bindings": [
+        {"cc": 2, "param": "color", "component": 0, "smoothing": 0},
+        {"cc": 3, "param": "color", "component": 1, "smoothing": 0, "range": [0, 4]}]})");
+    IVF_CHECK(file.has_value());
+    map.setBindings(file->bindings);
+    IVF_CHECK(!map.params().has("color[0]"));
+    send(map, MidiMessage::controlChange(0, 2, 127));
+    send(map, MidiMessage::controlChange(0, 3, 127));
+    map.update(0.016);
+    IVF_CHECK_NEAR(map.value("color[0]"), 1.0f, 1e-5);
+    IVF_CHECK_NEAR(map.value("color[1]"), 4.0f, 1e-5);
+}
+
+IVF_TEST(smoothing)
+{
+    ControlMap map;
+    float &v = map.param("v", 0.0f, 1.0f, 0.0f);
+    map.addBinding(ccBinding(1, TargetKind::Param, "v", 0.1f));
+    send(map, MidiMessage::controlChange(0, 1, 127));
+    map.update(0.1); // first update: starts at the control's value
+    IVF_CHECK_NEAR(v, 1.0f, 1e-5);
+    send(map, MidiMessage::controlChange(0, 1, 0));
+    map.update(0.1); // one time constant: 1 - 1/e of the way
+    IVF_CHECK_NEAR(v, std::exp(-1.0f), 1e-3);
+    for (int i = 0; i < 100; ++i)
+        map.update(0.1);
+    IVF_CHECK(v < 1e-3f);
+}
+
+IVF_TEST(pickup)
+{
+    ControlMap map;
+    float &v = map.param("v", 0.0f, 1.0f, 0.5f);
+    Binding b = ccBinding(1, TargetKind::Param, "v");
+    b.response.pickup = true;
+    map.addBinding(b);
+
+    send(map, MidiMessage::controlChange(0, 1, 0)); // the fader is far below the value
+    map.update(0.016);
+    IVF_CHECK(v == 0.5f);
+    IVF_CHECK(!map.bindingActive(0));
+    send(map, MidiMessage::controlChange(0, 1, 40));
+    map.update(0.016);
+    IVF_CHECK(v == 0.5f);
+    send(map, MidiMessage::controlChange(0, 1, 80)); // passes 0.5: takes over
+    map.update(0.016);
+    IVF_CHECK(map.bindingActive(0));
+    IVF_CHECK_NEAR(v, 80.0f / 127.0f, 1e-5);
+
+    map.release(); // pickup again after a release
+    v = 0.2f;
+    send(map, MidiMessage::controlChange(0, 1, 100));
+    map.update(0.016);
+    IVF_CHECK(v == 0.2f);
+}
+
+IVF_TEST(cc14_and_pitch_bend)
+{
+    ControlMap map;
+    float &fine = map.param("fine", 0.0f, 1.0f);
+    float &bend = map.param("bend", -1.0f, 1.0f);
+    Binding b14 = ccBinding(2, TargetKind::Param, "fine");
+    b14.source.type = SourceType::ControlChange14;
+    map.addBinding(b14);
+    Binding pb = ccBinding(0, TargetKind::Param, "bend");
+    pb.source.type = SourceType::PitchBend;
+    pb.source.number = -1;
+    map.addBinding(pb);
+
+    send(map, MidiMessage::controlChange(0, 2, 64));
+    send(map, MidiMessage::controlChange(0, 34, 1));
+    send(map, MidiMessage::pitchBend(0, 16383));
+    map.update(0.016);
+    IVF_CHECK_NEAR(fine, float((64 << 7) | 1) / 16383.0f, 1e-6);
+    IVF_CHECK_NEAR(bend, 1.0f, 1e-5);
+}
+
+IVF_TEST(relative_encoder)
+{
+    ControlMap map;
+    float &angle = map.param("angle", 0.0f, 1.0f, 0.5f);
+    Binding b = ccBinding(20, TargetKind::Param, "angle");
+    b.source.encoding = Encoding::TwosComplement;
+    b.response.sensitivity = 0.1f;
+    map.addBinding(b);
+
+    send(map, MidiMessage::controlChange(0, 20, 2));
+    send(map, MidiMessage::controlChange(0, 20, 2));
+    map.update(0.016);
+    IVF_CHECK_NEAR(angle, 0.9f, 1e-5); // continues from the value in effect
+    send(map, MidiMessage::controlChange(0, 20, 5));
+    map.update(0.016);
+    IVF_CHECK_NEAR(angle, 1.0f, 1e-5); // clamped
+    angle = 0.2f;                      // changed elsewhere (the panel): continue from there
+    send(map, MidiMessage::controlChange(0, 20, 127));
+    map.update(0.016);
+    IVF_CHECK_NEAR(angle, 0.1f, 1e-5);
+}
+
+// --- ControlMap: buttons, triggers, actions --------------------------------------------------
+
+IVF_TEST(note_momentary_and_toggle)
+{
+    ControlMap map;
+    float &blackout = map.param("blackout", 0.0f, 1.0f);
+    float &strobe = map.param("strobe", 0.0f, 1.0f);
+    map.addBinding(noteBinding(36, TargetKind::Param, "blackout"));
+    Binding toggle = noteBinding(37, TargetKind::Param, "strobe");
+    toggle.response.button = ButtonMode::Toggle;
+    map.addBinding(toggle);
+
+    send(map, MidiMessage::noteOn(0, 36, 100));
+    map.update(0.016);
+    IVF_CHECK(blackout == 1.0f);
+    send(map, MidiMessage::noteOff(0, 36));
+    map.update(0.016);
+    IVF_CHECK(blackout == 0.0f);
+
+    send(map, MidiMessage::noteOn(0, 37, 100));
+    send(map, MidiMessage::noteOff(0, 37));
+    map.update(0.016);
+    IVF_CHECK(strobe == 1.0f);
+    send(map, MidiMessage::noteOn(0, 37, 100));
+    send(map, MidiMessage::noteOn(0, 37, 0)); // note on with velocity 0 is a release
+    map.update(0.016);
+    IVF_CHECK(strobe == 0.0f);
+}
+
+IVF_TEST(triggers_and_actions)
+{
+    ControlMap map;
+    float burst = 0.0f;
+    std::vector<bool> freeze;
+    map.onTrigger("burst", [&](float velocity) { burst = velocity; });
+    map.onAction("freeze", [&](bool pressed) { freeze.push_back(pressed); });
+
+    map.addBinding(noteBinding(38, TargetKind::Trigger, "burst"));
+    map.addBinding(noteBinding(39, TargetKind::Action, "freeze"));
+    Binding play = ccBinding(41, TargetKind::Action, "play");
+    play.response.button = ButtonMode::Toggle;
+    map.addBinding(play);
+
+    send(map, MidiMessage::noteOn(0, 38, 127));
+    send(map, MidiMessage::noteOff(0, 38));
+    send(map, MidiMessage::noteOn(0, 39, 64));
+    send(map, MidiMessage::noteOff(0, 39));
+    send(map, MidiMessage::controlChange(0, 41, 127));
+    send(map, MidiMessage::controlChange(0, 41, 127)); // no edge: ignored
+    send(map, MidiMessage::controlChange(0, 41, 0));
+    auto events = map.update(0.016);
+
+    IVF_CHECK_NEAR(burst, 1.0f, 1e-6);
+    IVF_CHECK((freeze == std::vector<bool>{true, false}));
+    IVF_CHECK(events.size() == 4u);
+    if (events.size() == 4u)
+    {
+        IVF_CHECK(events[0].type == ControlEvent::Type::Trigger && events[0].device == "dev");
+        IVF_CHECK(events[3].type == ControlEvent::Type::Action && events[3].name == "play");
+        IVF_CHECK(events[3].toggle && events[3].pressed);
+    }
+    IVF_CHECK(map.update(0.016).empty());
+}
+
+// --- ControlMap: properties ------------------------------------------------------------------
+
+IVF_TEST(property_targets)
+{
+    auto thing = std::make_shared<Thing>();
+    ControlMap map;
+    map.addTarget("thing", "Thing", thing);
+
+    auto target = map.target("thing");
+    IVF_CHECK(target != nullptr);
+    const auto slots = target->slots();
+    IVF_CHECK(slots.size() == 6u); // Intensity, Count, Enabled, Color x3 (no string, no read-only)
+    IVF_CHECK(target->slot("Color", 2).has_value());
+    IVF_CHECK(!target->slot("Label", -1).has_value());
+
+    Binding intensity = ccBinding(1, TargetKind::Property, "Intensity");
+    intensity.target = "thing";
+    map.addBinding(intensity);
+    IVF_CHECK(map.range(intensity) == std::make_pair(0.0f, 2.0f));
+    Binding green = ccBinding(2, TargetKind::Property, "Color");
+    green.target = "thing";
+    green.component = 1;
+    map.addBinding(green);
+    Binding count = ccBinding(3, TargetKind::Property, "Count");
+    count.target = "thing";
+    map.addBinding(count);
+    Binding enabled = noteBinding(40, TargetKind::Property, "Enabled");
+    enabled.target = "thing";
+    enabled.response.button = ButtonMode::Toggle;
+    map.addBinding(enabled);
+
+    send(map, MidiMessage::controlChange(0, 1, 127));
+    send(map, MidiMessage::controlChange(0, 2, 127));
+    send(map, MidiMessage::controlChange(0, 3, 64));
+    send(map, MidiMessage::noteOn(0, 40, 100));
+    map.update(0.016);
+    IVF_CHECK_NEAR(thing->intensity, 2.0f, 1e-5);
+    IVF_CHECK_NEAR(thing->color.y, 1.0f, 1e-5);
+    IVF_CHECK_NEAR(thing->color.x, 0.1f, 1e-6);
+    IVF_CHECK(thing->count == 5);
+    IVF_CHECK(thing->enabled);
+    IVF_CHECK(thing->changes >= 4);
+
+    // Unchanged values are not written again
+    const int changes = thing->changes;
+    map.update(0.016);
+    IVF_CHECK(thing->changes == changes);
+
+    // A destroyed object: bindings stay, nothing is written
+    thing.reset();
+    IVF_CHECK(!map.target("thing")->valid());
+    send(map, MidiMessage::controlChange(0, 1, 0));
+    map.update(0.016);
+    IVF_CHECK(map.bindings().size() == 4u);
+    IVF_CHECK(!map.targetAvailable(map.bindings()[0]));
+}
+
+IVF_TEST(bindings_wait_for_their_target)
+{
+    ControlMap map;
+    Binding b = ccBinding(1, TargetKind::Property, "Intensity");
+    b.target = "later";
+    map.addBinding(b);
+    IVF_CHECK(!map.targetAvailable(b));
+    send(map, MidiMessage::controlChange(0, 1, 127));
+    map.update(0.016); // no target: nothing happens
+    IVF_CHECK(!map.bindingActive(0));
+
+    Thing thing;
+    map.addTarget("later", "Later", &thing);
+    IVF_CHECK(map.targetAvailable(b));
+    map.update(0.016);
+    IVF_CHECK(thing.intensity == 0.25f); // still as set up until the control moves
+    send(map, MidiMessage::controlChange(0, 1, 127));
+    map.update(0.016);
+    IVF_CHECK_NEAR(thing.intensity, 2.0f, 1e-5);
+}
+
+IVF_TEST(add_binding_collisions)
+{
+    ControlMap map;
+    map.addBinding(ccBinding(1, TargetKind::Param, "a"));
+    map.addBinding(ccBinding(2, TargetKind::Param, "b"));
+    IVF_CHECK(map.bindings().size() == 2u);
+    map.addBinding(ccBinding(1, TargetKind::Param, "c")); // same control: replaces "a"
+    IVF_CHECK(map.bindings().size() == 2u);
+    IVF_CHECK(!map.findBinding(TargetKind::Param, "", "a"));
+    map.addBinding(ccBinding(5, TargetKind::Param, "b")); // same target: replaces CC 2
+    IVF_CHECK(map.bindings().size() == 2u);
+    IVF_CHECK(map.bindings()[*map.findBinding(TargetKind::Param, "", "b")].source.number == 5);
+    IVF_CHECK(map.modified());
+
+    // Several controls on one target are fine when set as a whole (from a file)
+    map.setBindings({ccBinding(1, TargetKind::Param, "x"), ccBinding(2, TargetKind::Param, "x")});
+    IVF_CHECK(map.bindings().size() == 2u);
+    map.removeBindings(TargetKind::Param, "", "x");
+    IVF_CHECK(map.bindings().empty());
+}
+
+// --- MIDI learn ------------------------------------------------------------------------------
+
+IVF_TEST(learn_absolute_knob)
+{
+    ControlMap map;
+    map.param("speed", 0.0f, 5.0f);
+    map.learn({TargetKind::Param, "", "speed", -1});
+    IVF_CHECK(map.learning());
+    for (int v = 40; v < 50; ++v)
+        send(map, MidiMessage::controlChange(3, 12, v), "mixer");
+    map.update(0.1);
+    IVF_CHECK(map.learning()); // still listening
+    auto events = map.update(0.3);
+    IVF_CHECK(!map.learning());
+    IVF_CHECK(events.size() == 1u && events[0].type == ControlEvent::Type::Learned);
+    IVF_CHECK(map.bindings().size() == 1u);
+    const Source &s = map.bindings()[0].source;
+    IVF_CHECK(s.type == SourceType::ControlChange && s.number == 12 && s.channel == 3 && s.device == "mixer");
+    IVF_CHECK(s.encoding == Encoding::Absolute);
+}
+
+IVF_TEST(learn_detects_encoders_and_14_bit)
+{
+    struct Case {
+        std::vector<int> values;
+        Encoding expected;
+    };
+    for (const Case &c : {Case{{1, 1, 1, 2}, Encoding::TwosComplement}, Case{{127, 127, 126}, Encoding::TwosComplement},
+                          Case{{65, 65, 66, 65}, Encoding::BinaryOffset}, Case{{63, 63, 63}, Encoding::BinaryOffset},
+                          Case{{1, 1, 65, 65}, Encoding::SignMagnitude}})
+    {
+        ControlMap map;
+        map.learn({TargetKind::Param, "", "angle", -1});
+        for (int v : c.values)
+            send(map, MidiMessage::controlChange(0, 20, v));
+        map.update(1.0);
+        IVF_CHECK(map.bindings().size() == 1u && map.bindings()[0].source.encoding == c.expected);
+    }
+
+    ControlMap map;
+    map.learn({TargetKind::Param, "", "fine", -1});
+    for (int v = 0; v < 4; ++v)
+    {
+        send(map, MidiMessage::controlChange(0, 5, 60 + v));
+        send(map, MidiMessage::controlChange(0, 37, v * 20));
+    }
+    map.update(1.0);
+    IVF_CHECK(map.bindings().size() == 1u && map.bindings()[0].source.type == SourceType::ControlChange14 &&
+              map.bindings()[0].source.number == 5);
+}
+
+IVF_TEST(learn_pad_and_cancel)
+{
+    Thing thing;
+    ControlMap map;
+    map.addTarget("thing", "Thing", &thing);
+    map.learn({TargetKind::Property, "thing", "Enabled", -1});
+    send(map, MidiMessage::noteOff(9, 30)); // releases are ignored
+    send(map, MidiMessage::noteOn(9, 36, 90), "pads");
+    map.update(0.016); // a pad is known at once
+    IVF_CHECK(!map.learning());
+    IVF_CHECK(map.bindings().size() == 1u);
+    const Binding &b = map.bindings()[0];
+    IVF_CHECK(b.source.type == SourceType::Note && b.source.number == 36 && b.target == "thing");
+    IVF_CHECK(b.response.button == ButtonMode::Toggle); // a pad on a switch toggles it
+
+    map.setLearnTimeout(2.0);
+    map.learn({TargetKind::Trigger, "", "burst", -1});
+    map.update(1.0);
+    IVF_CHECK(map.learning());
+    auto events = map.update(1.5);
+    IVF_CHECK(!map.learning());
+    IVF_CHECK(events.size() == 1u && events[0].type == ControlEvent::Type::LearnTimedOut);
+
+    map.learn({TargetKind::Trigger, "", "burst", -1});
+    map.cancelLearn();
+    send(map, MidiMessage::noteOn(9, 37, 90), "pads");
+    map.update(1.0);
+    IVF_CHECK(map.bindings().size() == 1u);
+}
+
+// --- Files and devices -----------------------------------------------------------------------
+
+IVF_TEST(save_load_reload)
+{
+    const auto path = tempFile("bindings.json");
+    {
+        ControlMap map;
+        map.setFileDevices({{"mixer", "nano"}});
+        Binding b = ccBinding(7, TargetKind::Param, "speed");
+        b.source.device = "mixer";
+        b.response.hasRange = true;
+        b.response.max = 4.0f;
+        map.addBinding(b);
+        IVF_CHECK(map.saveFile(path).has_value());
+        IVF_CHECK(!map.modified());
+    }
+
+    ControlMap map;
+    IVF_CHECK(map.loadFile(path).has_value());
+    IVF_CHECK(map.bindings().size() == 1u);
+    IVF_CHECK(map.fileDevices().at("mixer") == "nano");
+    IVF_CHECK(!map.reloadIfChanged());
+
+    {
+        std::ofstream out(path, std::ios::trunc);
+        out << R"({"bindings": [{"cc": 1, "param": "a"}, {"cc": 2, "param": "b"}]})";
+    }
+    std::filesystem::last_write_time(path, std::filesystem::last_write_time(path) + std::chrono::seconds(2));
+    IVF_CHECK(map.reloadIfChanged());
+    IVF_CHECK(map.bindings().size() == 2u);
+
+    // A broken file keeps the bindings
+    {
+        std::ofstream out(path, std::ios::trunc);
+        out << "{ broken";
+    }
+    std::filesystem::last_write_time(path, std::filesystem::last_write_time(path) + std::chrono::seconds(4));
+    IVF_CHECK(!map.reloadIfChanged());
+    IVF_CHECK(map.bindings().size() == 2u);
+    IVF_CHECK(!map.loadFile(tempFile("missing.json")).has_value());
+
+    std::error_code ec;
+    std::filesystem::remove(path, ec);
+}
+
+IVF_TEST(devices_inject)
+{
+    auto devices = MidiDevices::create();
+    devices->setEnabled(false);
+    ControlMap map;
+    float &speed = map.param("speed", 0.0f, 1.0f);
+    Binding b = ccBinding(7, TargetKind::Param, "speed");
+    b.source.device = "mixer";
+    map.addBinding(b);
+
+    devices->inject("pads", MidiMessage::controlChange(0, 7, 127)); // other device
+    map.update(0.016, *devices);
+    IVF_CHECK(speed == 0.0f);
+    devices->inject("mixer", MidiMessage::controlChange(0, 7, 127));
+    map.update(0.016, *devices);
+    IVF_CHECK_NEAR(speed, 1.0f, 1e-6);
+    IVF_CHECK(devices->recentMessages().size() == 2u);
+    IVF_CHECK(devices->poll().empty());
+}
+
+IVF_TEST_MAIN()

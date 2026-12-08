@@ -71,6 +71,18 @@
         "rtmidi"
       ]
     },
+    "midi-control": {
+      "description": "ivfmidi: MIDI control - controllers mapped to properties and parameters, MIDI learn (ivf2::ivfmidi)",
+      "dependencies": [
+        {
+          "name": "ivf2",
+          "default-features": false,
+          "features": [
+            "midi"
+          ]
+        }
+      ]
+    },
     "music": {
       "description": "ivfmusic: scenes driven by a song (ivf2::ivfmusic)",
       "dependencies": [

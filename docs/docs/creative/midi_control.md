@@ -96,7 +96,7 @@ Learning a binding replaces the target's previous binding and any other use of t
 F5 opens the panel, which has three tabs:
 
 - **Controls** lists the targets and their values. Each value has its control (green once in effect), **Learn**, **Edit** and **x** (clear). Triggers, actions and bindings whose target is missing follow at the end.
-- **Devices** shows the devices and their state, and the MIDI ports.
+- **Devices** lists the MIDI inputs. Tick the controllers to use: the choice is saved as `devices` in the bindings file, so it holds for the next run. With none ticked, every hardware input is used.
 - **Monitor** shows the latest messages, which tells you what a control sends.
 
 **Edit** sets how a control responds:
@@ -152,7 +152,7 @@ The file is JSON with comments allowed. It reads the controls files of ivfmusic'
 }
 ```
 
-- **`devices`** maps an alias to part of a MIDI port name (case-insensitive). Each device is opened when its port appears, also when it is plugged in later. Without a `devices` section, every hardware input is opened, and virtual and loopback ports are skipped.
+- **`devices`** maps an alias to part of a MIDI port name (case-insensitive). Each device is opened when its port appears, also when it is plugged in later. Without a `devices` section, every hardware input is opened, and virtual and loopback ports are skipped. The Devices tab of the panel writes this section for you. A binding whose `device` is not listed waits for it (a warning, not an error).
 - **Sources:** `cc`, `cc14` (0-31), `note` or `polypressure` (with a number), or `pitchbend`, `pressure` or `program` (`true`).
 - **Optional filters:** `channel` (1-16) and `device` (an alias).
 - **Targets:** exactly one of `param`, `trigger`, `action`, or `property` together with `target`.

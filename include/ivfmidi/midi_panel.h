@@ -25,7 +25,8 @@ namespace ivfmidi {
  *   control to bind it), the control it is bound to, Clear, and an editor for the binding
  *   (range, curve, smoothing, pickup, button mode, velocity, steps, encoder). Then triggers,
  *   actions, and bindings whose target is missing.
- * - **Devices**: configured devices and their state, the MIDI ports, rescan.
+ * - **Devices**: the MIDI inputs, with a checkbox to choose the controllers to use (saved as
+ *   the bindings file's "devices"), the state of each device, rescan.
  * - **Monitor**: the latest messages, to see what a control sends.
  *
  * At the bottom: the bindings file with Save and Revert, and recording of a replay when a
@@ -42,6 +43,7 @@ public:
     void setRecorder(MidiRecorder *recorder, std::filesystem::path path);
 
 protected:
+    void doPreDraw() override;
     void doDraw() override;
 
 private:
@@ -50,6 +52,7 @@ private:
                      const std::string &label, std::optional<float> value);
     void drawBindingEditor(size_t index);
     void drawDevices();
+    void selectPort(const std::string &port, bool use);
     void drawMonitor();
     void drawFooter();
 

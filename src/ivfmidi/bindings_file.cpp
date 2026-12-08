@@ -1,5 +1,7 @@
 #include <ivfmidi/bindings_file.h>
 
+#include <ivf/logger.h>
+
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -370,9 +372,12 @@ ivf::Result<BindingsFile> parseBindings(std::string_view text, const std::string
             {
                 return fail(label + e.what());
             }
+            // Kept: the device may have been unselected in the panel and come back later
             if (!binding.source.device.empty() && !file.devices.empty() &&
                 !file.devices.count(binding.source.device))
-                return fail(label + "unknown device \"" + binding.source.device + "\"");
+                ivf::logWarning(origin + ": " + label + "device \"" + binding.source.device +
+                                    "\" is not in \"devices\"; the binding waits for it",
+                                kContext);
             file.bindings.push_back(std::move(binding));
         }
     }

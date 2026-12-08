@@ -59,9 +59,10 @@ void ivfui::UiWindow::update()
 
 void ivfui::UiWindow::setSize(int width, int height)
 {
+    // Applied in doPreDraw(), just before the window begins (an ImGui call here would size
+    // whichever window happens to begin next)
     m_width = width;
     m_height = height;
-    ImGui::SetNextWindowSize(ImVec2(static_cast<float>(m_width), static_cast<float>(m_height)), ImGuiCond_FirstUseEver);
 }
 
 int ivfui::UiWindow::width() const

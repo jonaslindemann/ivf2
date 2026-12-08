@@ -5,8 +5,10 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cfloat>
 #include <cstdio>
 #include <deque>
+#include <map>
 #include <set>
 
 namespace ivfmidi {
@@ -109,6 +111,13 @@ void MidiPanel::setRecorder(MidiRecorder *recorder, std::filesystem::path path)
     m_recordPath = std::move(path);
 }
 
+void MidiPanel::doPreDraw()
+{
+    ivfui::UiWindow::doPreDraw();
+    // Tabs, a list and the footer need room; a smaller window would show nothing
+    ImGui::SetNextWindowSizeConstraints(ImVec2(360.0f, 320.0f), ImVec2(FLT_MAX, FLT_MAX));
+}
+
 void MidiPanel::doDraw()
 {
     if (!m_map)
@@ -128,26 +137,29 @@ void MidiPanel::doDraw()
             m_map->cancelLearn();
     }
 
-    const float footer = ImGui::GetFrameHeightWithSpacing() * 2.0f + ImGui::GetStyle().ItemSpacing.y;
+    // Room for the footer, but the tabs keep some height whatever the window size
+    const float footerHeight = ImGui::GetFrameHeightWithSpacing() * 2.0f + ImGui::GetStyle().ItemSpacing.y;
+    const float available = ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing(); // tab bar
+    const float childHeight = std::max(available - footerHeight, ImGui::GetFrameHeightWithSpacing() * 4.0f);
     if (ImGui::BeginTabBar("##midiTabs"))
     {
         if (ImGui::BeginTabItem("Controls"))
         {
-            ImGui::BeginChild("##controls", ImVec2(0, -footer));
+            ImGui::BeginChild("##controls", ImVec2(0, childHeight));
             drawControls();
             ImGui::EndChild();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Devices"))
         {
-            ImGui::BeginChild("##devices", ImVec2(0, -footer));
+            ImGui::BeginChild("##devices", ImVec2(0, childHeight));
             drawDevices();
             ImGui::EndChild();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Monitor"))
         {
-            ImGui::BeginChild("##monitor", ImVec2(0, -footer));
+            ImGui::BeginChild("##monitor", ImVec2(0, childHeight));
             drawMonitor();
             ImGui::EndChild();
             ImGui::EndTabItem();
@@ -434,34 +446,97 @@ void MidiPanel::drawDevices()
     if (ImGui::Button("Rescan"))
         m_devices->rescan();
 
-    ImGui::SeparatorText("Devices");
     const auto devices = m_devices->devices();
-    if (devices.empty())
-        ImGui::TextDisabled("None open.");
+    const bool automatic = m_devices->configuredDevices().empty();
+
+    ImGui::SeparatorText("MIDI inputs");
+    if (m_devices->ports().empty())
+        ImGui::TextDisabled("No MIDI inputs. Plug in a controller and press Rescan.");
+    for (size_t i = 0; i < m_devices->ports().size(); ++i)
+    {
+        const std::string &port = m_devices->ports()[i];
+        const auto device = std::find_if(devices.begin(), devices.end(),
+                                         [&](const MidiDevices::DeviceStatus &d) { return d.portName == port; });
+        bool used = device != devices.end();
+        ImGui::PushID(static_cast<int>(i));
+        if (ImGui::Checkbox(port.c_str(), &used))
+            selectPort(port, used);
+        ImGui::SameLine();
+        if (device != devices.end() && device->notResponding)
+            ImGui::TextColored(kWarn, "not responding");
+        else if (device != devices.end() && device->connected)
+            ImGui::TextColored(kGood, "as \"%s\"", device->alias.c_str());
+        else if (ivf::MidiController::isVirtualPort(port))
+            ImGui::TextDisabled("virtual");
+        ImGui::PopID();
+    }
+    ImGui::TextDisabled(automatic ? "Using every hardware input. Tick inputs to choose."
+                                  : "Saved as \"devices\" in the bindings file.");
+
+    // Configured devices that are not plugged in
+    bool header = false;
     for (const auto &d : devices)
     {
-        if (d.notResponding)
-            ImGui::TextColored(kWarn, "%s: not responding", d.alias.c_str());
-        else if (d.connected)
-            ImGui::TextColored(kGood, "%s: %s", d.alias.c_str(), d.portName.c_str());
-        else
-            ImGui::TextDisabled("%s: waiting for \"%s\"", d.alias.c_str(), d.match.c_str());
-    }
-    if (m_devices->configuredDevices().empty())
-    {
-        int policy = static_cast<int>(m_devices->autoOpen());
-        ImGui::SetNextItemWidth(200.0f);
-        if (ImGui::Combo("Without configured devices", &policy, "open none\0open the first\0open all\0"))
-            m_devices->setAutoOpen(static_cast<AutoOpen>(policy));
+        if (d.connected || d.notResponding)
+            continue;
+        if (!header)
+        {
+            ImGui::SeparatorText("Waiting for");
+            header = true;
+        }
+        ImGui::PushID(d.alias.c_str());
+        ImGui::TextDisabled("%s (\"%s\")", d.alias.c_str(), d.match.c_str());
+        ImGui::SameLine();
+        if (ImGui::SmallButton("x"))
+        {
+            auto config = m_devices->configuredDevices();
+            config.erase(d.alias);
+            m_map->setFileDevices(config);
+        }
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Stop waiting for this device");
+        ImGui::PopID();
     }
 
-    ImGui::SeparatorText("Ports");
-    if (m_devices->ports().empty())
-        ImGui::TextDisabled("No MIDI input ports.");
-    for (const auto &port : m_devices->ports())
-        ImGui::BulletText("%s%s", port.c_str(), ivf::MidiController::isVirtualPort(port) ? " (virtual)" : "");
+    ImGui::Spacing();
     ImGui::TextWrapped("On Windows a port can be open in one program at a time; close other MIDI "
                        "software if a device does not connect.");
+}
+
+void MidiPanel::selectPort(const std::string &port, bool use)
+{
+    // Ports are configured by name, without the number some systems append ("nanoKONTROL2 1"),
+    // so the device is found again when it is plugged into another USB port
+    std::string name = port;
+    const auto space = name.find_last_of(' ');
+    if (space != std::string::npos && space + 1 < name.size() &&
+        std::all_of(name.begin() + static_cast<std::ptrdiff_t>(space) + 1, name.end(),
+                    [](unsigned char c) { return std::isdigit(c) != 0; }))
+        name.erase(space);
+
+    std::map<std::string, std::string> config = m_devices->configuredDevices();
+    if (config.empty())
+    {
+        // Until now every hardware input was used: keep those that are open
+        for (const auto &d : m_devices->devices())
+            if (d.connected)
+                config[d.alias] = d.portName;
+    }
+
+    if (use)
+    {
+        std::string alias = name;
+        for (int n = 2; config.count(alias) && config[alias] != name; ++n)
+            alias = name + " " + std::to_string(n);
+        config[alias] = name;
+    }
+    else
+    {
+        const std::string wanted = lower(port);
+        std::erase_if(config, [&](const auto &entry) { return wanted.find(lower(entry.second)) != std::string::npos; });
+    }
+    // Passed to the devices by the next update, and saved with the bindings
+    m_map->setFileDevices(config);
 }
 
 void MidiPanel::drawMonitor()

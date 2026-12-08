@@ -190,8 +190,9 @@ IVF_TEST(bindings_file_errors)
     IVF_CHECK(!parseBindings(R"({"bindings": [{"cc": 1, "property": "Intensity"}]})").has_value());
     IVF_CHECK(!parseBindings(R"({"bindings": [{"note": 1, "param": "a", "encoding": "twos-complement"}]})")
                    .has_value());
-    IVF_CHECK(!parseBindings(R"({"devices": {"a": "x"}, "bindings": [{"device": "b", "cc": 1, "param": "a"}]})")
-                   .has_value());
+    // A device missing from "devices" is a warning: the binding waits for it
+    IVF_CHECK(parseBindings(R"({"devices": {"a": "x"}, "bindings": [{"device": "b", "cc": 1, "param": "a"}]})")
+                  .has_value());
     IVF_CHECK(!parseBindings(R"({"bindings": [{"cc": 1, "param": "a", "curve": "wobbly"}]})").has_value());
 }
 

@@ -34,6 +34,7 @@
 #include <ivfui/ui_input_dialog.h>
 #include <ivfui/render_stats_window.h>
 #include <ivfui/shortcuts_window.h>
+#include <ivfui/scene_window_extension.h>
 
 #include <optional>
 
@@ -119,6 +120,10 @@ private:
     UiInputDialogPtr m_inputDialog; ///< Generic input dialog.
 
     std::vector<ivf::EffectPtr> m_effects; ///< List of post-processing effects.
+
+    std::vector<SceneWindowExtensionPtr> m_extensions; ///< Created after onSetup().
+    std::vector<ivf::Key> m_reservedKeys;               ///< Keys extensions are not offered.
+    bool m_extensionsEnabled{true};
 
     std::vector<ivf::PlanarReflectionPtr> m_reflections; ///< Reflection passes rendered before the scene.
 
@@ -291,6 +296,23 @@ public:
      * @param uiWindow Shared pointer to the UI window.
      */
     void addUiWindow(ivfui::UiWindowPtr uiWindow);
+
+    /// @name Extensions (scene_window_extension.h)
+    ///@{
+    /**
+     * @brief Keep @p key for the application: extensions (such as MIDI control's F5/F6) are
+     *        not offered it. Call in the constructor or onSetup().
+     */
+    void reserveKey(ivf::Key key);
+    [[nodiscard]] bool isKeyReserved(ivf::Key key) const;
+
+    /** @brief Create no extensions for this window (call before onSetup() returns; default on). */
+    void setExtensionsEnabled(bool enabled);
+    [[nodiscard]] bool extensionsEnabled() const;
+
+    /** @brief The extensions created after onSetup(). */
+    [[nodiscard]] const std::vector<SceneWindowExtensionPtr> &extensions() const;
+    ///@}
 
     /**
      * @brief Add a post-processing effect to the scene.

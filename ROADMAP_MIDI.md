@@ -11,8 +11,8 @@ existing APIs were checked against the headers listed; verify signatures before 
 
 **Status (December 2026):** phases 1 and 2 are done (library `ivf2::ivfmidi` with panel, on-screen
 controller, `ControlSurface` and example `midi_controls1`; see the *Done:* notes); phase 2b (MIDI
-in every scene window), the port of the demo application (phase 2's last check) and phase 3 are
-next. Decisions 1 and 2 are taken; phase 1 follows the proposals of decisions 4 and 5,
+in every scene window) is done too; the port of the demo application (phase 2's last check) and
+phase 3 are next. Decisions 1 and 2 are taken; phase 1 follows the proposals of decisions 4 and 5,
 which are still open (see the end).
 
 ## Goals and constraints
@@ -252,6 +252,18 @@ controller, bindings saved per application.
 with F5, learns effect and node properties from the inspectors' right-click menu, and keeps the
 bindings between runs; the visual tests are unchanged.
 
+*Done:* (December 2026) `ivfui::SceneWindowExtensions` (`scene_window_extension.h`) with
+`GLFWSceneWindow::reserveKey()`, `setExtensionsEnabled()` and `extensions()`;
+`ivfmidi::enableForSceneWindows()` (`scene_window_midi.h`; bindings `<name>_midi.json`, the
+second window `<name>_midi_2.json`); `add_ivf2_example()` generates `<name>_midi_autostart.cpp`
+(option `NO_MIDI`, used by the launcher); `ControlSurface` adds the target `window` and resolves
+`node:<name>` bindings in the scene (also nodes added later, checked every second); the music
+scenes reserve F5/F6. Notes:
+- the extension is created in unattended runs too (no ports, no file), so the visual tests run
+  it;
+- open: naming the interesting nodes of the examples (most have none, so only their effects and
+  output settings can be learned); the shortcuts window lists F5/F6 in every example.
+
 ---
 
 ## Phase 3 — `LiveControls` on `ivfmidi`
@@ -348,6 +360,6 @@ music scene guide describes learn and the panel.
    revisit with phase 4).
 5. **Named parameters:** owned by the `ControlMap` (proposed; references stay valid), or bound to
    variables the application owns (`map.bind("speed", &m_speed, 0, 5)`), or both.
-6. **MIDI in every scene window (phase 2b):** on for all examples through `add_ivf2_example()`
-   and opt-in for other applications (proposed), or opt-in everywhere (an example option or
-   `IVF2_MIDI=1`).
+6. **MIDI in every scene window (phase 2b):** *Taken:* on for all examples through
+   `add_ivf2_example()` (off with `NO_MIDI` or `IVF2_MIDI=0`), opt-in for other applications
+   (`enableForSceneWindows()` in `main()`).

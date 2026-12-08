@@ -11,7 +11,8 @@ add_ivf2_example(ivf2_launcher
         corridor_builder.cpp corridor_builder.h
         launcher_window.cpp launcher_window.h
         process_runner.cpp process_runner.h
-    EXTRA_LIBS nlohmann_json::nlohmann_json)
+    EXTRA_LIBS nlohmann_json::nlohmann_json
+    NO_MIDI) # the launcher starts the examples, which have MIDI themselves
 
 include(ivf2_example_catalog)
 ivf2_write_example_catalog(ivf2_launcher

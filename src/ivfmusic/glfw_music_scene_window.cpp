@@ -102,6 +102,9 @@ GLFWMusicSceneWindow::GLFWMusicSceneWindow(const MusicSceneConfig &config)
     : GLFWSceneWindow(config.width, config.height, config.title, monitorFor(config)), m_config(config),
       m_pathCamera(ivfui::PathCameraManipulator::create())
 {
+    // The live panel and take recording (F5/F6) are this window's own keys
+    reserveKey(ivf::Key::F5);
+    reserveKey(ivf::Key::F6);
 }
 
 int GLFWMusicSceneWindow::onSetup()

@@ -946,6 +946,8 @@ int ivfui::GLFWSceneWindow::doSetup()
 
     this->doPreSetup();
     auto retVal = onSetup();
+    if (retVal == 0 && m_extensionsEnabled)
+        m_extensions = SceneWindowExtensions::create(*this); // after the application's effects and nodes
     this->doPostSetup();
     this->doSetupMainMenu();
 
@@ -1120,7 +1122,35 @@ void GLFWSceneWindow::doUpdate()
     renderContext()->resourceWatcher()->update(dt); // textures, models and shaders (ShaderWatcher)
     TimeController::instance()->update(frameTime());
     updateSceneBehaviors(m_scene.get(), dt);
+    for (const auto &extension : m_extensions)
+        extension->update(frameTime());
     GLFWWindow::doUpdate();  // calls onUpdate()
+}
+
+void GLFWSceneWindow::reserveKey(ivf::Key key)
+{
+    if (!isKeyReserved(key))
+        m_reservedKeys.push_back(key);
+}
+
+bool GLFWSceneWindow::isKeyReserved(ivf::Key key) const
+{
+    return std::find(m_reservedKeys.begin(), m_reservedKeys.end(), key) != m_reservedKeys.end();
+}
+
+void GLFWSceneWindow::setExtensionsEnabled(bool enabled)
+{
+    m_extensionsEnabled = enabled;
+}
+
+bool GLFWSceneWindow::extensionsEnabled() const
+{
+    return m_extensionsEnabled;
+}
+
+const std::vector<SceneWindowExtensionPtr> &GLFWSceneWindow::extensions() const
+{
+    return m_extensions;
 }
 
 void GLFWSceneWindow::doPostSetup()
@@ -1451,6 +1481,12 @@ void ivfui::GLFWSceneWindow::doKey(ivf::Key key, int scancode, ivf::InputAction 
                 m_camManip->restoreStateFromSlot(slot);
         }
     }
+
+    // Extensions (scene_window_extension.h) get the keys the application did not reserve
+    if (!typing && !isKeyReserved(key))
+        for (const auto &extension : m_extensions)
+            if (extension->key(key, action, mods))
+                break;
 
     if (mods.shift())
     {

@@ -29,6 +29,8 @@ class GLFWSceneWindow;
 
 namespace ivfmidi {
 
+class WindowSettingsTarget;
+
 /**
  * @class ControlSurface
  * @brief Everything a scene window needs to be played with a MIDI controller.
@@ -58,6 +60,9 @@ namespace ivfmidi {
  * - the MIDI panel (F5) and the on-screen controller (F6), listed in the shortcuts window;
  * - "MIDI learn" and "Clear MIDI binding" in the right-click menu of the inspectors'
  *   properties (effect inspector, scene inspector, object inspectors);
+ * - the window's output settings (exposure, gamma, tone mapping, FXAA) as the target "window";
+ * - bindings to "node:<name>" find the node in the window's scene by name (also nodes added
+ *   later), so learned node bindings work again after a restart;
  * - the bindings file: loaded, reloaded when edited, saved after changes (autosave);
  * - replays: `IVF2_MIDI_REPLAY=<file>` plays a recording; setDemoReplay() gives one for
  *   unattended runs (visual tests), so the mapping is exercised without ports.
@@ -110,6 +115,9 @@ public:
     /** @brief Where "Record replay" in the panel saves (default: next to the bindings file). */
     void setRecordingPath(const std::filesystem::path &path);
 
+    /** @brief Whether @p window has a ControlSurface (enableForSceneWindows() skips those). */
+    [[nodiscard]] static bool hasSurface(const ivfui::GLFWSceneWindow &window);
+
     [[nodiscard]] const std::shared_ptr<ControlMap> &map() const
     {
         return m_map;
@@ -140,12 +148,14 @@ private:
     void syncEffects();
     std::string effectId(const ivf::Effect *effect, int index) const;
     void startReplay(const std::filesystem::path &path);
+    void resolveNodes(); ///< Register the scene's nodes that bindings name ("node:<name>").
 
     ivfui::GLFWSceneWindow *m_window{nullptr};
     std::shared_ptr<ControlMap> m_map;
     std::shared_ptr<MidiDevices> m_devices;
     std::shared_ptr<MidiPanel> m_panel;
     std::shared_ptr<VirtualController> m_controller;
+    std::shared_ptr<WindowSettingsTarget> m_windowSettings;
     MidiRecorder m_recorder;
     std::optional<MidiReplay> m_replay;
 

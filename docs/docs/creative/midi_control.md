@@ -64,9 +64,32 @@ Link the library with `target_link_libraries(app PRIVATE ivf2::midi)` (CMake opt
 
 A control does nothing until it is moved, so the scene starts as you set it up. Values are written in `update()`, on the main thread.
 
+### MIDI in every scene window
+
+Applications don't need any code in their windows. Call `ivfmidi::enableForSceneWindows()` in `main()` before running, and every `GLFWSceneWindow` gets its own `ControlSurface`:
+
+```cpp
+#include <ivfmidi/scene_window_midi.h>
+
+int main()
+{
+    ivfmidi::enableForSceneWindows({"my_app"}); // bindings in my_app_midi.json
+    auto app = ivfui::GLFWApplication::create();
+    ...
+}
+```
+
+All examples do this through a source that `add_ivf2_example()` generates, so any example can be played with a controller: press F5, right-click a property in the effect or scene inspector (E, S) and choose **MIDI learn**. The bindings are saved in `<example>_midi.json` in the working directory, once the first binding is learned. Set `IVF2_MIDI=0` to turn it off.
+
+- Each window can control its effects, its named nodes, and its output settings (target `window`: exposure, gamma, tone mapping, FXAA). Variables of the application still need `param()`.
+- A window that creates its own `ControlSurface` in `onSetup()` gets no second one. Neither does a window that calls `setExtensionsEnabled(false)`.
+- `reserveKey(ivf::Key::F5)` keeps a key for the window's own use. The music scenes keep F5 and F6 this way.
+
+The mechanism is general: `ivfui::SceneWindowExtensions` (`scene_window_extension.h`) holds factories whose extensions every scene window creates after `onSetup()`. Each frame it updates them before `onUpdate()`, and it offers them the keys its built-in shortcuts don't use.
+
 ## Targets and ids
 
-Bindings refer to targets by id, so a bindings file still works the next time the program runs. Effects are registered as `effect:<name>`, and nodes added with `addNode()` as `node:<name>`. Give them names: an unnamed effect gets its position in the effect list as id, which changes when effects are reordered.
+Bindings refer to targets by id, so a bindings file still works the next time the program runs. Effects are registered as `effect:<name>`, and nodes added with `addNode()` as `node:<name>`. A binding to `node:<name>` also finds the node in the window's scene by its name, so nodes learned from the scene inspector work again after a restart. Give them names: an unnamed effect gets its position in the effect list as id, which changes when effects are reordered, and an unnamed node cannot be learned. The window's output settings are the target `window`.
 
 A property's range is the default range of a binding. Properties without a range use [0, 1], so give the binding a `"range"`. Vectors (colours, positions) are bound per component. Booleans switch at the middle of the range, and integers are rounded.
 

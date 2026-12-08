@@ -11,6 +11,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <functional>
+#include <unordered_set>
 
 namespace ivfmidi {
 
@@ -24,12 +26,87 @@ bool envSet(const char *name)
     return value != nullptr && value[0] != '\0';
 }
 
+// Windows that have a ControlSurface (enableForSceneWindows() gives the others one)
+std::unordered_set<const ivfui::GLFWSceneWindow *> &surfaceWindows()
+{
+    static std::unordered_set<const ivfui::GLFWSceneWindow *> windows;
+    return windows;
+}
+
+ivf::NodePtr findNode(const ivf::CompositeNodePtr &group, const std::string &name)
+{
+    if (!group)
+        return nullptr;
+    for (size_t i = 0; i < group->count(); ++i)
+    {
+        auto node = group->at(i);
+        if (!node)
+            continue;
+        if (node->name() == name)
+            return node;
+        if (auto found = findNode(std::dynamic_pointer_cast<ivf::CompositeNode>(node), name))
+            return found;
+    }
+    return nullptr;
+}
+
 } // namespace
+
+/**
+ * The window's HDR output settings as a target ("window"): exposure, gamma, tone mapping and
+ * FXAA. The values are read from the window before each update, so pickup and the
+ * on-screen controller see the current ones.
+ */
+class WindowSettingsTarget : public ivf::PropertyInspectable {
+public:
+    explicit WindowSettingsTarget(ivfui::GLFWSceneWindow &window) : m_window(&window)
+    {
+        read();
+    }
+
+    void read()
+    {
+        m_exposure = m_window->exposure();
+        m_gamma = m_window->gamma();
+        m_toneMapping = static_cast<int>(m_window->toneMapping());
+        m_fxaa = m_window->fxaa();
+    }
+
+protected:
+    void setupProperties() override
+    {
+        addProperty("Exposure", &m_exposure, 0.0, 4.0, "Output");
+        addProperty("Gamma", &m_gamma, 1.0, 3.0, "Output");
+        addProperty("Tone mapping", &m_toneMapping, 0.0, static_cast<double>(ivf::ToneMappingCount - 1), "Output");
+        addProperty("FXAA", &m_fxaa, "Output");
+    }
+
+    void onPropertyChanged(const std::string &name) override
+    {
+        if (name == "Exposure" && m_exposure != m_window->exposure())
+            m_window->setExposure(m_exposure);
+        else if (name == "Gamma" && m_gamma != m_window->gamma())
+            m_window->setGamma(m_gamma);
+        else if (name == "Tone mapping" && m_toneMapping != static_cast<int>(m_window->toneMapping()))
+            m_window->setToneMapping(
+                static_cast<ivf::ToneMapping>(std::clamp(m_toneMapping, 0, ivf::ToneMappingCount - 1)));
+        else if (name == "FXAA" && m_fxaa != m_window->fxaa())
+            m_window->setFxaa(m_fxaa);
+    }
+
+private:
+    ivfui::GLFWSceneWindow *m_window;
+    float m_exposure{1.0f};
+    float m_gamma{1.0f};
+    int m_toneMapping{0};
+    bool m_fxaa{false};
+};
 
 ControlSurface::ControlSurface(ivfui::GLFWSceneWindow &window, const std::filesystem::path &bindingsFile)
     : m_window(&window), m_map(ControlMap::create()), m_devices(MidiDevices::create())
 {
     m_unattended = envSet("IVF2_EXIT_AFTER_FRAMES") || envSet("IVF2_SCREENSHOT");
+    surfaceWindows().insert(&window);
 
     if (!bindingsFile.empty())
     {
@@ -62,12 +139,16 @@ ControlSurface::ControlSurface(ivfui::GLFWSceneWindow &window, const std::filesy
         if (!ctx.object || !ctx.property)
             return;
         std::string id;
+        bool unnamedEffect = false;
         switch (ctx.source)
         {
         case ivfui::PropertySource::Effect:
             for (int i = 0; i < m_window->effectCount(); ++i)
                 if (m_window->effect(i).get() == ctx.object.get())
+                {
                     id = effectId(m_window->effect(i).get(), i);
+                    unnamedEffect = m_window->effect(i)->name().empty();
+                }
             break;
         case ivfui::PropertySource::Node:
             if (!ctx.objectName.empty())
@@ -93,6 +174,10 @@ ControlSurface::ControlSurface(ivfui::GLFWSceneWindow &window, const std::filesy
             ImGui::TextDisabled("MIDI: %s", m_map->bindings()[*existing].source.describe().c_str());
         if (ImGui::MenuItem(existing ? "MIDI learn again" : "MIDI learn"))
         {
+            if (unnamedEffect)
+                ivf::logWarning("The effect has no name; its MIDI binding uses \"" + id +
+                                    "\", which changes when effects are reordered (Effect::setName())",
+                                kContext);
             if (!m_map->target(id))
                 m_map->addTarget(id, ctx.objectName.empty() ? id : ctx.objectName, ctx.object);
             m_map->learn(LearnRequest{TargetKind::Property, id, ctx.property->name, ctx.component});
@@ -102,7 +187,11 @@ ControlSurface::ControlSurface(ivfui::GLFWSceneWindow &window, const std::filesy
             m_map->removeBindings(TargetKind::Property, id, ctx.property->name, ctx.component);
     });
 
+    m_windowSettings = std::make_shared<WindowSettingsTarget>(window);
+    m_map->addTarget("window", "Window output", std::static_pointer_cast<ivf::PropertyInspectable>(m_windowSettings));
+
     syncEffects();
+    resolveNodes();
 
     if (const char *replay = std::getenv("IVF2_MIDI_REPLAY"); replay != nullptr && replay[0] != '\0')
     {
@@ -114,6 +203,25 @@ ControlSurface::ControlSurface(ivfui::GLFWSceneWindow &window, const std::filesy
 ControlSurface::~ControlSurface()
 {
     ivfui::PropertyMenu::removeHook(m_menuHook);
+    surfaceWindows().erase(m_window);
+}
+
+bool ControlSurface::hasSurface(const ivfui::GLFWSceneWindow &window)
+{
+    return surfaceWindows().count(&window) != 0;
+}
+
+void ControlSurface::resolveNodes()
+{
+    for (const Binding &b : m_map->bindings())
+    {
+        if (b.kind != TargetKind::Property || b.target.rfind("node:", 0) != 0 ||
+            m_map->target(b.target))
+            continue;
+        const std::string name = b.target.substr(5);
+        if (auto node = findNode(m_window->scene(), name))
+            m_map->addTarget(b.target, "Node: " + name, std::static_pointer_cast<ivf::PropertyInspectable>(node));
+    }
 }
 
 std::shared_ptr<ControlSurface> ControlSurface::create(ivfui::GLFWSceneWindow &window,
@@ -145,10 +253,6 @@ void ControlSurface::syncEffects()
     {
         auto effect = m_window->effect(i);
         const std::string id = effectId(effect.get(), i);
-        if (effect && effect->name().empty())
-            ivf::logWarning("Effect " + std::to_string(i) + " has no name; its MIDI bindings use \"" + id +
-                                "\", which changes when effects are reordered (Effect::setName())",
-                            kContext);
         m_map->addTarget(id, "Effect: " + (effect && !effect->name().empty() ? effect->name() : id),
                          std::static_pointer_cast<ivf::PropertyInspectable>(effect));
         m_effects.push_back(effect.get());
@@ -205,14 +309,17 @@ void ControlSurface::setRecordingPath(const std::filesystem::path &path)
 std::vector<ControlEvent> ControlSurface::update(double dt)
 {
     syncEffects();
+    m_windowSettings->read();
 
-    // Edits of the file on disk (unless there are unsaved changes here)
+    // Edits of the file on disk (unless there are unsaved changes here), and nodes that
+    // bindings name but that were not in the scene yet
     m_reloadTimer += dt;
     if (m_reloadTimer >= 1.0)
     {
         m_reloadTimer = 0.0;
         if (!m_map->modified())
             m_map->reloadIfChanged();
+        resolveNodes();
     }
 
     if (m_replay)

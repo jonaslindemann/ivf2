@@ -137,6 +137,12 @@ public:
     /** @brief Called (from update()) when an action's button is pressed or released, or its toggle switched. */
     void onAction(const std::string &name, std::function<void(bool pressed)> callback);
 
+    /**
+     * @brief Names of the triggers or actions (@p kind): those with a callback and those used
+     *        by bindings, sorted.
+     */
+    [[nodiscard]] std::vector<std::string> names(TargetKind kind) const;
+
     // --- Bindings ---
 
     /** @brief Replace all bindings, as given (several controls may drive one target). */
@@ -167,6 +173,9 @@ public:
     /** @brief The range a binding maps to: its own, the target slot's, or [0, 1]. */
     [[nodiscard]] std::pair<float, float> range(const Binding &binding) const;
 
+    /** @brief The value the binding's target has now, if it has one. */
+    [[nodiscard]] std::optional<float> currentValue(const Binding &binding) const;
+
     /** @brief Whether the binding's target is registered (always true for triggers and actions). */
     [[nodiscard]] bool targetAvailable(const Binding &binding) const;
 
@@ -188,6 +197,13 @@ public:
     [[nodiscard]] const std::filesystem::path &path() const
     {
         return m_path;
+    }
+
+    /** @brief Set the file saveFile() writes to, without loading it. */
+    void setPath(const std::filesystem::path &path)
+    {
+        m_path = path;
+        m_fileTime = {};
     }
 
     /** @brief The devices section of the loaded file (alias -> part of the port name). */
@@ -239,9 +255,10 @@ public:
      * @brief Update @p devices (MidiDevices::update()), handle their messages, then update(dt).
      *
      * A devices section loaded from a file (or set with setFileDevices()) is passed to
-     * @p devices first.
+     * @p devices first. @p observer, if given, sees every message (e.g. to record them).
      */
-    std::vector<ControlEvent> update(double dt, MidiDevices &devices);
+    std::vector<ControlEvent> update(double dt, MidiDevices &devices,
+                                     const std::function<void(const DeviceMessage &)> &observer = {});
 
     /** @brief Current output of binding @p index (after smoothing). */
     [[nodiscard]] float bindingValue(size_t index) const;
@@ -271,7 +288,6 @@ private:
 
     Target *resolve(const Binding &binding) const;
     std::optional<Slot> slotOf(const Binding &binding) const;
-    std::optional<float> currentValue(const Binding &binding) const;
     void apply(size_t index, const std::string &device, const ivf::MidiMessage &message);
     void setTarget(size_t index, float value);
     void press(size_t index, const std::string &device, float velocity, bool down);

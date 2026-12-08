@@ -298,6 +298,9 @@ private:
      */
     std::string propertyId(const ivf::Property &prop) const;
 
+    /** @brief Offer the property menu (property_menu.h) on the widget just drawn. */
+    void propertyMenu(const ivf::Property &prop, int component);
+
     /**
      * @brief Get the number of effects from the provider.
      * @return int Number of effects.

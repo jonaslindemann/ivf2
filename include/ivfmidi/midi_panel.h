@@ -1,0 +1,66 @@
+#pragma once
+
+/**
+ * @file midi_panel.h
+ * @brief The MIDI panel: devices, targets with their bindings and MIDI learn, a monitor.
+ */
+
+#include <ivfmidi/control_map.h>
+#include <ivfmidi/midi_devices.h>
+#include <ivfmidi/replay.h>
+#include <ivfui/ui_window.h>
+
+#include <filesystem>
+#include <memory>
+#include <string>
+
+namespace ivfmidi {
+
+/**
+ * @class MidiPanel
+ * @brief A window to bind controls to targets and tune how they respond.
+ *
+ * Tabs:
+ * - **Controls**: every registered target with its values; each has a Learn button (move a
+ *   control to bind it), the control it is bound to, Clear, and an editor for the binding
+ *   (range, curve, smoothing, pickup, button mode, velocity, steps, encoder). Then triggers,
+ *   actions, and bindings whose target is missing.
+ * - **Devices**: configured devices and their state, the MIDI ports, rescan.
+ * - **Monitor**: the latest messages, to see what a control sends.
+ *
+ * At the bottom: the bindings file with Save and Revert, and recording of a replay when a
+ * recorder is set. Opens at the top right with the built-in tools.
+ */
+class MidiPanel : public ivfui::UiWindow {
+public:
+    MidiPanel(std::shared_ptr<ControlMap> map, std::shared_ptr<MidiDevices> devices);
+
+    [[nodiscard]] static std::shared_ptr<MidiPanel> create(std::shared_ptr<ControlMap> map,
+                                                           std::shared_ptr<MidiDevices> devices);
+
+    /** @brief Offer recording a replay to @p path (see replay.h). */
+    void setRecorder(MidiRecorder *recorder, std::filesystem::path path);
+
+protected:
+    void doDraw() override;
+
+private:
+    void drawControls();
+    void drawSlotRow(TargetKind kind, const std::string &targetId, const std::string &name, int component,
+                     const std::string &label, std::optional<float> value);
+    void drawBindingEditor(size_t index);
+    void drawDevices();
+    void drawMonitor();
+    void drawFooter();
+
+    std::shared_ptr<ControlMap> m_map;
+    std::shared_ptr<MidiDevices> m_devices;
+    MidiRecorder *m_recorder{nullptr};
+    std::filesystem::path m_recordPath;
+    std::string m_filter;
+    std::string m_message; ///< Result of the last save, revert or recording.
+};
+
+using MidiPanelPtr = std::shared_ptr<MidiPanel>;
+
+} // namespace ivfmidi

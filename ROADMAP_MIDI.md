@@ -9,8 +9,9 @@ Written December 2026 from a read of the ivf2 tree and of the flowfield demo app
 (`ivf2_app`, target `flow_field_demo`), where most of the ideas were tried first. Names of
 existing APIs were checked against the headers listed; verify signatures before relying on them.
 
-**Status (December 2026):** phase 1 is done (library `ivf2::ivfmidi`, see the *Done:* note there);
-phase 2 is next. Decisions 1 and 2 are taken; phase 1 follows the proposals of decisions 4 and 5,
+**Status (December 2026):** phases 1 and 2 are done (library `ivf2::ivfmidi` with panel, on-screen
+controller, `ControlSurface` and example `midi_controls1`; see the *Done:* notes); the port of the
+demo application (phase 2's last check) and phase 3 are next. Decisions 1 and 2 are taken; phase 1 follows the proposals of decisions 4 and 5,
 which are still open (see the end).
 
 ## Goals and constraints
@@ -199,6 +200,22 @@ channel messages, factories and `bytes()`/`fromBytes()`; `MidiController::create
 **Done when:** the example runs on the desktop and the web (on-screen controller only), its visual
 reference exists, and the demo application could replace `midi_binder.*` and its guarded open
 with `ControlSurface` (checked by porting the demo's MIDI part on a branch of `ivf2_app`).
+
+*Done:* (December 2026) `MidiPanel`, `VirtualController`, `ControlSurface`, `MidiReplay` and
+`MidiRecorder` in ivfmidi, which now links ivfui; `ivfui::PropertyMenu` (`property_menu.h`), called
+by the three inspectors; example `midi_controls1` (bindings and demo replay in
+`examples/assets/midi/`, visual test); guide page `docs/docs/creative/midi_control.md`. Notes:
+- the panel opens with F5 and the on-screen controller with F6 through
+  `ControlSurface::handleKey()`, which the window calls from `onKey()` (F5/F6 are the music
+  scenes' keys too: phase 3 has to settle that for `GLFWMusicSceneWindow`);
+- the on-screen controller's knobs and faders follow the bound values (at start, after learn
+  and after messages from other devices), a first step towards phase 4's feedback;
+- replays are played in file order, each message at its `time` or `frame`; a "Record replay"
+  button in the panel writes `<bindings>.replay.json`;
+- autosave writes the bindings file a second after a change (not in unattended runs) and drops
+  the file's comments;
+- open: porting the demo's MIDI part to `ControlSurface` (on a branch of `ivf2_app`, which first
+  needs the 2.0 renames).
 
 ---
 

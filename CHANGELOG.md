@@ -32,6 +32,17 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   stuck driver; `isVirtualPort()`; MIDI output (`openOutputPort()`, `send()`). `MidiMessage`
   reports poly and channel pressure and program changes (before: `Other`), and gains factories,
   `value14()`, `bytes()` and `fromBytes()`.
+- ivfmidi user interface (ivfmidi now links ivfui): `ControlSurface` sets up MIDI control for a
+  `GLFWSceneWindow` in a few lines (devices, bindings file with autosave and reload, the
+  window's effects as targets `effect:<name>`, `addNode()`); `MidiPanel` (F5: targets with
+  Learn, Edit and Clear, triggers and actions, devices, a MIDI monitor, Save and Revert);
+  `VirtualController` (F6: on-screen knobs, faders and pads, also in the browser; follows the
+  bound values); `MidiReplay`/`MidiRecorder` and `IVF2_MIDI_REPLAY=<file>` (recorded messages
+  played back; unattended runs play a demo replay). Example `midi_controls1` and the guide page
+  "MIDI Control".
+- `ivfui::PropertyMenu` (`property_menu.h`): a right-click menu on the property widgets of
+  `EffectInspector`, `ObjectInspector` and `SceneInspector` that other libraries fill (ivfmidi:
+  "MIDI learn", "Clear MIDI binding"); hooks belong to an ImGui context.
 
 ## [2.0.0-beta.2] - 2026-12-07
 

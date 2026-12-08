@@ -1,4 +1,5 @@
 #include <ivfui/scene_inspector.h>
+#include <ivfui/property_menu.h>
 
 #include <ivf/mesh_node.h>
 #include <ivf/transform_node.h>
@@ -493,6 +494,7 @@ void SceneInspector::drawProperty(const ivf::Property &prop)
     else if (type == "bool")
     {
         drawBooleanProperty(prop);
+        propertyMenu(prop, -1);
     }
     else if (type == "string")
     {
@@ -501,6 +503,7 @@ void SceneInspector::drawProperty(const ivf::Property &prop)
     else
     {
         drawScalarProperty(prop);
+        propertyMenu(prop, -1);
     }
 
     // Add tooltip with property info
@@ -598,6 +601,8 @@ void SceneInspector::drawVectorProperty(const ivf::Property &prop)
         {
             ImGui::EndDisabled();
         }
+
+        propertyMenu(prop, i);
 
         if (i < componentCount - 1)
         {
@@ -892,4 +897,10 @@ void SceneInspector::setCategoryExpanded(const std::string &category, bool expan
 std::string SceneInspector::propertyId(const ivf::Property &prop) const
 {
     return prop.name + "_" + prop.category;
+}
+
+void ivfui::SceneInspector::propertyMenu(const ivf::Property &prop, int component)
+{
+    if (m_selectedNode)
+        ivfui::PropertyMenu::item({m_selectedNode, ivfui::PropertySource::Node, m_selectedNode->name(), &prop, component});
 }

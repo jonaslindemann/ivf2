@@ -1,0 +1,212 @@
+# MIDI Control
+
+The **ivfmidi** library connects MIDI controllers to a scene. Knobs, faders, encoders and pads can drive:
+
+- **properties** of effects, nodes, deformers or any other `ivf::PropertyInspectable`;
+- **named parameters**, floats that your code reads;
+- **triggers** (one-shot events, such as a burst on a pad hit) and **actions** (commands with press and release, or on and off).
+
+You bind a control by pressing **Learn** and moving it. Bindings are saved to a JSON file, which you can also edit by hand. Without a controller, an on-screen one with knobs, faders and pads works the same way, also in the browser.
+
+The example is `midi_controls1`.
+
+## Setting it up
+
+`ivfmidi::ControlSurface` sets everything up for a `GLFWSceneWindow`:
+
+- the MIDI devices and a `ControlMap` with the window's effects registered as targets;
+- the MIDI panel (F5) and the on-screen controller (F6);
+- MIDI learn in the inspectors' right-click menus;
+- the bindings file and replays.
+
+Create it at the end of `onSetup()`, after adding the effects. Call `update()` every frame and pass keys to `handleKey()`:
+
+```cpp
+#include <ivfmidi/ivfmidi.h>
+
+class MyWindow : public ivfui::GLFWSceneWindow {
+    ivfmidi::ControlSurfacePtr m_midi;
+    float *m_speed{nullptr};
+
+    int onSetup() override
+    {
+        // ... the scene ...
+        auto bloom = ivf::BloomEffect::create();
+        bloom->setName("Bloom"); // the target id becomes "effect:Bloom"
+        bloom->load();
+        addEffect(bloom);
+
+        m_midi = ivfmidi::ControlSurface::create(*this, "assets/my_bindings.json");
+        m_midi->addNode(m_sphere);                           // "node:<name>", the node needs a name
+        m_midi->addTarget("deformer:twist", "Twist", m_twist); // any PropertyInspectable
+
+        m_speed = &m_midi->map()->param("speed", 0.0f, 5.0f, 1.0f);
+        m_midi->map()->onTrigger("burst", [this](float velocity) { burst(velocity); });
+        m_midi->map()->onAction("freeze", [this](bool on) { m_frozen = on; });
+        return 0;
+    }
+
+    void onUpdate() override
+    {
+        m_midi->update(frameTime());
+        rotate(*m_speed * frameTime());
+    }
+
+    void onKey(ivf::Key key, int, ivf::InputAction action, ivf::Modifiers mods) override
+    {
+        if (m_midi->handleKey(key, action, mods))
+            return;
+    }
+};
+```
+
+Link the library with `target_link_libraries(app PRIVATE ivf2::midi)` (CMake option `IVF2_BUILD_MIDI`, vcpkg feature `midi-control`, package component `MidiControl`).
+
+A control does nothing until it is moved, so the scene starts as you set it up. Values are written in `update()`, on the main thread.
+
+## Targets and ids
+
+Bindings refer to targets by id, so a bindings file still works the next time the program runs. Effects are registered as `effect:<name>`, and nodes added with `addNode()` as `node:<name>`. Give them names: an unnamed effect gets its position in the effect list as id, which changes when effects are reordered.
+
+A property's range is the default range of a binding. Properties without a range use [0, 1], so give the binding a `"range"`. Vectors (colours, positions) are bound per component. Booleans switch at the middle of the range, and integers are rounded.
+
+**Named parameters** (`map()->param(name, min, max, initial)`) are floats owned by the map. The reference that `param()` returns stays valid, so read it every frame. A binding with a component, such as `"param": "color", "component": 1`, drives the parameter `color[1]`.
+
+## MIDI learn
+
+There are two ways to learn a binding:
+
+- **In the panel (F5):** press **Learn** next to a value, trigger or action, then move a control.
+- **In an inspector:** right-click a property in the effect inspector (E), the scene inspector or an `ObjectInspector`, and choose **MIDI learn**.
+
+Learn works out what kind of control you moved:
+
+- a knob or fader (CC);
+- a high-resolution 14-bit knob (a pair of controllers *n* and *n* + 32);
+- an endless encoder that sends steps (two's complement, binary offset or sign-magnitude);
+- a pad or key (note);
+- pitch bend, aftertouch or a program change.
+
+Turn an encoder a few clicks rather than one, so learn can tell it from a knob. Pads bound to a switch (a boolean property) toggle it.
+
+Learning a binding replaces the target's previous binding and any other use of the control. Learn gives up after 10 seconds without movement.
+
+## The panel
+
+F5 opens the panel, which has three tabs:
+
+- **Controls** lists the targets and their values. Each value has its control (green once in effect), **Learn**, **Edit** and **x** (clear). Triggers, actions and bindings whose target is missing follow at the end.
+- **Devices** shows the devices and their state, and the MIDI ports.
+- **Monitor** shows the latest messages, which tells you what a control sends.
+
+**Edit** sets how a control responds:
+
+| Setting | |
+|---------|--|
+| Device, channel | Which device (an alias) and MIDI channel the binding listens to; *any* by default |
+| Range | The values at the ends of the control; by default the property's range |
+| Curve | Linear, exponential (slow start: sizes, frequencies), logarithmic, or a power |
+| Invert | The top of the control gives the minimum |
+| Smoothing | Time constant in seconds (default 0.08); 0 follows the control at once |
+| Pickup | The control takes over only once it passes the current value, so nothing jumps |
+| Button | Momentary (maximum while held) or toggle (each press switches) |
+| Velocity | Pads: the pressed value follows how hard the pad is hit |
+| Step | Rounds values to steps, for counts and modes |
+| Encoding, sensitivity | Endless encoders: the encoding, and how far one step moves through the range |
+
+Changes are saved to the bindings file a second after you make them. **Save** and **Revert** do it by hand. The file is reloaded when you edit it in another program.
+
+## The on-screen controller
+
+F6 shows knobs (CC 16-23), faders (CC 0-7) and pads (notes 36-43) on channel 1, which send as the device `virtual`. Drag a knob up or down (hold Shift for fine steps, or use the mouse wheel), and click and hold a pad. Learn, bindings and the monitor treat it like hardware. Its knobs and faders move to the values they are bound to, so taking over does not jump.
+
+Change the layout with `controller()->setLayout()`:
+
+```cpp
+ivfmidi::ControllerLayout layout;
+layout.knobs = 6;
+layout.faders = 4;
+layout.pads = 4;
+m_midi->controller()->setLayout(layout);
+m_midi->controller()->show();
+```
+
+## The bindings file
+
+The file is JSON with comments allowed. It reads the controls files of ivfmusic's `LiveControls` unchanged.
+
+```json
+{
+  "devices": { "mixer": "nanoKONTROL", "pads": "MPD" },
+  "bindings": [
+    { "device": "mixer", "cc": 0, "param": "speed", "range": [0.0, 5.0] },
+    { "device": "mixer", "cc": 16, "target": "effect:Bloom", "property": "intensity",
+      "range": [0, 2], "curve": "exponential", "pickup": true },
+    { "device": "mixer", "cc": 2, "target": "node:column", "property": "Scale", "component": 1 },
+    { "cc14": 3, "param": "fine", "smoothing": 0 },
+    { "cc": 20, "encoding": "twos-complement", "param": "angle", "range": [0, 360], "sensitivity": 0.005 },
+    { "device": "pads", "note": 36, "trigger": "burst", "velocity": true },
+    { "device": "pads", "note": 37, "action": "freeze", "toggle": true },
+    { "pitchbend": true, "channel": 1, "param": "bend", "range": [-1, 1] }
+  ]
+}
+```
+
+- **`devices`** maps an alias to part of a MIDI port name (case-insensitive). Each device is opened when its port appears, also when it is plugged in later. Without a `devices` section, every hardware input is opened, and virtual and loopback ports are skipped.
+- **Sources:** `cc`, `cc14` (0-31), `note` or `polypressure` (with a number), or `pitchbend`, `pressure` or `program` (`true`).
+- **Optional filters:** `channel` (1-16) and `device` (an alias).
+- **Targets:** exactly one of `param`, `trigger`, `action`, or `property` together with `target`.
+- **Response settings:** the same as in the panel: `range`, `curve`, `exponent`, `invert`, `smoothing`, `pickup`, `toggle` or `button`, `velocity`, `step`, `encoding`, `sensitivity`, and `component` for vectors.
+
+The file can bind several controls to one target, for example a coarse and a fine knob. Learning in the panel keeps one control per target. Saving rewrites the file without its comments.
+
+## Without the window: ControlMap and MidiDevices
+
+`ControlSurface` is a convenience. The engine works without a window, for example in a tool or a test:
+
+```cpp
+auto devices = ivfmidi::MidiDevices::create();
+devices->setDevices({{"mixer", "nanoKONTROL"}});
+auto map = ivfmidi::ControlMap::create();
+map->addTarget("effect:Bloom", "Bloom", bloom);
+float &speed = map->param("speed", 0.0f, 5.0f, 1.0f);
+(void)map->loadFile("bindings.json");
+
+// every frame
+for (const auto &event : map->update(dt, *devices))
+    if (event.type == ivfmidi::ControlEvent::Type::Trigger)
+        handle(event.name, event.value);
+```
+
+`MidiDevices::inject()` feeds messages as if they came from a device. Tests and the on-screen controller use it.
+
+## Replays
+
+`IVF2_MIDI_REPLAY=<file>` plays recorded messages instead of reading ports. **Record replay** in the panel saves what you play, next to the bindings file. A replay reproduces a session exactly, which makes it useful for demos and bug reports.
+
+Unattended runs (`IVF2_EXIT_AFTER_FRAMES`, `IVF2_SCREENSHOT`) never open MIDI ports. `setDemoReplay()` gives them a replay to play, which is how the visual test of `midi_controls1` checks the bindings. The format:
+
+```json
+{
+  "messages": [
+    { "frame": 1, "cc": 16, "value": 45 },
+    { "time": 0.5, "device": "pads", "note": 36, "velocity": 110 },
+    { "time": 0.6, "note": 36, "velocity": 0 },
+    { "time": 1.0, "bytes": [176, 7, 64] }
+  ]
+}
+```
+
+## Performance tips
+
+- **Pickup** on faders that share values with automation or the panel avoids jumps when you take over.
+- **Smoothing** of 0.05-0.2 s hides the 128 steps of a 7-bit control. Use 0 for switches and for values that must follow at once.
+- **Exponential curves** suit sizes, speeds and frequencies, where the useful values span decades.
+- **14-bit controls or encoders** give fine control. Encoders also never jump, since they move from the current value.
+
+## Troubleshooting
+
+- **A device does not connect.** On Windows a MIDI input can be open in only one program at a time: close other MIDI software. The Devices tab shows the ports and what each device waits for.
+- **"Not responding".** Some drivers hang when a port is opened, typically loopback ports held by another program. ivfmidi gives up after two seconds instead of freezing, and leaves that device alone for the session.
+- **Nothing happens when a control moves.** Look at the Monitor tab: does the control send what the binding expects (CC or note, number, channel)? Is the target registered? Bindings to missing targets are listed at the end of the Controls tab.
+- **`IVF2_MIDI=0`** turns MIDI ports off, for example on a machine with a misbehaving driver. The on-screen controller and replays still work.

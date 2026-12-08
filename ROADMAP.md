@@ -9,7 +9,7 @@ the user guide have the details, and the git history of this file has the full d
 
 Latest release: **2.0.0-beta.2** (7 December 2026; procedural generation, 3.9,
 `ROADMAP_PROCEDURAL.md`, done apart from GPU compute versions). MIDI control (3.10,
-`ROADMAP_MIDI.md`): phase 1 (the `ivfmidi` library) is done, the panel and first example next. Next: the Python bindings (3.2),
+`ROADMAP_MIDI.md`): phases 1-2 (the `ivfmidi` library, panel, learn, example) are done. Next: the Python bindings (3.2),
 aimed at beta.3.
 2.0.0 when the beta has been used for a while.
 
@@ -183,8 +183,9 @@ Decisions that still shape the code:
     an on-screen controller, a bindings file, guarded port opening, feedback to the controller,
     snapshots and Web MIDI; `ivfmusic::LiveControls` moves onto it. Builds on
     `ivf::MidiController` and on the flowfield demo (`ivf2_app`). Plan and decisions in
-    `ROADMAP_MIDI.md`. *Phase 1 done* (December 2026): `ivf2::ivfmidi` with devices, the mapping
-    engine, MIDI learn and bindings files.
+    `ROADMAP_MIDI.md`. *Phases 1-2 done* (December 2026): `ivf2::ivfmidi` with devices, the mapping
+    engine, MIDI learn, bindings files, the panel, an on-screen controller, replays,
+    `ControlSurface` and the example `midi_controls1`.
 
 ### Phase 4 - Reach and distribution
 

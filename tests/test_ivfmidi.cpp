@@ -6,6 +6,9 @@
 
 #include <ivf/property_inspectable.h>
 #include <ivfmidi/ivfmidi.h>
+#include <ivfui/property_menu.h>
+
+#include <imgui.h>
 
 #include <glm/glm.hpp>
 
@@ -665,6 +668,101 @@ IVF_TEST(devices_inject)
     IVF_CHECK_NEAR(speed, 1.0f, 1e-6);
     IVF_CHECK(devices->recentMessages().size() == 2u);
     IVF_CHECK(devices->poll().empty());
+}
+
+// --- Replays -----------------------------------------------------------------------------------
+
+IVF_TEST(replay_frames_and_times)
+{
+    auto replay = MidiReplay::parse(R"({"messages": [
+        {"frame": 0, "cc": 7, "value": 10},
+        {"frame": 2, "cc": 7, "value": 20, "channel": 2},
+        {"time": 0.1, "device": "pads", "note": 36, "velocity": 90},
+        {"time": 0.15, "note": 36, "velocity": 0},
+        {"time": 0.2, "pitchbend": 16383},
+        {"time": 0.2, "bytes": [192, 5]}
+    ]})");
+    IVF_CHECK(replay.has_value());
+    if (!replay)
+        return;
+    IVF_CHECK(replay->events().size() == 6u);
+
+    MidiDevices devices;
+    devices.setEnabled(false);
+    std::vector<size_t> counts;
+    for (int frame = 0; frame < 6; ++frame)
+    {
+        replay->update(0.05, devices); // frame f at time f * 0.05
+        counts.push_back(devices.poll().size());
+    }
+    // frame 0: cc; frame 2 (0.1 s): cc + note on; frame 3 (0.15 s): note off; frame 4 (0.2 s): two
+    IVF_CHECK((counts == std::vector<size_t>{1, 0, 2, 1, 2, 0}));
+    IVF_CHECK(replay->finished());
+    const auto &events = replay->events();
+    IVF_CHECK(events[1].message.channel == 1);
+    IVF_CHECK(events[2].device == "pads" && events[0].device == "replay");
+    IVF_CHECK(events[3].message.type == MidiMessage::NoteOff);
+    IVF_CHECK(events[5].message.type == MidiMessage::ProgramChange && events[5].message.data1 == 5);
+
+    replay->restart();
+    IVF_CHECK(!replay->finished());
+
+    IVF_CHECK(!MidiReplay::parse(R"({"messages": [{"cc": 1}]})").has_value());
+    IVF_CHECK(!MidiReplay::parse(R"({"messages": [{"time": 0, "frame": 1, "cc": 1}]})").has_value());
+    IVF_CHECK(!MidiReplay::parse(R"({"messages": [{"time": 0}]})").has_value());
+    IVF_CHECK(!MidiReplay::parse(R"({"messages": [{"time": 0, "bytes": [248]}]})").has_value());
+}
+
+IVF_TEST(recorder_round_trip)
+{
+    MidiRecorder recorder;
+    recorder.record({"x", MidiMessage::controlChange(0, 1, 1)}); // not recording yet
+    recorder.start();
+    recorder.record({"mixer", MidiMessage::controlChange(3, 7, 64)});
+    recorder.update(0.25);
+    recorder.record({"pads", MidiMessage::noteOn(9, 36, 100)});
+    recorder.stop();
+    IVF_CHECK(recorder.size() == 2u);
+
+    auto replay = MidiReplay::parse(recorder.toJson());
+    IVF_CHECK(replay.has_value());
+    if (!replay)
+        return;
+    IVF_CHECK(replay->events().size() == 2u);
+    IVF_CHECK(replay->events()[1].device == "pads");
+    IVF_CHECK_NEAR(replay->events()[1].time, 0.25, 1e-9);
+    IVF_CHECK(replay->events()[0].message.channel == 3 && replay->events()[0].message.data2 == 64);
+}
+
+IVF_TEST(trigger_and_action_names)
+{
+    ControlMap map;
+    map.onTrigger("burst", [](float) {});
+    map.onAction("freeze", [](bool) {});
+    map.addBinding(noteBinding(40, TargetKind::Trigger, "flash"));
+    IVF_CHECK((map.names(TargetKind::Trigger) == std::vector<std::string>{"burst", "flash"}));
+    IVF_CHECK((map.names(TargetKind::Action) == std::vector<std::string>{"freeze"}));
+}
+
+IVF_TEST(property_menu_hooks_per_context)
+{
+    // Hooks belong to the ImGui context they were added in (no GL needed)
+    ImGuiContext *previous = ImGui::GetCurrentContext();
+    ImGuiContext *a = ImGui::CreateContext();
+    ImGuiContext *b = ImGui::CreateContext();
+
+    ImGui::SetCurrentContext(a);
+    const int id = ivfui::PropertyMenu::addHook([](const ivfui::PropertyMenuContext &) {});
+    IVF_CHECK(ivfui::PropertyMenu::active());
+    ImGui::SetCurrentContext(b);
+    IVF_CHECK(!ivfui::PropertyMenu::active());
+    ivfui::PropertyMenu::removeHook(id);
+    ImGui::SetCurrentContext(a);
+    IVF_CHECK(!ivfui::PropertyMenu::active());
+
+    ImGui::DestroyContext(b);
+    ImGui::DestroyContext(a);
+    ImGui::SetCurrentContext(previous);
 }
 
 IVF_TEST_MAIN()

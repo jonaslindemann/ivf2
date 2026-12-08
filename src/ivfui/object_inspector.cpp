@@ -1,4 +1,5 @@
 #include <ivfui/object_inspector.h>
+#include <ivfui/property_menu.h>
 #include <imgui.h>
 #include <algorithm>
 #include <sstream>
@@ -164,6 +165,7 @@ void ObjectInspector::drawProperty(const ivf::Property &prop)
     else if (type == "bool")
     {
         drawBooleanProperty(prop);
+        propertyMenu(prop, -1);
     }
     else if (type == "string")
     {
@@ -172,6 +174,7 @@ void ObjectInspector::drawProperty(const ivf::Property &prop)
     else
     {
         drawScalarProperty(prop);
+        propertyMenu(prop, -1);
     }
 
     // Add tooltip with property info
@@ -269,6 +272,8 @@ void ObjectInspector::drawVectorProperty(const ivf::Property &prop)
         {
             ImGui::EndDisabled();
         }
+
+        propertyMenu(prop, i);
 
         if (i < componentCount - 1)
         {
@@ -533,4 +538,9 @@ void ObjectInspector::notifyPropertyChanged(const std::string &propertyName)
 std::string ObjectInspector::propertyId(const ivf::Property &prop) const
 {
     return prop.name + "_" + prop.category;
+}
+
+void ivfui::ObjectInspector::propertyMenu(const ivf::Property &prop, int component)
+{
+    ivfui::PropertyMenu::item({m_currentObject, ivfui::PropertySource::Object, m_objectName, &prop, component});
 }

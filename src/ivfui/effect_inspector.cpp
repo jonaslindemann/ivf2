@@ -1,4 +1,5 @@
 #include <ivfui/effect_inspector.h>
+#include <ivfui/property_menu.h>
 
 #include <ivf/property_inspectable.h>
 
@@ -394,6 +395,7 @@ void EffectInspector::drawProperty(const ivf::Property &prop)
     else if (type == "bool")
     {
         drawBooleanProperty(prop);
+        propertyMenu(prop, -1);
     }
     else if (type == "string")
     {
@@ -402,6 +404,7 @@ void EffectInspector::drawProperty(const ivf::Property &prop)
     else
     {
         drawScalarProperty(prop);
+        propertyMenu(prop, -1);
     }
 
     // Add tooltip with property info
@@ -499,6 +502,8 @@ void EffectInspector::drawVectorProperty(const ivf::Property &prop)
         {
             ImGui::EndDisabled();
         }
+
+        propertyMenu(prop, i);
 
         if (i < componentCount - 1)
         {
@@ -804,4 +809,10 @@ std::shared_ptr<ivf::Effect> EffectInspector::effect(int index) const
         return nullptr;
 
     return m_effectProvider->effect(index);
+}
+
+void ivfui::EffectInspector::propertyMenu(const ivf::Property &prop, int component)
+{
+    if (m_selectedEffect)
+        ivfui::PropertyMenu::item({m_selectedEffect, ivfui::PropertySource::Effect, m_selectedEffect->name(), &prop, component});
 }

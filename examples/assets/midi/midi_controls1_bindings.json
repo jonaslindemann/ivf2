@@ -1,0 +1,30 @@
+// MIDI bindings of midi_controls1 (ivfmidi bindings file).
+//
+// The controls are those of the on-screen controller (F6): knobs CC 16-21, faders CC 0-3 and
+// pads on notes 36-39, channel 1. Without "device" a binding takes any device, so a hardware
+// controller sending the same numbers works too. Learn new bindings in the MIDI panel (F5);
+// the example saves them here. See "MIDI Control" in the guide for the format.
+{
+  "bindings": [
+    // Knobs: effects, deformers and the column's height
+    { "cc": 16, "target": "effect:Bloom", "property": "intensity", "range": [0.0, 2.0] },
+    { "cc": 17, "target": "effect:Chromatic", "property": "offset", "range": [0.0, 0.02] },
+    { "cc": 18, "target": "effect:Vignette", "property": "Size", "range": [0.6, 2.5], "invert": true },
+    { "cc": 19, "target": "deformer:twist", "property": "Angle", "range": [-3.1416, 3.1416] },
+    { "cc": 20, "target": "deformer:bend", "property": "Curvature", "range": [-0.4, 0.4] },
+    { "cc": 21, "target": "node:column", "property": "Scale", "component": 1, "range": [0.5, 1.5] },
+
+    // Faders: named parameters read by the example, and the bloom threshold
+    { "cc": 0, "param": "speed" },
+    { "cc": 1, "param": "radius" },
+    { "cc": 2, "param": "hue", "smoothing": 0.2 },
+    { "cc": 3, "target": "effect:Bloom", "property": "threshold", "range": [0.0, 1.0] },
+
+    // Pads: a burst of the orbs (harder is bigger), freeze the orbit (toggle),
+    // a white flash while held, twist on and off
+    { "note": 36, "trigger": "burst", "velocity": true },
+    { "note": 37, "action": "freeze", "toggle": true },
+    { "note": 38, "param": "flash", "smoothing": 0.15 },
+    { "note": 39, "target": "deformer:twist", "property": "Enabled", "toggle": true }
+  ]
+}

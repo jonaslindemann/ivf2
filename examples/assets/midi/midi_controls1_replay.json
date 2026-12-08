@@ -1,0 +1,16 @@
+// What midi_controls1 plays in unattended runs (its visual test): a few knobs and faders are
+// turned and a pad is hit, so the picture shows the bindings at work. Frames are those of the
+// visual test (30 frames at 1/30 s). Record your own with "Record replay" in the MIDI panel and
+// play it with IVF2_MIDI_REPLAY=<file>.
+{
+  "messages": [
+    { "frame": 1, "cc": 16, "value": 45 },
+    { "frame": 1, "cc": 19, "value": 100 },
+    { "frame": 1, "cc": 20, "value": 85 },
+    { "frame": 2, "cc": 2, "value": 20 },
+    { "frame": 2, "cc": 1, "value": 90 },
+    { "frame": 3, "cc": 17, "value": 40 },
+    { "frame": 10, "note": 36, "velocity": 110 },
+    { "frame": 12, "note": 36, "velocity": 0 }
+  ]
+}

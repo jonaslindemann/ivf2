@@ -104,6 +104,7 @@ nav = [
       { "Flow Fields" = "creative/flow_field.md" },
       { "Time-Driven Animation" = "creative/time_and_animation.md" },
       { "Music-Driven Scenes" = "creative/music_scenes.md" },
+      { "MIDI Control" = "creative/midi_control.md" },
     ] },
   ] },
   { "Examples" = [

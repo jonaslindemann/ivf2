@@ -1,0 +1,166 @@
+#pragma once
+
+/**
+ * @file control_surface.h
+ * @brief MIDI control for a GLFWSceneWindow in a few lines: devices, bindings, panel, learn.
+ */
+
+#include <ivf/input.h>
+#include <ivfmidi/control_map.h>
+#include <ivfmidi/midi_devices.h>
+#include <ivfmidi/midi_panel.h>
+#include <ivfmidi/replay.h>
+#include <ivfmidi/virtual_controller.h>
+
+#include <filesystem>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace ivf {
+class Node;
+class Effect;
+} // namespace ivf
+
+namespace ivfui {
+class GLFWSceneWindow;
+}
+
+namespace ivfmidi {
+
+/**
+ * @class ControlSurface
+ * @brief Everything a scene window needs to be played with a MIDI controller.
+ *
+ * @code
+ * // In the window class:
+ * ivfmidi::ControlSurfacePtr m_midi;
+ *
+ * int onSetup() override {
+ *     ... // scene and effects (give effects names: they are the targets' ids)
+ *     m_midi = ivfmidi::ControlSurface::create(*this, "assets/my_bindings.json");
+ *     m_midi->addNode(sphere);                     // its properties, as "node:<name>"
+ *     float &speed = m_midi->map()->param("speed", 0.0f, 5.0f, 1.0f);
+ *     m_midi->map()->onTrigger("burst", [this](float v) { burst(v); });
+ *     return 0;
+ * }
+ * void onUpdate() override { m_midi->update(frameTime()); }
+ * void onKey(ivf::Key key, int, ivf::InputAction action, ivf::Modifiers mods) override {
+ *     if (m_midi->handleKey(key, action, mods)) return;
+ * }
+ * @endcode
+ *
+ * What it sets up:
+ * - MidiDevices opening the devices of the bindings file (or every hardware input);
+ * - a ControlMap with the window's effects registered as "effect:<name>" (kept in step when
+ *   effects are added or removed);
+ * - the MIDI panel (F5) and the on-screen controller (F6), listed in the shortcuts window;
+ * - "MIDI learn" and "Clear MIDI binding" in the right-click menu of the inspectors'
+ *   properties (effect inspector, scene inspector, object inspectors);
+ * - the bindings file: loaded, reloaded when edited, saved after changes (autosave);
+ * - replays: `IVF2_MIDI_REPLAY=<file>` plays a recording; setDemoReplay() gives one for
+ *   unattended runs (visual tests), so the mapping is exercised without ports.
+ */
+class ControlSurface {
+public:
+    ControlSurface(ivfui::GLFWSceneWindow &window, const std::filesystem::path &bindingsFile);
+    ~ControlSurface();
+
+    ControlSurface(const ControlSurface &) = delete;
+    ControlSurface &operator=(const ControlSurface &) = delete;
+
+    /**
+     * @brief Set up MIDI control for @p window; call in onSetup(), after the effects are added.
+     * @param bindingsFile JSON bindings (bindings_file.h); loaded if it exists, saved there.
+     *        Empty: nothing is saved.
+     */
+    [[nodiscard]] static std::shared_ptr<ControlSurface> create(ivfui::GLFWSceneWindow &window,
+                                                                const std::filesystem::path &bindingsFile = {});
+
+    /**
+     * @brief Call once per frame (onUpdate()) with the frame time.
+     * @return The triggers, actions and learn results of the frame (callbacks are called too).
+     */
+    std::vector<ControlEvent> update(double dt);
+
+    /** @brief F5 toggles the panel and F6 the on-screen controller; true if the key was used. */
+    bool handleKey(ivf::Key key, ivf::InputAction action, ivf::Modifiers mods);
+
+    /** @brief Register the properties of a node as "node:<name>" (the node needs a name). */
+    void addNode(const std::shared_ptr<ivf::Node> &node);
+
+    /** @brief Register any object's properties under @p id (see ControlMap::addTarget()). */
+    void addTarget(const std::string &id, const std::string &label,
+                   const std::shared_ptr<ivf::PropertyInspectable> &object);
+
+    /** @brief A replay played in unattended runs (IVF2_EXIT_AFTER_FRAMES, IVF2_SCREENSHOT) when IVF2_MIDI_REPLAY is not set. */
+    void setDemoReplay(const std::filesystem::path &path);
+
+    /** @brief Save the bindings file after changes (default true when there is a file). */
+    void setAutoSave(bool autoSave);
+
+    /**
+     * @brief Move the on-screen controller's knobs and faders to the values they are bound to,
+     *        so moving them does not jump (done at the first update(), after learn, and shortly
+     *        after messages from other devices, such as a hardware controller or a replay).
+     */
+    void syncControllerPositions();
+
+    /** @brief Where "Record replay" in the panel saves (default: next to the bindings file). */
+    void setRecordingPath(const std::filesystem::path &path);
+
+    [[nodiscard]] const std::shared_ptr<ControlMap> &map() const
+    {
+        return m_map;
+    }
+    [[nodiscard]] const std::shared_ptr<MidiDevices> &devices() const
+    {
+        return m_devices;
+    }
+    [[nodiscard]] const std::shared_ptr<MidiPanel> &panel() const
+    {
+        return m_panel;
+    }
+    [[nodiscard]] const std::shared_ptr<VirtualController> &controller() const
+    {
+        return m_controller;
+    }
+    [[nodiscard]] MidiRecorder &recorder()
+    {
+        return m_recorder;
+    }
+    /** @brief The replay being played, if any. */
+    [[nodiscard]] const std::optional<MidiReplay> &replay() const
+    {
+        return m_replay;
+    }
+
+private:
+    void syncEffects();
+    std::string effectId(const ivf::Effect *effect, int index) const;
+    void startReplay(const std::filesystem::path &path);
+
+    ivfui::GLFWSceneWindow *m_window{nullptr};
+    std::shared_ptr<ControlMap> m_map;
+    std::shared_ptr<MidiDevices> m_devices;
+    std::shared_ptr<MidiPanel> m_panel;
+    std::shared_ptr<VirtualController> m_controller;
+    MidiRecorder m_recorder;
+    std::optional<MidiReplay> m_replay;
+
+    std::vector<const ivf::Effect *> m_effects; ///< Effects registered as targets, in window order.
+    std::vector<std::string> m_effectIds;
+    int m_menuHook{0};
+    bool m_autoSave{true};
+    double m_reloadTimer{0.0};
+    double m_saveTimer{0.0};
+    bool m_unattended{false};
+    bool m_replayFromEnvironment{false};
+    bool m_controllerSynced{false};
+    double m_syncDelay{-1.0}; ///< Seconds until the controller follows messages from other devices.
+};
+
+using ControlSurfacePtr = std::shared_ptr<ControlSurface>;
+
+} // namespace ivfmidi

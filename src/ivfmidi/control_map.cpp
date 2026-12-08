@@ -130,6 +130,21 @@ void ControlMap::onAction(const std::string &name, std::function<void(bool)> cal
     m_actionCallbacks[name] = std::move(callback);
 }
 
+std::vector<std::string> ControlMap::names(TargetKind kind) const
+{
+    std::set<std::string> result;
+    if (kind == TargetKind::Trigger)
+        for (const auto &[name, callback] : m_triggerCallbacks)
+            result.insert(name);
+    if (kind == TargetKind::Action)
+        for (const auto &[name, callback] : m_actionCallbacks)
+            result.insert(name);
+    for (const Binding &b : m_bindings)
+        if (b.kind == kind)
+            result.insert(b.name);
+    return {result.begin(), result.end()};
+}
+
 // --- Bindings --------------------------------------------------------------------------------
 
 void ControlMap::setBindings(std::vector<Binding> bindings)
@@ -737,7 +752,8 @@ std::vector<ControlEvent> ControlMap::update(double dt)
     return events;
 }
 
-std::vector<ControlEvent> ControlMap::update(double dt, MidiDevices &devices)
+std::vector<ControlEvent> ControlMap::update(double dt, MidiDevices &devices,
+                                             const std::function<void(const DeviceMessage &)> &observer)
 {
     if (m_devicesPending)
     {
@@ -746,7 +762,11 @@ std::vector<ControlEvent> ControlMap::update(double dt, MidiDevices &devices)
     }
     devices.update(dt);
     for (const DeviceMessage &m : devices.poll())
+    {
+        if (observer)
+            observer(m);
         handleMessage(m.device, m.message);
+    }
     return update(dt);
 }
 

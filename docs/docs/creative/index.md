@@ -24,6 +24,10 @@ Steer thousands of particles through organic, fluid-like trajectories using curl
 
 Make the song the clock of a scene. `GLFWMusicSceneWindow` adds a transport bar, markers and presentation mode. Parameters are keyframed in bars in a JSON file that reloads while the music plays, and the composition's notes become control values. Scrubbing and frame export give exactly the same picture.
 
+### [MIDI Control](midi_control.md)
+
+Play a scene with a MIDI controller: knobs, faders and pads drive effect and node properties, named parameters, triggers and actions. Bind a control by pressing Learn and moving it; bindings are saved to a JSON file. Without hardware, an on-screen controller does the same, also in the browser. `ivfmidi::ControlSurface` sets it all up in a few lines.
+
 ### Camera Animation
 
 Compose cinematic fly-throughs from a handful of position keyframes. Auto-look-forward, looping, and shake effects turn a static scene into a presentation. See [Camera Animation](../animation/camera_animation.md).

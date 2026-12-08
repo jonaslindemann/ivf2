@@ -10,8 +10,9 @@ Written December 2026 from a read of the ivf2 tree and of the flowfield demo app
 existing APIs were checked against the headers listed; verify signatures before relying on them.
 
 **Status (December 2026):** phases 1 and 2 are done (library `ivf2::ivfmidi` with panel, on-screen
-controller, `ControlSurface` and example `midi_controls1`; see the *Done:* notes); the port of the
-demo application (phase 2's last check) and phase 3 are next. Decisions 1 and 2 are taken; phase 1 follows the proposals of decisions 4 and 5,
+controller, `ControlSurface` and example `midi_controls1`; see the *Done:* notes); phase 2b (MIDI
+in every scene window), the port of the demo application (phase 2's last check) and phase 3 are
+next. Decisions 1 and 2 are taken; phase 1 follows the proposals of decisions 4 and 5,
 which are still open (see the end).
 
 ## Goals and constraints
@@ -219,6 +220,40 @@ by the three inspectors; example `midi_controls1` (bindings and demo replay in
 
 ---
 
+## Phase 2b — MIDI in every scene window
+
+Every `GLFWSceneWindow` (all examples, and applications that opt in) can be controlled with a
+controller without code of its own: learn from the inspectors, the panel and the on-screen
+controller, bindings saved per application.
+
+- **Window extensions in ivfui:** a small registry (`ivfui::SceneWindowExtensions`, or a hook
+  list like `PropertyMenu`'s) of factories; `GLFWSceneWindow` creates the extensions after
+  `onSetup()`, updates them every frame before `onUpdate()`, and offers them keys before
+  `onKey()` (and after its own built-in keys). ivfui stays free of MIDI; the extension
+  interface is generic (setup, update, key, destroy).
+- **`ivfmidi::enableForSceneWindows(options)`** registers a factory that gives each scene window a
+  `ControlSurface`. Bindings file: `<application>_midi.json` in the working directory unless the
+  options name one; created on the first learn, not at start. A window that already has its own
+  `ControlSurface` (as `midi_controls1`) gets none.
+- **Turning it on:** static initialisers in static libraries are dropped by the linker, so the
+  call is explicit. `add_ivf2_example()` adds a generated source that calls it when
+  `ivf2::ivfmidi` exists (examples then link ivfmidi), and other applications call it in
+  `main()`. `IVF2_MIDI=0` turns it off; unattended runs never open ports (as now).
+- **Targets without code:** effects (`effect:<name>`, as now), named nodes through the scene and
+  object inspectors, and the window's output settings (exposure, gamma, tone mapping, FXAA) as a
+  `PropertyInspectable` target `window`. Example variables still need `param()`.
+- **Keys:** F5/F6 by default; a window can reserve them (`setReservedKeys()` or an option) so
+  the extension uses others or none. This settles the F5/F6 question for the music scenes
+  together with phase 3.
+- **Names:** examples whose interesting nodes have no names get names, so bindings survive
+  restarts; the panel's warning for generated ids stays.
+
+**Done when:** any example started from the launcher or the build directory shows the MIDI panel
+with F5, learns effect and node properties from the inspectors' right-click menu, and keeps the
+bindings between runs; the visual tests are unchanged.
+
+---
+
 ## Phase 3 — `LiveControls` on `ivfmidi`
 
 - `ivfmusic` links `ivfmidi`. `LiveControls` keeps its public API and file format but is built
@@ -313,3 +348,6 @@ music scene guide describes learn and the panel.
    revisit with phase 4).
 5. **Named parameters:** owned by the `ControlMap` (proposed; references stay valid), or bound to
    variables the application owns (`map.bind("speed", &m_speed, 0, 5)`), or both.
+6. **MIDI in every scene window (phase 2b):** on for all examples through `add_ivf2_example()`
+   and opt-in for other applications (proposed), or opt-in everywhere (an example option or
+   `IVF2_MIDI=1`).

@@ -118,6 +118,12 @@ void MidiPanel::doPreDraw()
     ImGui::SetNextWindowSizeConstraints(ImVec2(360.0f, 320.0f), ImVec2(FLT_MAX, FLT_MAX));
 }
 
+ImGuiWindowFlags MidiPanel::doWindowFlags() const
+{
+    // Resizable (UiWindow's default sizes windows to their content): the lists scroll inside
+    return ImGuiWindowFlags_None;
+}
+
 void MidiPanel::doDraw()
 {
     if (!m_map)
@@ -340,7 +346,11 @@ void MidiPanel::drawControls()
             return false;
         ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, 1.2f);
         ImGui::TableSetupColumn("Control", ImGuiTableColumnFlags_WidthStretch, 1.0f);
-        ImGui::TableSetupColumn("##buttons", ImGuiTableColumnFlags_WidthFixed, 110.0f);
+        // Learn (or Cancel), Edit and x side by side, at any font size
+        const ImGuiStyle &style = ImGui::GetStyle();
+        const float buttons = ImGui::CalcTextSize("Cancel").x + ImGui::CalcTextSize("Edit").x +
+                              ImGui::CalcTextSize("x").x + 6.0f * style.FramePadding.x + 2.0f * style.ItemSpacing.x;
+        ImGui::TableSetupColumn("##buttons", ImGuiTableColumnFlags_WidthFixed, buttons);
         return true;
     };
 

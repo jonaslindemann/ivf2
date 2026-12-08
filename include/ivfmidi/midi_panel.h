@@ -45,6 +45,7 @@ public:
 protected:
     void doPreDraw() override;
     void doDraw() override;
+    ImGuiWindowFlags doWindowFlags() const override;
 
 private:
     void drawControls();

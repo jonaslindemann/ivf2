@@ -26,6 +26,16 @@ bool envSet(const char *name)
     return value != nullptr && value[0] != '\0';
 }
 
+std::string keyName(ivf::Key key)
+{
+    const int code = static_cast<int>(key);
+    if (code >= static_cast<int>(ivf::Key::F1) && code <= static_cast<int>(ivf::Key::F25))
+        return "F" + std::to_string(code - static_cast<int>(ivf::Key::F1) + 1);
+    if (code >= 32 && code < 127)
+        return std::string(1, static_cast<char>(code));
+    return "Key " + std::to_string(code);
+}
+
 // Windows that have a ControlSurface (enableForSceneWindows() gives the others one)
 std::unordered_set<const ivfui::GLFWSceneWindow *> &surfaceWindows()
 {
@@ -102,8 +112,9 @@ private:
     bool m_fxaa{false};
 };
 
-ControlSurface::ControlSurface(ivfui::GLFWSceneWindow &window, const std::filesystem::path &bindingsFile)
-    : m_window(&window), m_map(ControlMap::create()), m_devices(MidiDevices::create())
+ControlSurface::ControlSurface(ivfui::GLFWSceneWindow &window, const std::filesystem::path &bindingsFile,
+                               const ControlSurfaceKeys &keys)
+    : m_window(&window), m_map(ControlMap::create()), m_devices(MidiDevices::create()), m_keys(keys)
 {
     m_unattended = envSet("IVF2_EXIT_AFTER_FRAMES") || envSet("IVF2_SCREENSHOT");
     surfaceWindows().insert(&window);
@@ -112,7 +123,7 @@ ControlSurface::ControlSurface(ivfui::GLFWSceneWindow &window, const std::filesy
     {
         std::error_code ec;
         if (std::filesystem::exists(bindingsFile, ec))
-            static_cast<void>(m_map->loadFile(bindingsFile)); // errors are logged; start without bindings
+            static_cast<void>(m_map->loadFile(bindingsFile)); // logged, and kept in loadError(); start without bindings
         else
             m_map->setPath(bindingsFile); // created when the first binding is saved
     }
@@ -130,8 +141,10 @@ ControlSurface::ControlSurface(ivfui::GLFWSceneWindow &window, const std::filesy
     window.addUiWindow(m_panel);
     window.addUiWindow(m_controller);
 
-    window.addShortcutHelp("F5", "MIDI panel: bindings, learn, devices", "MIDI");
-    window.addShortcutHelp("F6", "On-screen MIDI controller", "MIDI");
+    if (keys.panel != ivf::Key::Unknown)
+        window.addShortcutHelp(keyName(keys.panel), "MIDI panel: bindings, learn, devices", "MIDI");
+    if (keys.controller != ivf::Key::Unknown)
+        window.addShortcutHelp(keyName(keys.controller), "On-screen MIDI controller", "MIDI");
     window.addShortcutHelp("Right click a property", "MIDI learn (in the inspectors)", "MIDI");
 
     // "MIDI learn" in the inspectors' property menus of this window's ImGui context
@@ -225,9 +238,10 @@ void ControlSurface::resolveNodes()
 }
 
 std::shared_ptr<ControlSurface> ControlSurface::create(ivfui::GLFWSceneWindow &window,
-                                                       const std::filesystem::path &bindingsFile)
+                                                       const std::filesystem::path &bindingsFile,
+                                                       const ControlSurfaceKeys &keys)
 {
-    return std::make_shared<ControlSurface>(window, bindingsFile);
+    return std::make_shared<ControlSurface>(window, bindingsFile, keys);
 }
 
 std::string ControlSurface::effectId(const ivf::Effect *effect, int index) const
@@ -389,12 +403,14 @@ bool ControlSurface::handleKey(ivf::Key key, ivf::InputAction action, ivf::Modif
 {
     if (action != ivf::InputAction::Press || !mods.none())
         return false;
-    if (key == ivf::Key::F5)
+    if (key == ivf::Key::Unknown)
+        return false;
+    if (key == m_keys.panel)
     {
         m_panel->toggleVisibility();
         return true;
     }
-    if (key == ivf::Key::F6)
+    if (key == m_keys.controller)
     {
         m_controller->toggleVisibility();
         return true;

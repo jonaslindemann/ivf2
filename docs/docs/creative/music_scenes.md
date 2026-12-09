@@ -192,8 +192,9 @@ In development mode a transport bar along the bottom shows the song position, ba
 | `F2` | Score monitor: envelope of every track |
 | `F3` | Automation panel: markers (click to jump) and current parameter values |
 | `F4` | Path camera / free orbit camera |
-| `F5` | Live panel: MIDI devices, bindings, MIDI monitor, recording |
+| `F5` | MIDI panel: recording, bindings with MIDI learn, devices, MIDI monitor |
 | `F6` | Start / stop recording a take (also in presentation mode) |
+| `F7` | On-screen MIDI controller (knobs, faders, pads) |
 
 Add your own panels by overriding `onSceneUi()`. It is not called in presentation mode.
 
@@ -240,7 +241,9 @@ A scene can be played live with MIDI controllers: faders and knobs change parame
 }
 ```
 
-**Devices** map an alias to part of a MIDI port name (case-insensitive). A device is opened when it is found, also when it is plugged in later. Without a `devices` section all ports are opened.
+The file is an [ivfmidi bindings file](midi_control.md#the-bindings-file), so it can also use curves, 14-bit and relative controls, pitch bend, and properties of effects. The music window's live controls are built on [MIDI Control](midi_control.md).
+
+**Devices** map an alias to part of a MIDI port name (case-insensitive). A device is opened when it is found, also when it is plugged in later. Without a `devices` section every hardware port is opened (not virtual or loopback ports). In unattended runs (`IVF2_EXIT_AFTER_FRAMES`, screenshots) and with `IVF2_MIDI=0` no port is opened.
 
 **Bindings** listen to a `cc` or a `note`, optionally only from one `device` and `channel` (1-16), and drive a `param`, a `trigger` or an `action`:
 
@@ -282,7 +285,14 @@ The window has built-in parameters and actions, so a performance has the essenti
 
 `blackout` and `strobe` are drawn over the finished frame, after the effects, so they also appear in exports. Like any parameter, they can be keyed in the automation file as well.
 
-The **F5** panel shows the devices and the ports available, every binding with its current value, and a MIDI monitor listing the last messages received. Use the monitor to find the numbers a controller sends.
+The **F5** panel is the [MIDI panel](midi_control.md#the-panel) with the recording controls on top (Record take, Undo take, Release all):
+
+- **Controls** lists the scene's parameters (every name the scene reads with `param()`, with its current value), the triggers it reads, the built-in actions, the window's effects and output settings. Press **Learn** next to one and move a control to bind it, or right-click a property in the effect inspector (E). **Edit** sets the range, curve, smoothing, pickup, button mode and the **mode** (override, offset, scale).
+- **Devices** chooses the controllers to use; **Monitor** lists the last messages received, to find the numbers a controller sends.
+
+Learned and edited bindings are saved to the controls file a second after a change. The file is then written by the program, without the comments of a hand-written one: keep a copy if you want them. Edits made in a text editor are still picked up while the scene runs.
+
+Without a controller, **F7** shows an on-screen one: its knobs (CC 16-23), faders (CC 0-7) and pads (notes 36-43) send like a device named `virtual`, so bindings learned with it work the same way.
 
 ## Recording Takes
 

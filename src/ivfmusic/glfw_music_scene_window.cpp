@@ -102,9 +102,10 @@ GLFWMusicSceneWindow::GLFWMusicSceneWindow(const MusicSceneConfig &config)
     : GLFWSceneWindow(config.width, config.height, config.title, monitorFor(config)), m_config(config),
       m_pathCamera(ivfui::PathCameraManipulator::create())
 {
-    // The live panel and take recording (F5/F6) are this window's own keys
+    // The MIDI panel, take recording and the on-screen controller (F5-F7) are this window's own keys
     reserveKey(ivf::Key::F5);
     reserveKey(ivf::Key::F6);
+    reserveKey(ivf::Key::F7);
 }
 
 int GLFWMusicSceneWindow::onSetup()
@@ -154,13 +155,18 @@ int GLFWMusicSceneWindow::onSetup()
     m_liveEnabled = m_config.liveControls && m_config.exportDir.empty() && !m_config.controlsFile.empty();
     if (m_liveEnabled)
     {
-        const std::string path = m_config.resolve(m_config.controlsFile);
-        if (m_live.loadFile(path, &m_liveError))
-            ivf::logInfo("Loaded live controls " + path + ": " + std::to_string(m_live.bindings().size()) +
-                             " bindings",
-                         "GLFWMusicSceneWindow");
-        else
-            ivf::logError(m_liveError, "GLFWMusicSceneWindow");
+        // The MIDI panel (F5) and on-screen controller (F7); F6 records takes. Loads the
+        // controls file, reloads it when edited and saves learned bindings to it.
+        m_midi = ivfmidi::ControlSurface::create(*this, m_config.resolve(m_config.controlsFile),
+                                                 ivfmidi::ControlSurfaceKeys{ivf::Key::F5, ivf::Key::F7});
+        m_live.attach(m_midi->map(), m_midi->devices());
+        m_midi->panel()->setHeader([this] { drawRecordingControls(); });
+        m_midi->panel()->setCombineModes(true);
+
+        // The built-in actions in the panel, so they can be learned (handled in handleAction())
+        for (const char *action : {"play", "record", "release", "freeze", "resetCamera", "nextMarker",
+                                   "previousMarker", "undoTake"})
+            m_midi->map()->onAction(action, {});
     }
 
     if (m_config.presentationMode || !m_config.exportDir.empty())
@@ -245,21 +251,6 @@ void GLFWMusicSceneWindow::onUpdate()
             m_automation = m_baseAutomation;
             m_automation.merge(m_take);
         }
-
-        if (m_liveEnabled)
-        {
-            std::string error;
-            if (m_live.reloadIfChanged(&error))
-            {
-                m_liveError.clear();
-                ivf::logInfo("Reloaded live controls " + m_live.path(), "GLFWMusicSceneWindow");
-            }
-            else if (!error.empty())
-            {
-                m_liveError = error;
-                ivf::logError(error, "GLFWMusicSceneWindow");
-            }
-        }
     }
 
     updateLive(dt);
@@ -321,8 +312,19 @@ glm::vec4 GLFWMusicSceneWindow::paramValue(std::string_view name, glm::vec4 fall
     return value;
 }
 
+void GLFWMusicSceneWindow::listTrigger(std::string_view name) const
+{
+    // The triggers a scene reads appear in the MIDI panel, so they can be learned
+    if (m_midi && m_listedTriggers.find(name) == m_listedTriggers.end())
+    {
+        m_listedTriggers.emplace(name);
+        m_midi->map()->onTrigger(std::string(name), {});
+    }
+}
+
 double GLFWMusicSceneWindow::triggerAge(std::string_view name) const
 {
+    listTrigger(name);
     const double now = m_transport.time();
     double last = -std::numeric_limits<double>::infinity();
     if (auto hit = m_liveHits.find(name); hit != m_liveHits.end() && hit->second.time <= now)
@@ -334,6 +336,7 @@ double GLFWMusicSceneWindow::triggerAge(std::string_view name) const
 
 float GLFWMusicSceneWindow::triggerVelocity(std::string_view name) const
 {
+    listTrigger(name);
     const double now = m_transport.time();
     double last = -std::numeric_limits<double>::infinity();
     float velocity = 0.0f;
@@ -354,7 +357,7 @@ void GLFWMusicSceneWindow::updateLive(double dt)
     if (!m_liveEnabled)
         return;
 
-    for (const LiveEvent &event : m_live.update(dt))
+    for (const LiveEvent &event : LiveControls::events(m_midi->update(dt)))
     {
         if (event.target == LiveBinding::Target::Trigger)
         {
@@ -732,7 +735,7 @@ void GLFWMusicSceneWindow::drawTransport()
         ImGui::SameLine();
         ImGui::TextColored({1.0f, 0.4f, 0.3f, 1.0f}, "  automation error (F3)");
     }
-    if (!m_liveError.empty())
+    if (m_midi && !m_midi->loadError().empty())
     {
         ImGui::SameLine();
         ImGui::TextColored({1.0f, 0.4f, 0.3f, 1.0f}, "  controls error (F5)");
@@ -843,8 +846,15 @@ void GLFWMusicSceneWindow::onKey(ivf::Key key, int scancode, ivf::InputAction ac
         }
         break;
     case ivf::Key::F5:
+    case ivf::Key::F7:
+        // The MIDI panel and on-screen controller (ControlSurface), or the panel without live controls
         if (action == ivf::InputAction::Press && !m_config.presentationMode)
-            m_showLivePanel = !m_showLivePanel;
+        {
+            if (m_midi)
+                static_cast<void>(m_midi->handleKey(key, action, mods));
+            else if (key == ivf::Key::F5)
+                m_showLivePanel = !m_showLivePanel;
+        }
         break;
     case ivf::Key::F6:
         if (action == ivf::InputAction::Press)
@@ -863,23 +873,20 @@ void GLFWMusicSceneWindow::onKey(ivf::Key key, int scancode, ivf::InputAction ac
 
 void GLFWMusicSceneWindow::drawLivePanel()
 {
+    // Without a controls file there is no MIDI panel: say how to get one
     ivfui::placeNextWindow(ivfui::PanelPlacement::TopLeft);
-    ImGui::SetNextWindowSize({380.0f, 520.0f}, ImGuiCond_FirstUseEver);
-    ImGui::Begin("Live", &m_showLivePanel);
-
-    if (!m_liveEnabled)
-    {
-        ImGui::TextWrapped(m_config.controlsFile.empty() ? "No controls file: start with --controls FILE"
+    ImGui::Begin("Live", &m_showLivePanel, ImGuiWindowFlags_AlwaysAutoResize);
+    ImGui::TextUnformatted(m_config.controlsFile.empty() ? "No controls file: start with --controls FILE"
                                                          : "Live control is off (--no-live)");
-    }
-    else
-    {
-        ImGui::TextWrapped("%s", m_live.path().c_str());
-        if (!m_liveError.empty())
-            ImGui::TextColored({1.0f, 0.4f, 0.3f, 1.0f}, "%s", m_liveError.c_str());
-    }
+    drawRecordingControls();
+    ImGui::End();
+}
 
-    // Recording works with every live control, so it is shown first
+void GLFWMusicSceneWindow::drawRecordingControls()
+{
+    // Shown above the MIDI panel's tabs: recording works with every live control
+    if (m_midi && !m_midi->loadError().empty())
+        ImGui::TextColored({1.0f, 0.4f, 0.3f, 1.0f}, "%s", m_midi->loadError().c_str());
     if (recording())
     {
         ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.7f, 0.15f, 0.12f, 1.0f));
@@ -899,85 +906,21 @@ void GLFWMusicSceneWindow::drawLivePanel()
         undoTake();
     ImGui::EndDisabled();
     ImGui::SameLine();
+    ImGui::BeginDisabled(!m_liveEnabled);
     if (ImGui::Button("Release all"))
         m_live.release();
+    ImGui::EndDisabled();
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+        ImGui::SetTooltip("Hand the parameters under live control back to the automation");
     ImGui::TextDisabled("Takes: %s", m_takePath.c_str());
-
-    if (!m_liveEnabled)
+    if (m_liveEnabled)
     {
-        ImGui::End();
-        return;
+        if (const size_t active = m_live.activeParams().size(); active > 0)
+            ImGui::TextColored({1.0f, 0.8f, 0.3f, 1.0f}, "Live: %s", [&] {
+                std::string names;
+                for (const auto &name : m_live.activeParams())
+                    names += (names.empty() ? "" : ", ") + name;
+                return names;
+            }().c_str());
     }
-
-    if (ImGui::CollapsingHeader("Devices", ImGuiTreeNodeFlags_DefaultOpen))
-    {
-        for (const auto &device : m_live.devices())
-        {
-            if (device.portName.empty())
-                ImGui::TextColored({1.0f, 0.6f, 0.3f, 1.0f}, "%s: \"%s\" not connected", device.alias.c_str(),
-                                   device.match.c_str());
-            else
-                ImGui::Text("%s: %s", device.alias.c_str(), device.portName.c_str());
-        }
-        if (ImGui::TreeNode("Available ports"))
-        {
-            for (const auto &port : m_live.ports())
-                ImGui::BulletText("%s", port.c_str());
-            ImGui::TreePop();
-        }
-    }
-
-    if (ImGui::CollapsingHeader("Bindings", ImGuiTreeNodeFlags_DefaultOpen))
-    {
-        const auto &bindings = m_live.bindings();
-        for (size_t i = 0; i < bindings.size(); ++i)
-        {
-            const LiveBinding &binding = bindings[i];
-            char source[48];
-            std::snprintf(source, sizeof(source), "%s %s %d", binding.device.c_str(), binding.cc >= 0 ? "cc" : "note",
-                          binding.cc >= 0 ? binding.cc : binding.note);
-            if (binding.target == LiveBinding::Target::Param)
-            {
-                const float range = binding.max - binding.min;
-                const float fraction =
-                    std::abs(range) > 1e-6f ? (m_live.bindingValue(i) - binding.min) / range : 0.0f;
-                char value[32];
-                std::snprintf(value, sizeof(value), "%.3f", m_live.bindingValue(i));
-                ImGui::BeginDisabled(!m_live.bindingActive(i));
-                ImGui::ProgressBar(std::clamp(fraction, 0.0f, 1.0f), {110.0f, 0.0f}, value);
-                ImGui::EndDisabled();
-                ImGui::SameLine();
-                const char *mode = binding.mode == LiveBinding::Mode::Override ? ""
-                                   : binding.mode == LiveBinding::Mode::Offset ? " (+)"
-                                                                               : " (x)";
-                ImGui::Text("%s%s  [%s]", binding.name.c_str(), mode, source);
-            }
-            else
-            {
-                ImGui::TextDisabled("%-8s", binding.target == LiveBinding::Target::Trigger ? "trigger" : "action");
-                ImGui::SameLine();
-                ImGui::Text("%s  [%s]", binding.name.c_str(), source);
-            }
-        }
-    }
-
-    // A MIDI monitor, to find the numbers a controller sends
-    if (ImGui::CollapsingHeader("MIDI monitor", ImGuiTreeNodeFlags_DefaultOpen))
-    {
-        const auto &recent = m_live.recentMessages();
-        int shown = 0;
-        for (auto it = recent.rbegin(); it != recent.rend() && shown < 12; ++it, ++shown)
-        {
-            const ivf::MidiMessage &m = it->message;
-            const char *type = m.type == ivf::MidiMessage::ControlChange ? "cc"
-                               : m.type == ivf::MidiMessage::NoteOn      ? "note on"
-                               : m.type == ivf::MidiMessage::NoteOff     ? "note off"
-                               : m.type == ivf::MidiMessage::PitchBend   ? "pitch bend"
-                                                                         : "other";
-            ImGui::Text("%-12s ch %2d  %-10s %3d  %3d", it->device.c_str(), m.channel + 1, type, m.data1, m.data2);
-        }
-        if (recent.empty())
-            ImGui::TextDisabled("Move a control to see its messages");
-    }
-    ImGui::End();
 }

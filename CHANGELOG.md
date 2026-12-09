@@ -54,6 +54,28 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   `setExtensionsEnabled(false)` opts a window out. `ControlSurface` adds the target `window`
   (exposure, gamma, tone mapping, FXAA) and finds the nodes of `node:<name>` bindings in the
   scene by name; the warning for unnamed effects comes at learn time instead of at start.
+- Music scenes gain MIDI learn and an on-screen controller: `GLFWMusicSceneWindow` has an
+  `ivfmidi::ControlSurface` when it has a controls file (`midi()`). F5 is the MIDI panel with the
+  recording controls on top (it lists the scene's parameters, triggers, built-in actions, effects
+  and output settings; the binding editor sets override, offset or scale), F7 the on-screen
+  controller, F6 still records a take. Learned bindings are saved to the controls file.
+- ivfmidi: `ControlMap::release(index)`, `revision()` and `loadError()`; `ControlSurfaceKeys`
+  (the keys of the panel and the on-screen controller) and `ControlSurface::loadError()`;
+  `MidiPanel::setHeader()` and `setCombineModes()`.
+
+### Changed
+
+- `ivfmusic::LiveControls` is built on `ivfmidi` (`ControlMap`, `MidiDevices`), keeping its API
+  and file format; ivfmusic now needs ivfmidi (`IVF2_BUILD_MUSIC` requires `IVF2_BUILD_MIDI`,
+  the port's `music` feature depends on `midi-control`). Controls files can use everything an
+  ivfmidi bindings file can (curves, 14-bit and relative controls, pitch bend, properties).
+  New: `attach()` to share a `ControlMap` and `MidiDevices`, `map()`, `midiDevices()`,
+  `events()`. Differences: without a `devices` section only hardware ports are opened (not
+  virtual or loopback ports); no ports are opened in unattended runs or with `IVF2_MIDI=0`;
+  ports are opened with a timeout; a binding to a device missing from `devices` is a warning,
+  not an error; `reloadIfChanged()` no longer returns the error text (it is logged, and the
+  window shows it). The music window's own live panel (devices, bindings, monitor) is replaced
+  by the MIDI panel.
 
 ## [2.0.0-beta.2] - 2026-12-07
 

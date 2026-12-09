@@ -6,6 +6,7 @@
  */
 
 #include <ivfmusic/automation.h>
+#include <ivfmidi/control_surface.h>
 #include <ivfmusic/automation_recorder.h>
 #include <ivfmusic/live_controls.h>
 #include <ivfmusic/music_scene_config.h>
@@ -19,6 +20,7 @@
 
 #include <limits>
 #include <map>
+#include <set>
 #include <memory>
 #include <optional>
 #include <string>
@@ -44,7 +46,8 @@ namespace ivfmusic {
  * Left/Right seek 5 s (Shift: one bar), PgUp/PgDn previous/next marker, Home
  * restart, M mute, F1 toggle the overlay, F2 the score track monitor, F3 the
  * automation panel, F4 switch between the path camera and the free orbit camera,
- * F5 the live control panel, F6 start/stop recording a take.
+ * F5 the MIDI panel (live controls, recording, learn), F6 start/stop recording a take,
+ * F7 the on-screen MIDI controller.
  * Presentation mode (--present) hides all development UI.
  *
  * @section music_live Live control
@@ -52,7 +55,11 @@ namespace ivfmusic {
  * With a controls file (MusicSceneConfig::controlsFile) MIDI faders, knobs and
  * pads change parameters on top of the automation; see LiveControls for the
  * file format. param() returns the automation value with the live controls
- * applied, so a scene needs no changes to be played live. Triggers (one-shot
+ * applied, so a scene needs no changes to be played live. The window has an
+ * ivfmidi::ControlSurface (midi()): the MIDI panel (F5) lists the scene's
+ * parameters, effects and output settings with MIDI learn, learned bindings are
+ * saved to the controls file, and an on-screen controller (F7) works without
+ * hardware. Triggers (one-shot
  * events such as a shockwave) are read with triggerAge(). Every parameter,
  * trigger and action can also be bound to a key of an automation file.
  *
@@ -156,6 +163,9 @@ public:
     [[nodiscard]] LiveControls &liveControls() { return m_live; }
     [[nodiscard]] const LiveControls &liveControls() const { return m_live; }
     [[nodiscard]] bool recording() const { return m_recorder.recording(); }
+
+    /** @brief MIDI control of the window (panel, learn, devices); nullptr without a controls file. */
+    [[nodiscard]] const ivfmidi::ControlSurfacePtr &midi() const { return m_midi; }
     [[nodiscard]] bool frozen() const { return m_frozen; }
 
     /** @brief Start or stop recording a take; stopping saves it to the take file. */
@@ -212,6 +222,8 @@ private:
     void drawScoreMonitor();
     void drawAutomationPanel();
     void drawLivePanel();
+    void drawRecordingControls();
+    void listTrigger(std::string_view name) const;
     void drawOverlay();
     void loadAutomation();
     void updateLive(double dt);
@@ -236,9 +248,10 @@ private:
     std::string m_automationError;
 
     LiveControls m_live;
+    ivfmidi::ControlSurfacePtr m_midi; ///< Owns the devices and map LiveControls uses.
+    mutable std::set<std::string, std::less<>> m_listedTriggers; ///< Triggers listed in the MIDI panel.
     bool m_liveEnabled{false};
-    std::string m_liveError;
-    bool m_showLivePanel{false};
+    bool m_showLivePanel{false}; ///< The panel without live controls (no controls file).
     bool m_frozen{false};
     mutable AutomationRecorder m_recorder;
     struct Hit {

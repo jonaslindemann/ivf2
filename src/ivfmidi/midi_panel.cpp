@@ -105,6 +105,16 @@ std::shared_ptr<MidiPanel> MidiPanel::create(std::shared_ptr<ControlMap> map, st
     return std::make_shared<MidiPanel>(std::move(map), std::move(devices));
 }
 
+void MidiPanel::setHeader(std::function<void()> draw)
+{
+    m_header = std::move(draw);
+}
+
+void MidiPanel::setCombineModes(bool show)
+{
+    m_combineModes = show;
+}
+
 void MidiPanel::setRecorder(MidiRecorder *recorder, std::filesystem::path path)
 {
     m_recorder = recorder;
@@ -128,6 +138,12 @@ void MidiPanel::doDraw()
 {
     if (!m_map)
         return;
+
+    if (m_header)
+    {
+        m_header();
+        ImGui::Separator();
+    }
 
     if (m_map->learning())
     {
@@ -307,6 +323,12 @@ void MidiPanel::drawBindingEditor(size_t index)
     }
     else
         ImGui::TextDisabled("Range %.3g - %.3g (the target's)", static_cast<double>(min), static_cast<double>(max));
+    if (m_combineModes && b.kind == TargetKind::Param)
+    {
+        changed |= enumCombo("Mode", b.mode, std::array{"override", "offset", "scale"});
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("How the control combines with the automation: replace it, add to it or scale it");
+    }
 
     changed |= enumCombo("Curve", r.curve, std::array{"linear", "exponential", "logarithmic", "power"});
     if (r.curve != Curve::Linear)

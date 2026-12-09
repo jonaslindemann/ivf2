@@ -2,8 +2,10 @@
 //
 // "devices" maps an alias to part of a MIDI port name. The numbers below are the
 // factory settings of a KORG nanoKONTROL2 (mixer) and an Akai MPD218 (pads);
-// change the names and numbers to match your controllers. Press F5 in the
-// example: the MIDI monitor shows what each control sends.
+// change the names and numbers to match your controllers, or press F5 in the
+// example and use Learn in the MIDI panel (its Monitor tab shows what each
+// control sends; F7 shows an on-screen controller). Learned bindings are saved
+// to this file, which then loses these comments.
 //
 // Faders take over from the automation once moved ("pickup": only when they pass
 // the current value, so nothing jumps). Press F6 (or REC on the mixer) to record

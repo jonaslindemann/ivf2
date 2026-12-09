@@ -158,6 +158,12 @@ public:
      */
     size_t addBinding(Binding binding);
 
+    /** @brief A number that changes whenever the bindings change (to keep copies of them up to date). */
+    [[nodiscard]] size_t revision() const
+    {
+        return m_revision;
+    }
+
     /** @brief Change a binding (e.g. its response from the panel); its state is kept. */
     void updateBinding(size_t index, Binding binding);
 
@@ -193,6 +199,12 @@ public:
 
     /** @brief Reload the file loaded with loadFile() if it changed on disk; true if reloaded. */
     bool reloadIfChanged();
+
+    /** @brief Why the last loadFile() (or reload) failed; empty after a successful one. */
+    [[nodiscard]] const std::string &loadError() const
+    {
+        return m_loadError;
+    }
 
     [[nodiscard]] const std::filesystem::path &path() const
     {
@@ -269,6 +281,9 @@ public:
     /** @brief Stop all bindings until their controls move again (values stay as they are). */
     void release();
 
+    /** @brief Stop binding @p index until its control moves again (a toggle starts off). */
+    void release(size_t index);
+
 private:
     struct State {
         float target{0.0f};     ///< Value the control is set to.
@@ -319,6 +334,8 @@ private:
     std::map<std::string, std::string> m_fileDevices;
     bool m_devicesPending{false}; ///< update(dt, devices) passes m_fileDevices on.
     bool m_modified{false};
+    size_t m_revision{0};
+    std::string m_loadError;
 };
 
 using ControlMapPtr = std::shared_ptr<ControlMap>;

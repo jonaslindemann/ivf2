@@ -85,6 +85,8 @@ All examples do this through a source that `add_ivf2_example()` generates, so an
 - A window that creates its own `ControlSurface` in `onSetup()` gets no second one. Neither does a window that calls `setExtensionsEnabled(false)`.
 - `reserveKey(ivf::Key::F5)` keeps a key for the window's own use. The music scenes keep F5 and F6 this way.
 
+Music scenes (`ivfmusic::GLFWMusicSceneWindow`) have their own `ControlSurface` when they have a controls file: there F5 is the MIDI panel with the recording controls on top, F6 records a take and F7 shows the on-screen controller. Their `LiveControls` combine the bindings with the automation; see [Music-Driven Scenes](music_scenes.md#live-control).
+
 The mechanism is general: `ivfui::SceneWindowExtensions` (`scene_window_extension.h`) holds factories whose extensions every scene window creates after `onSetup()`. Each frame it updates them before `onUpdate()`, and it offers them the keys its built-in shortcuts don't use.
 
 ## Targets and ids

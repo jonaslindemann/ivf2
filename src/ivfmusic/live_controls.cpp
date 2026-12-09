@@ -2,336 +2,207 @@
 
 #include <ivf/logger.h>
 
-#include <nlohmann/json.hpp>
-
 #include <algorithm>
-#include <cctype>
-#include <cmath>
-#include <fstream>
 
-using namespace ivfmusic;
 using ivf::MidiMessage;
+
+namespace ivfmusic {
 
 namespace {
 
-constexpr double kScanInterval = 2.0; // seconds between looking for devices that are not connected
 constexpr size_t kRecentMessages = 32;
 
-std::string lowercase(std::string_view text)
+ivfmidi::Binding toMidi(const LiveBinding &live)
 {
-    std::string result(text);
-    std::transform(result.begin(), result.end(), result.begin(),
-                   [](unsigned char c) { return char(std::tolower(c)); });
-    return result;
+    ivfmidi::Binding b;
+    b.source.type = live.cc >= 0 ? ivfmidi::SourceType::ControlChange : ivfmidi::SourceType::Note;
+    b.source.number = live.cc >= 0 ? live.cc : live.note;
+    b.source.device = live.device;
+    b.source.channel = live.channel;
+
+    switch (live.target)
+    {
+    case LiveBinding::Target::Param:
+        b.kind = ivfmidi::TargetKind::Param;
+        break;
+    case LiveBinding::Target::Trigger:
+        b.kind = ivfmidi::TargetKind::Trigger;
+        break;
+    case LiveBinding::Target::Action:
+        b.kind = ivfmidi::TargetKind::Action;
+        break;
+    }
+    b.name = live.name;
+    b.component = live.component;
+    switch (live.mode)
+    {
+    case LiveBinding::Mode::Override:
+        b.mode = ivfmidi::CombineMode::Override;
+        break;
+    case LiveBinding::Mode::Offset:
+        b.mode = ivfmidi::CombineMode::Offset;
+        break;
+    case LiveBinding::Mode::Scale:
+        b.mode = ivfmidi::CombineMode::Scale;
+        break;
+    }
+
+    ivfmidi::Response &r = b.response;
+    r.hasRange = true;
+    r.min = live.min;
+    r.max = live.max;
+    r.smoothing = live.smoothing;
+    r.pickup = live.pickup;
+    r.velocity = live.velocity;
+    r.button = live.toggle ? ivfmidi::ButtonMode::Toggle : ivfmidi::ButtonMode::Continuous;
+    return b;
 }
 
-bool parseBinding(const nlohmann::json &json, LiveBinding &binding, std::string &error)
+LiveBinding fromMidi(const ivfmidi::Binding &b)
 {
-    if (!json.is_object())
-    {
-        error = "a binding must be an object";
-        return false;
-    }
+    LiveBinding live;
+    live.device = b.source.device;
+    live.channel = b.source.channel;
+    if (b.source.type == ivfmidi::SourceType::Note)
+        live.note = b.source.number;
+    else
+        live.cc = b.source.number;
 
-    int targets = 0;
-    for (const auto &[key, target] : {std::pair{"param", LiveBinding::Target::Param},
-                                      std::pair{"trigger", LiveBinding::Target::Trigger},
-                                      std::pair{"action", LiveBinding::Target::Action}})
+    switch (b.kind)
     {
-        if (json.contains(key))
-        {
-            if (!json[key].is_string())
-            {
-                error = std::string("\"") + key + "\" must be a name";
-                return false;
-            }
-            binding.target = target;
-            binding.name = json[key].get<std::string>();
-            ++targets;
-        }
+    case ivfmidi::TargetKind::Property:
+        live.target = LiveBinding::Target::Param;
+        live.name = b.target + "/" + b.name; // matches no parameter: not applied
+        break;
+    case ivfmidi::TargetKind::Param:
+        live.target = LiveBinding::Target::Param;
+        live.name = b.name;
+        break;
+    case ivfmidi::TargetKind::Trigger:
+        live.target = LiveBinding::Target::Trigger;
+        live.name = b.name;
+        break;
+    case ivfmidi::TargetKind::Action:
+        live.target = LiveBinding::Target::Action;
+        live.name = b.name;
+        break;
     }
-    if (targets != 1)
+    switch (b.mode)
     {
-        error = "a binding needs exactly one of \"param\", \"trigger\" or \"action\"";
-        return false;
+    case ivfmidi::CombineMode::Override:
+        live.mode = LiveBinding::Mode::Override;
+        break;
+    case ivfmidi::CombineMode::Offset:
+        live.mode = LiveBinding::Mode::Offset;
+        break;
+    case ivfmidi::CombineMode::Scale:
+        live.mode = LiveBinding::Mode::Scale;
+        break;
     }
-    const std::string label = "binding \"" + binding.name + "\": ";
-
-    const bool hasCc = json.contains("cc"), hasNote = json.contains("note");
-    if (hasCc == hasNote)
-    {
-        error = label + "give either \"cc\" or \"note\"";
-        return false;
-    }
-    const auto &source = hasCc ? json["cc"] : json["note"];
-    if (!source.is_number_integer() || source.get<int>() < 0 || source.get<int>() > 127)
-    {
-        error = label + "\"cc\" and \"note\" are numbers 0-127";
-        return false;
-    }
-    (hasCc ? binding.cc : binding.note) = source.get<int>();
-
-    try
-    {
-        binding.device = json.value("device", std::string());
-        if (json.contains("channel"))
-        {
-            const int channel = json["channel"].get<int>();
-            if (channel < 1 || channel > 16)
-            {
-                error = label + "\"channel\" is 1-16";
-                return false;
-            }
-            binding.channel = channel - 1;
-        }
-        if (json.contains("range"))
-        {
-            const auto &range = json["range"];
-            if (!range.is_array() || range.size() != 2)
-            {
-                error = label + "\"range\" is [min, max]";
-                return false;
-            }
-            binding.min = range[0].get<float>();
-            binding.max = range[1].get<float>();
-        }
-        if (json.contains("mode"))
-        {
-            const std::string mode = lowercase(json["mode"].get<std::string>());
-            if (mode == "override")
-                binding.mode = LiveBinding::Mode::Override;
-            else if (mode == "offset")
-                binding.mode = LiveBinding::Mode::Offset;
-            else if (mode == "scale")
-                binding.mode = LiveBinding::Mode::Scale;
-            else
-            {
-                error = label + "\"mode\" is override, offset or scale";
-                return false;
-            }
-        }
-        binding.component = json.value("component", -1);
-        if (binding.component > 3)
-        {
-            error = label + "\"component\" is 0-3";
-            return false;
-        }
-        binding.smoothing = std::max(json.value("smoothing", binding.smoothing), 0.0f);
-        binding.pickup = json.value("pickup", false);
-        binding.toggle = json.value("toggle", false);
-        binding.velocity = json.value("velocity", false);
-    }
-    catch (const nlohmann::json::exception &e)
-    {
-        error = label + e.what();
-        return false;
-    }
-    return true;
+    live.min = b.response.hasRange ? b.response.min : 0.0f;
+    live.max = b.response.hasRange ? b.response.max : 1.0f;
+    live.component = b.component;
+    live.smoothing = b.response.smoothing;
+    live.pickup = b.response.pickup;
+    live.toggle = b.response.button == ivfmidi::ButtonMode::Toggle;
+    live.velocity = b.response.velocity;
+    return live;
 }
 
 } // namespace
 
-LiveControls::LiveControls() = default;
+LiveControls::LiveControls() : m_map(ivfmidi::ControlMap::create()), m_midiDevices(ivfmidi::MidiDevices::create())
+{
+}
+
 LiveControls::~LiveControls() = default;
+
+void LiveControls::attach(ivfmidi::ControlMapPtr map, std::shared_ptr<ivfmidi::MidiDevices> devices)
+{
+    if (!map || !devices)
+        return;
+    m_map = std::move(map);
+    m_midiDevices = std::move(devices);
+    m_attached = true;
+    m_revision = static_cast<size_t>(-1);
+}
+
+std::vector<LiveEvent> LiveControls::events(const std::vector<ivfmidi::ControlEvent> &events)
+{
+    std::vector<LiveEvent> result;
+    for (const ivfmidi::ControlEvent &e : events)
+    {
+        if (e.type == ivfmidi::ControlEvent::Type::Trigger)
+            result.push_back(LiveEvent{LiveBinding::Target::Trigger, e.name, e.value, true, false});
+        else if (e.type == ivfmidi::ControlEvent::Type::Action)
+            result.push_back(LiveEvent{LiveBinding::Target::Action, e.name, e.value, e.pressed, e.toggle});
+    }
+    return result;
+}
 
 bool LiveControls::loadFile(const std::string &path, std::string *error)
 {
-    auto fail = [&](const std::string &message) {
+    auto loaded = m_map->loadFile(path);
+    if (!loaded)
+    {
         if (error)
-            *error = path + ": " + message;
+            *error = loaded.error().message;
         return false;
-    };
-
-    std::ifstream file(path);
-    if (!file)
-        return fail("cannot open");
-
-    nlohmann::json json;
-    try
-    {
-        json = nlohmann::json::parse(file, nullptr, true, true); // allow comments
     }
-    catch (const nlohmann::json::parse_error &e)
-    {
-        return fail(e.what());
-    }
-
-    std::map<std::string, std::string> devices;
-    if (json.contains("devices"))
-    {
-        if (!json["devices"].is_object())
-            return fail("\"devices\" maps an alias to part of a port name");
-        for (const auto &[alias, match] : json["devices"].items())
-        {
-            if (!match.is_string())
-                return fail("device \"" + alias + "\" must be part of a port name");
-            devices[alias] = match.get<std::string>();
-        }
-    }
-
-    std::vector<LiveBinding> bindings;
-    if (json.contains("bindings"))
-    {
-        if (!json["bindings"].is_array())
-            return fail("\"bindings\" must be a list");
-        for (const auto &entry : json["bindings"])
-        {
-            LiveBinding binding;
-            std::string message;
-            if (!parseBinding(entry, binding, message))
-                return fail(message);
-            if (!binding.device.empty() && !devices.empty() && !devices.count(binding.device))
-                return fail("binding \"" + binding.name + "\": unknown device \"" + binding.device + "\"");
-            bindings.push_back(std::move(binding));
-        }
-    }
-
-    setDevices(std::move(devices));
-    setBindings(std::move(bindings));
-    m_path = path;
-    std::error_code ec;
-    m_fileTime = std::filesystem::last_write_time(path, ec);
     return true;
 }
 
-bool LiveControls::reloadIfChanged(std::string *error)
+bool LiveControls::reloadIfChanged(std::string * /*error*/)
 {
-    if (m_path.empty())
-        return false;
+    return m_map->reloadIfChanged(); // errors are logged by ivfmidi
+}
 
-    std::error_code ec;
-    const auto time = std::filesystem::last_write_time(m_path, ec);
-    if (ec || time == m_fileTime)
-        return false;
-
-    // Remember the time even on failure, so a broken file is reported once per save
-    m_fileTime = time;
-    const std::string path = m_path;
-    return loadFile(path, error);
+const std::string &LiveControls::path() const
+{
+    m_pathText = m_map->path().string();
+    return m_pathText;
 }
 
 void LiveControls::setBindings(std::vector<LiveBinding> bindings)
 {
-    m_bindings = std::move(bindings);
-    m_states.assign(m_bindings.size(), State{});
-    for (size_t i = 0; i < m_bindings.size(); ++i)
-        m_states[i].target = m_states[i].value = m_bindings[i].min;
+    std::vector<ivfmidi::Binding> converted;
+    converted.reserve(bindings.size());
+    for (const LiveBinding &b : bindings)
+        converted.push_back(toMidi(b));
+    m_map->setBindings(std::move(converted));
+}
+
+const std::vector<LiveBinding> &LiveControls::bindings() const
+{
+    syncBindings();
+    return m_bindings;
+}
+
+void LiveControls::syncBindings() const
+{
+    if (m_revision == m_map->revision())
+        return;
+    m_revision = m_map->revision();
+    m_bindings.clear();
+    for (const ivfmidi::Binding &b : m_map->bindings())
+        m_bindings.push_back(fromMidi(b));
 }
 
 void LiveControls::setDevices(std::map<std::string, std::string> devices)
 {
-    if (devices == m_deviceMatches && m_scanned)
-        return;
-    closeDevices();
-    m_deviceMatches = std::move(devices);
-}
-
-void LiveControls::closeDevices()
-{
-    m_devices.clear(); // MidiController closes its port when destroyed
-    m_scanned = false;
-}
-
-void LiveControls::openDevices()
-{
-    if (!m_scanner)
-        m_scanner = std::make_unique<ivf::MidiController>();
-    const std::vector<std::string> ports = m_scanner->listPorts();
-
-    // Forget devices that were unplugged, so they are opened again when they come back
-    for (auto it = m_devices.begin(); it != m_devices.end();)
-    {
-        if (std::find(ports.begin(), ports.end(), it->second.portName) == ports.end())
-        {
-            ivf::logInfo("MIDI device \"" + it->first + "\" disconnected", "LiveControls");
-            it = m_devices.erase(it);
-        }
-        else
-        {
-            ++it;
-        }
-    }
-
-    auto inUse = [&](const std::string &port) {
-        return std::any_of(m_devices.begin(), m_devices.end(),
-                           [&](const auto &device) { return device.second.portName == port; });
-    };
-
-    auto open = [&](const std::string &alias, unsigned int index) {
-        auto controller = ivf::MidiController::create();
-        if (!controller->openPort(index))
-        {
-            ivf::logWarning("Cannot open MIDI port " + ports[index] + ": " + controller->lastError(),
-                            "LiveControls");
-            return;
-        }
-        ivf::logInfo("MIDI device \"" + alias + "\" on " + ports[index], "LiveControls");
-        m_devices[alias] = Device{ports[index], controller};
-    };
-
-    if (m_deviceMatches.empty())
-    {
-        for (unsigned int i = 0; i < ports.size(); ++i)
-            if (!m_devices.count(ports[i]) && !inUse(ports[i]))
-                open(ports[i], i);
-        return;
-    }
-
-    for (const auto &[alias, match] : m_deviceMatches)
-    {
-        if (m_devices.count(alias))
-            continue;
-        const std::string wanted = lowercase(match);
-        for (unsigned int i = 0; i < ports.size(); ++i)
-        {
-            if (lowercase(ports[i]).find(wanted) != std::string::npos && !inUse(ports[i]))
-            {
-                open(alias, i);
-                break;
-            }
-        }
-    }
+    if (devices != m_map->fileDevices())
+        m_map->setFileDevices(std::move(devices));
 }
 
 std::vector<LiveEvent> LiveControls::update(double dt)
 {
-    m_scanTimer += dt;
-    if (!m_scanned || m_scanTimer >= kScanInterval)
-    {
-        m_scanned = true;
-        m_scanTimer = 0.0;
-        openDevices();
-    }
-
-    for (auto &[alias, device] : m_devices)
-        for (const auto &message : device.controller->poll())
-            handleMessage(alias, message);
-
-    for (size_t i = 0; i < m_bindings.size(); ++i)
-    {
-        State &state = m_states[i];
-        const float smoothing = m_bindings[i].smoothing;
-        if (smoothing <= 0.0f)
-            state.value = state.target;
-        else
-            state.value += (state.target - state.value) * float(1.0 - std::exp(-dt / smoothing));
-    }
-
-    std::vector<LiveEvent> events;
-    events.swap(m_events);
-    return events;
-}
-
-bool LiveControls::matches(const LiveBinding &binding, const std::string &device, const MidiMessage &message) const
-{
-    if (!binding.device.empty() && binding.device != device)
-        return false;
-    if (binding.channel >= 0 && binding.channel != message.channel)
-        return false;
-    if (binding.cc >= 0)
-        return message.type == MidiMessage::ControlChange && message.data1 == binding.cc;
-    return (message.type == MidiMessage::NoteOn || message.type == MidiMessage::NoteOff) &&
-           message.data1 == binding.note;
+    if (m_attached)
+        return {};
+    return events(m_map->update(dt, *m_midiDevices, [this](const ivfmidi::DeviceMessage &m) {
+        m_recent.push_back(LiveMessage{m.device, m.message});
+        while (m_recent.size() > kRecentMessages)
+            m_recent.pop_front();
+    }));
 }
 
 void LiveControls::handleMessage(const std::string &device, const MidiMessage &message)
@@ -339,152 +210,71 @@ void LiveControls::handleMessage(const std::string &device, const MidiMessage &m
     m_recent.push_back(LiveMessage{device, message});
     while (m_recent.size() > kRecentMessages)
         m_recent.pop_front();
-
-    for (size_t i = 0; i < m_bindings.size(); ++i)
-    {
-        const LiveBinding &binding = m_bindings[i];
-        if (!matches(binding, device, message))
-            continue;
-
-        const float amount = float(message.data2) / 127.0f;
-        if (binding.note >= 0)
-        {
-            press(i, amount, message.type == MidiMessage::NoteOn);
-        }
-        else if (binding.target == LiveBinding::Target::Param && !binding.toggle)
-        {
-            // A fader or knob
-            setTarget(i, binding.min + (binding.max - binding.min) * amount);
-        }
-        else
-        {
-            // A button sending 127 when pressed and 0 when released
-            State &state = m_states[i];
-            const bool down = message.data2 >= 64;
-            if (down != state.buttonDown)
-            {
-                state.buttonDown = down;
-                press(i, 1.0f, down);
-            }
-        }
-    }
+    m_map->handleMessage(device, message);
 }
 
-void LiveControls::setTarget(size_t index, float value)
+std::string LiveControls::slotName(std::string_view name, int component, int components)
 {
-    const LiveBinding &binding = m_bindings[index];
-    State &state = m_states[index];
-    state.target = value;
-    if (state.active)
-        return;
-
-    if (binding.mode == LiveBinding::Mode::Override && binding.pickup && state.hasBase)
-    {
-        // Take over only once the control reaches the value in effect, so nothing jumps
-        const float tolerance = 0.02f * std::abs(binding.max - binding.min);
-        if (!state.armed)
-        {
-            state.armed = true;
-            state.armedFrom = value;
-        }
-        const bool crossed = (state.armedFrom - state.base) * (value - state.base) <= 0.0f;
-        if (!crossed && std::abs(value - state.base) > tolerance)
-            return;
-    }
-
-    state.active = true;
-    state.armed = false;
-    state.value = value;
-}
-
-void LiveControls::press(size_t index, float velocity, bool down)
-{
-    const LiveBinding &binding = m_bindings[index];
-    State &state = m_states[index];
-
-    switch (binding.target)
-    {
-    case LiveBinding::Target::Param: {
-        if (binding.toggle)
-        {
-            if (!down)
-                return;
-            state.on = !state.on;
-        }
-        else
-        {
-            state.on = down;
-        }
-        const float pressed = binding.velocity ? binding.min + (binding.max - binding.min) * velocity : binding.max;
-        if (!state.active)
-        {
-            // Smooth in from the released value
-            state.active = true;
-            state.value = binding.min;
-        }
-        state.target = state.on ? pressed : binding.min;
-        break;
-    }
-    case LiveBinding::Target::Trigger:
-        if (down)
-            m_events.push_back(LiveEvent{binding.target, binding.name, velocity, true, false});
-        break;
-    case LiveBinding::Target::Action:
-        if (binding.toggle)
-        {
-            if (!down)
-                return;
-            state.on = !state.on;
-            m_events.push_back(LiveEvent{binding.target, binding.name, 1.0f, state.on, true});
-        }
-        else
-        {
-            m_events.push_back(LiveEvent{binding.target, binding.name, velocity, down, false});
-        }
-        break;
-    }
+    if (component < 0 || components <= 1)
+        return std::string(name);
+    return std::string(name) + "[" + std::to_string(component) + "]";
 }
 
 glm::vec4 LiveControls::apply(std::string_view name, glm::vec4 base, int components) const
 {
     components = std::clamp(components, 1, 4);
-    for (size_t i = 0; i < m_bindings.size(); ++i)
+    const glm::vec4 automation = base;
+    bool overridden[4] = {false, false, false, false};
+
+    const auto &bindings = m_map->bindings();
+    for (size_t i = 0; i < bindings.size(); ++i)
     {
-        const LiveBinding &binding = m_bindings[i];
-        if (binding.target != LiveBinding::Target::Param || binding.name != name)
+        const ivfmidi::Binding &binding = bindings[i];
+        if (binding.kind != ivfmidi::TargetKind::Param || binding.name != name || binding.component >= components ||
+            !m_map->bindingActive(i))
             continue;
 
-        const State &state = m_states[i];
-        state.base = base[binding.component >= 0 ? binding.component : 0];
-        state.hasBase = true;
-        if (!state.active)
-            continue;
-
+        const float value = m_map->bindingValue(i);
         const int first = binding.component >= 0 ? binding.component : 0;
         const int last = binding.component >= 0 ? binding.component : components - 1;
         for (int c = first; c <= last; ++c)
         {
             switch (binding.mode)
             {
-            case LiveBinding::Mode::Override:
-                base[c] = state.value;
+            case ivfmidi::CombineMode::Override:
+                base[c] = value;
+                overridden[c] = true;
                 break;
-            case LiveBinding::Mode::Offset:
-                base[c] += state.value;
+            case ivfmidi::CombineMode::Offset:
+                base[c] += value;
                 break;
-            case LiveBinding::Mode::Scale:
-                base[c] *= state.value;
+            case ivfmidi::CombineMode::Scale:
+                base[c] *= value;
                 break;
             }
         }
+    }
+
+    // The scene's parameters in the map, with the automation's values: the panel lists them
+    // (MIDI learn), and overrides with pickup take over from them. An active override owns its
+    // parameter.
+    ivfmidi::ParameterSet &params = m_map->params();
+    for (int c = 0; c < components; ++c)
+    {
+        const std::string slot = slotName(name, c, components);
+        if (!params.has(slot))
+            params.add(slot, std::min(0.0f, automation[c]), std::max(1.0f, automation[c]), automation[c]);
+        else if (!overridden[c])
+            params.write(slot, -1, automation[c]);
     }
     return base;
 }
 
 bool LiveControls::active(std::string_view name) const
 {
-    for (size_t i = 0; i < m_bindings.size(); ++i)
-        if (m_bindings[i].target == LiveBinding::Target::Param && m_bindings[i].name == name && m_states[i].active)
+    const auto &bindings = m_map->bindings();
+    for (size_t i = 0; i < bindings.size(); ++i)
+        if (bindings[i].kind == ivfmidi::TargetKind::Param && bindings[i].name == name && m_map->bindingActive(i))
             return true;
     return false;
 }
@@ -492,62 +282,56 @@ bool LiveControls::active(std::string_view name) const
 std::vector<std::string> LiveControls::activeParams() const
 {
     std::vector<std::string> names;
-    for (size_t i = 0; i < m_bindings.size(); ++i)
-        if (m_bindings[i].target == LiveBinding::Target::Param && m_states[i].active &&
-            std::find(names.begin(), names.end(), m_bindings[i].name) == names.end())
-            names.push_back(m_bindings[i].name);
+    const auto &bindings = m_map->bindings();
+    for (size_t i = 0; i < bindings.size(); ++i)
+        if (bindings[i].kind == ivfmidi::TargetKind::Param && m_map->bindingActive(i) &&
+            std::find(names.begin(), names.end(), bindings[i].name) == names.end())
+            names.push_back(bindings[i].name);
     return names;
 }
 
 void LiveControls::release()
 {
-    for (size_t i = 0; i < m_bindings.size(); ++i)
-        if (m_bindings[i].target == LiveBinding::Target::Param)
-            release(m_bindings[i].name);
+    const auto &bindings = m_map->bindings();
+    for (size_t i = 0; i < bindings.size(); ++i)
+        if (bindings[i].kind == ivfmidi::TargetKind::Param)
+            m_map->release(i);
 }
 
 void LiveControls::release(std::string_view name)
 {
-    for (size_t i = 0; i < m_bindings.size(); ++i)
-    {
-        if (m_bindings[i].target != LiveBinding::Target::Param || m_bindings[i].name != name)
-            continue;
-        State &state = m_states[i];
-        state.active = false;
-        state.armed = false;
-        state.on = false;
-        state.target = state.value = m_bindings[i].min;
-    }
+    const auto &bindings = m_map->bindings();
+    for (size_t i = 0; i < bindings.size(); ++i)
+        if (bindings[i].kind == ivfmidi::TargetKind::Param && bindings[i].name == name)
+            m_map->release(i);
+}
+
+void LiveControls::closeDevices()
+{
+    m_midiDevices->closeAll();
 }
 
 std::vector<LiveControls::DeviceStatus> LiveControls::devices() const
 {
     std::vector<DeviceStatus> result;
-    if (m_deviceMatches.empty())
-    {
-        for (const auto &[alias, device] : m_devices)
-            result.push_back(DeviceStatus{alias, {}, device.portName});
-        return result;
-    }
-    for (const auto &[alias, match] : m_deviceMatches)
-    {
-        auto found = m_devices.find(alias);
-        result.push_back(DeviceStatus{alias, match, found != m_devices.end() ? found->second.portName : ""});
-    }
+    for (const auto &device : m_midiDevices->devices())
+        result.push_back(DeviceStatus{device.alias, device.match, device.portName});
     return result;
 }
 
 std::vector<std::string> LiveControls::ports() const
 {
-    return m_scanner ? m_scanner->listPorts() : std::vector<std::string>{};
+    return m_midiDevices->ports();
 }
 
 float LiveControls::bindingValue(size_t index) const
 {
-    return index < m_states.size() ? m_states[index].value : 0.0f;
+    return m_map->bindingValue(index);
 }
 
 bool LiveControls::bindingActive(size_t index) const
 {
-    return index < m_states.size() && m_states[index].active;
+    return m_map->bindingActive(index);
 }
+
+} // namespace ivfmusic

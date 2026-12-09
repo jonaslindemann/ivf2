@@ -32,6 +32,15 @@ namespace ivfmidi {
 class WindowSettingsTarget;
 
 /**
+ * @struct ControlSurfaceKeys
+ * @brief The keys of the MIDI panel and the on-screen controller (ivf::Key::Unknown: none).
+ */
+struct ControlSurfaceKeys {
+    ivf::Key panel{ivf::Key::F5};
+    ivf::Key controller{ivf::Key::F6};
+};
+
+/**
  * @class ControlSurface
  * @brief Everything a scene window needs to be played with a MIDI controller.
  *
@@ -69,7 +78,8 @@ class WindowSettingsTarget;
  */
 class ControlSurface {
 public:
-    ControlSurface(ivfui::GLFWSceneWindow &window, const std::filesystem::path &bindingsFile);
+    ControlSurface(ivfui::GLFWSceneWindow &window, const std::filesystem::path &bindingsFile,
+                   const ControlSurfaceKeys &keys = {});
     ~ControlSurface();
 
     ControlSurface(const ControlSurface &) = delete;
@@ -79,9 +89,11 @@ public:
      * @brief Set up MIDI control for @p window; call in onSetup(), after the effects are added.
      * @param bindingsFile JSON bindings (bindings_file.h); loaded if it exists, saved there.
      *        Empty: nothing is saved.
+     * @param keys Keys of the panel and the on-screen controller (listed in the shortcuts window).
      */
     [[nodiscard]] static std::shared_ptr<ControlSurface> create(ivfui::GLFWSceneWindow &window,
-                                                                const std::filesystem::path &bindingsFile = {});
+                                                                const std::filesystem::path &bindingsFile = {},
+                                                                const ControlSurfaceKeys &keys = {});
 
     /**
      * @brief Call once per frame (onUpdate()) with the frame time.
@@ -89,7 +101,7 @@ public:
      */
     std::vector<ControlEvent> update(double dt);
 
-    /** @brief F5 toggles the panel and F6 the on-screen controller; true if the key was used. */
+    /** @brief The panel's key (F5) toggles the panel, the controller's (F6) the on-screen controller; true if used. */
     bool handleKey(ivf::Key key, ivf::InputAction action, ivf::Modifiers mods);
 
     /** @brief Register the properties of a node as "node:<name>" (the node needs a name). */
@@ -114,6 +126,12 @@ public:
 
     /** @brief Where "Record replay" in the panel saves (default: next to the bindings file). */
     void setRecordingPath(const std::filesystem::path &path);
+
+    /** @brief Why the bindings file did not load or reload (empty when it did, or does not exist). */
+    [[nodiscard]] const std::string &loadError() const
+    {
+        return m_map->loadError();
+    }
 
     /** @brief Whether @p window has a ControlSurface (enableForSceneWindows() skips those). */
     [[nodiscard]] static bool hasSurface(const ivfui::GLFWSceneWindow &window);
@@ -162,6 +180,7 @@ private:
     std::vector<const ivf::Effect *> m_effects; ///< Effects registered as targets, in window order.
     std::vector<std::string> m_effectIds;
     int m_menuHook{0};
+    ControlSurfaceKeys m_keys;
     bool m_autoSave{true};
     double m_reloadTimer{0.0};
     double m_saveTimer{0.0};

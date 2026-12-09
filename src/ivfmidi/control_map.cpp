@@ -152,6 +152,7 @@ void ControlMap::setBindings(std::vector<Binding> bindings)
     m_bindings = std::move(bindings);
     m_states.assign(m_bindings.size(), State{});
     m_modified = true;
+    ++m_revision;
 }
 
 size_t ControlMap::addBinding(Binding binding)
@@ -168,6 +169,7 @@ size_t ControlMap::addBinding(Binding binding)
     m_bindings.push_back(std::move(binding));
     m_states.push_back(State{});
     m_modified = true;
+    ++m_revision;
     return m_bindings.size() - 1;
 }
 
@@ -182,6 +184,7 @@ void ControlMap::updateBinding(size_t index, Binding binding)
     m_states[index].kind = -1;
     m_states[index].position = -1.0f;
     m_modified = true;
+    ++m_revision;
 }
 
 void ControlMap::removeBinding(size_t index)
@@ -191,6 +194,7 @@ void ControlMap::removeBinding(size_t index)
     m_bindings.erase(m_bindings.begin() + static_cast<std::ptrdiff_t>(index));
     m_states.erase(m_states.begin() + static_cast<std::ptrdiff_t>(index));
     m_modified = true;
+    ++m_revision;
 }
 
 void ControlMap::removeBindings(TargetKind kind, const std::string &target, const std::string &name, int component)
@@ -282,7 +286,11 @@ ivf::Result<void> ControlMap::loadFile(const std::filesystem::path &path)
 {
     auto file = readBindingsFile(path);
     if (!file)
+    {
+        m_loadError = file.error().message;
         return std::unexpected(file.error());
+    }
+    m_loadError.clear();
 
     m_devicesPending = !file->devices.empty() || !m_fileDevices.empty();
     m_fileDevices = std::move(file->devices);
@@ -782,12 +790,19 @@ bool ControlMap::bindingActive(size_t index) const
 
 void ControlMap::release()
 {
-    for (State &state : m_states)
-    {
-        state.active = false;
-        state.armed = false;
-        state.position = -1.0f;
-    }
+    for (size_t i = 0; i < m_states.size(); ++i)
+        release(i);
+}
+
+void ControlMap::release(size_t index)
+{
+    if (index >= m_states.size())
+        return;
+    State &state = m_states[index];
+    state.active = false;
+    state.armed = false;
+    state.on = false;
+    state.position = -1.0f;
 }
 
 } // namespace ivfmidi

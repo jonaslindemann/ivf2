@@ -90,7 +90,8 @@
           "name": "ivf2",
           "default-features": false,
           "features": [
-            "audio"
+            "audio",
+            "midi-control"
           ]
         }
       ]

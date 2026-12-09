@@ -39,6 +39,11 @@ if(IVF2_BUILD_MUSIC AND NOT IVF2_WITH_AUDIO)
     message(WARNING "IVF2_BUILD_MUSIC requires IVF2_WITH_AUDIO - ivfmusic will not be built.")
     set(IVF2_BUILD_MUSIC OFF CACHE BOOL "Build the ivfmusic library (music-driven scenes)" FORCE)
 endif()
+# Its live controls are built on ivfmidi (ROADMAP_MIDI.md phase 3).
+if(IVF2_BUILD_MUSIC AND NOT IVF2_BUILD_MIDI)
+    message(WARNING "IVF2_BUILD_MUSIC requires IVF2_BUILD_MIDI - ivfmusic will not be built.")
+    set(IVF2_BUILD_MUSIC OFF CACHE BOOL "Build the ivfmusic library (music-driven scenes)" FORCE)
+endif()
 
 option(IVF2_INSTALL "Generate install rules and a CMake package (find_package(ivf2))" ${_ivf2_top_level})
 option(IVF2_INSTALL_EXAMPLES "Also install the examples and ivf2_launcher (to bin/ivf2-examples with their data)" OFF)

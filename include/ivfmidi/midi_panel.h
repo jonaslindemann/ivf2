@@ -11,6 +11,7 @@
 #include <ivfui/ui_window.h>
 
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <string>
 
@@ -42,6 +43,16 @@ public:
     /** @brief Offer recording a replay to @p path (see replay.h). */
     void setRecorder(MidiRecorder *recorder, std::filesystem::path path);
 
+    /** @brief Draw @p draw (ImGui calls) above the tabs, e.g. an application's own controls. */
+    void setHeader(std::function<void()> draw);
+
+    /**
+     * @brief Show the combine mode (override, offset, scale) of parameter bindings in the
+     *        binding editor; for applications that combine parameters with other values
+     *        (ivfmusic's automation). Default off.
+     */
+    void setCombineModes(bool show);
+
 protected:
     void doPreDraw() override;
     void doDraw() override;
@@ -63,6 +74,8 @@ private:
     std::filesystem::path m_recordPath;
     std::string m_filter;
     std::string m_message; ///< Result of the last save, revert or recording.
+    std::function<void()> m_header;
+    bool m_combineModes{false};
 };
 
 using MidiPanelPtr = std::shared_ptr<MidiPanel>;

@@ -11,8 +11,8 @@ existing APIs were checked against the headers listed; verify signatures before 
 
 **Status (December 2026):** phases 1 and 2 are done (library `ivf2::ivfmidi` with panel, on-screen
 controller, `ControlSurface` and example `midi_controls1`; see the *Done:* notes); phase 2b (MIDI
-in every scene window) is done too; the port of the demo application (phase 2's last check) and
-phase 3 are next. Decisions 1 and 2 are taken; phase 1 follows the proposals of decisions 4 and 5,
+in every scene window) and phase 3 (`LiveControls` on ivfmidi, learn in the music scenes) are
+done too; the port of the demo application (phase 2's last check) and phases 4-5 are next. Decisions 1 and 2 are taken; phase 1 follows the proposals of decisions 4 and 5,
 which are still open (see the end).
 
 ## Goals and constraints
@@ -280,6 +280,23 @@ scenes reserve F5/F6. Notes:
 
 **Done when:** `ivfmusic` has no MIDI code of its own beyond the automation combination, and the
 music scene guide describes learn and the panel.
+
+*Done:* (December 2026) `LiveControls` converts between `LiveBinding` and `ivfmidi::Binding` and
+applies the map's binding values in `apply()`; it owns a `ControlMap` and `MidiDevices` or shares
+them (`attach()`). `GLFWMusicSceneWindow` has a `ControlSurface` (with a controls file) whose
+panel (F5) shows the recording controls through `MidiPanel::setHeader()` and the combine mode
+through `setCombineModes()`; the on-screen controller is on F7 (`ControlSurfaceKeys`), F6 still
+records. ivfmusic links ivfmidi (`IVF2_BUILD_MUSIC` needs `IVF2_BUILD_MIDI`; port feature
+`music` depends on `midi-control`). Tests: `tests/test_live_controls.cpp`. Notes:
+- `apply()` writes the automation value of every parameter the scene reads into the map's
+  parameters (`name`, or `name[c]` for vectors), so the panel lists them for learn and pickup
+  takes over from the automation; an active override owns its parameter;
+- the window registers the built-in actions and every trigger the scene reads
+  (`triggerAge()`, `triggerVelocity()`) with the map, so they can be learned;
+- learned bindings autosave to the controls file, which drops its comments (the example's file
+  says so);
+- behaviour changes are listed in the changelog (hardware ports only without "devices", no ports
+  in unattended runs, unknown device aliases are warnings).
 
 ---
 

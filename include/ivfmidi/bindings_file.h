@@ -34,10 +34,40 @@
  * "toggle" or "button" (momentary, toggle), "velocity", "step", "encoding" (absolute,
  * twos-complement, binary-offset, sign-magnitude) with "sensitivity" (part of the range per
  * step), "component" (0-3) and "mode" (override, offset, scale; used by ivfmusic).
+ * "feedback": false stops the binding from sending its value back to the control;
+ * "feedback": [off, on] sets the values a pad or button gets (LED colours on many pads).
+ *
+ * Feedback and snapshots (phase 4):
+ *
+ * @code{.json}
+ * {
+ *   "devices": { "mixer": "X-Touch" },
+ *   "feedback": { "mixer": "" },
+ *   "snapshotBlend": 1.5,
+ *   "snapshots": {
+ *     "calm": [ { "param": "speed", "value": 0.4 },
+ *               { "target": "effect:Bloom", "property": "intensity", "value": 0.3 } ],
+ *     "wild": [ { "param": "speed", "value": 2.5 },
+ *               { "target": "effect:Bloom", "property": "intensity", "value": 1.6 } ]
+ *   },
+ *   "bindings": [
+ *     { "device": "mixer", "cc": 7, "morph": ["calm", "wild"] },
+ *     { "device": "mixer", "note": 36, "action": "snapshot:calm" }
+ *   ]
+ * }
+ * @endcode
+ *
+ * "feedback" names the devices whose controls get their values back (LED rings, motorised
+ * faders, pad lights): alias -> part of the output port's name, "" for the output named like
+ * the input; `"feedback": true` sends to every device. Snapshot values are "param" or
+ * "target" + "property" (+ "component") with a "value". "morph": [a, b] binds a control to
+ * the morph between two snapshots (the parameter "morph:a/b"); the action "snapshot:<name>"
+ * recalls one, blended over "snapshotBlend" seconds.
  */
 
 #include <ivf/result.h>
 #include <ivfmidi/control.h>
+#include <ivfmidi/snapshots.h>
 
 #include <filesystem>
 #include <map>
@@ -54,6 +84,13 @@ namespace ivfmidi {
 struct BindingsFile {
     std::map<std::string, std::string> devices; ///< Alias -> part of the port name.
     std::vector<Binding> bindings;
+    /**
+     * @brief Devices that get feedback: alias -> part of the output port's name ("" finds the
+     *        output named like the input); the alias "*" stands for every device.
+     */
+    std::map<std::string, std::string> feedback;
+    std::vector<Snapshot> snapshots; ///< Sorted by name.
+    float snapshotBlend{0.0f};       ///< Seconds a recall blends over (0: at once).
 };
 
 /**

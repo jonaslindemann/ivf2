@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <set>
 
 namespace ivfmidi {
@@ -15,6 +16,9 @@ namespace {
 
 constexpr const char *kContext = "ControlMap";
 constexpr const char *kParamTarget = "param";
+
+/** Seconds a moved control gets no feedback, so motorised faders do not fight the hand. */
+constexpr double kFeedbackHoldoff = 0.25;
 
 /** @brief Name of the slot a binding drives: parameters with a component are "name[c]". */
 std::string slotName(const Binding &binding)
@@ -142,6 +146,9 @@ std::vector<std::string> ControlMap::names(TargetKind kind) const
     for (const Binding &b : m_bindings)
         if (b.kind == kind)
             result.insert(b.name);
+    if (kind == TargetKind::Action)
+        for (const Snapshot &snapshot : m_snapshots)
+            result.insert(kSnapshotActionPrefix + snapshot.name);
     return {result.begin(), result.end()};
 }
 
@@ -294,6 +301,12 @@ ivf::Result<void> ControlMap::loadFile(const std::filesystem::path &path)
 
     m_devicesPending = !file->devices.empty() || !m_fileDevices.empty();
     m_fileDevices = std::move(file->devices);
+    m_feedbackPending = !file->feedback.empty() || !m_fileFeedback.empty();
+    m_fileFeedback = std::move(file->feedback);
+    m_snapshots = std::move(file->snapshots);
+    m_snapshotBlend = file->snapshotBlend;
+    m_blends.clear();
+    m_morphValues.clear();
     setBindings(std::move(file->bindings));
     m_path = path;
     touchFileTime();
@@ -308,7 +321,13 @@ ivf::Result<void> ControlMap::saveFile(const std::filesystem::path &path)
     if (target.empty())
         return ivf::makeError(ivf::ErrorCode::InvalidArgument, "No file to save the MIDI bindings to", kContext);
 
-    auto written = writeBindingsFile(target, BindingsFile{m_fileDevices, m_bindings});
+    BindingsFile file;
+    file.devices = m_fileDevices;
+    file.bindings = m_bindings;
+    file.feedback = m_fileFeedback;
+    file.snapshots = m_snapshots;
+    file.snapshotBlend = static_cast<float>(m_snapshotBlend);
+    auto written = writeBindingsFile(target, file);
     if (!written)
         return written;
     m_path = target;
@@ -340,6 +359,13 @@ void ControlMap::setFileDevices(std::map<std::string, std::string> devices)
 {
     m_fileDevices = std::move(devices);
     m_devicesPending = true;
+    m_modified = true;
+}
+
+void ControlMap::setFileFeedback(std::map<std::string, std::string> feedback)
+{
+    m_fileFeedback = std::move(feedback);
+    m_feedbackPending = true;
     m_modified = true;
 }
 
@@ -501,6 +527,7 @@ void ControlMap::apply(size_t index, const std::string &device, const MidiMessag
     const Binding &binding = m_bindings[index];
     State &state = m_states[index];
     const Source &source = binding.source;
+    state.sinceInput = 0.0;
 
     if (source.type == SourceType::Note)
     {
@@ -526,6 +553,7 @@ void ControlMap::apply(size_t index, const std::string &device, const MidiMessag
             const int steps = relativeStep(source.encoding, message.data2);
             state.position = std::clamp(state.position + static_cast<float>(steps) * binding.response.sensitivity,
                                         0.0f, 1.0f);
+            state.sent = static_cast<int>(std::lround(state.position * 127.0f)); // the ring shows it already
             const float value = binding.response.quantise(min + span * binding.response.shape(state.position), min);
             if (!state.active)
                 state.value = current.value_or(value); // smooth in from where the target is
@@ -576,6 +604,21 @@ void ControlMap::apply(size_t index, const std::string &device, const MidiMessag
 
     if (binding.kind != TargetKind::Property && binding.kind != TargetKind::Param)
         return;
+    // The control is where it was moved to: no feedback to send for it
+    switch (source.type)
+    {
+    case SourceType::ControlChange:
+        state.sent = message.data2;
+        break;
+    case SourceType::ControlChange14:
+        state.sent = (state.msb << 7) | state.lsb;
+        break;
+    case SourceType::PitchBend:
+        state.sent = message.value14();
+        break;
+    default:
+        break;
+    }
     const auto [min, max] = range(binding);
     setTarget(index, binding.response.quantise(min + (max - min) * binding.response.shape(position), min));
 }
@@ -742,10 +785,17 @@ std::vector<ControlEvent> ControlMap::update(double dt)
         }
     }
 
+    updateSnapshots(dt);
+    collectFeedback(dt);
+
     std::vector<ControlEvent> events;
     events.swap(m_events);
     for (const ControlEvent &event : events)
     {
+        if (event.type == ControlEvent::Type::Action && event.pressed &&
+            event.name.compare(0, std::strlen(kSnapshotActionPrefix), kSnapshotActionPrefix) == 0)
+            recallSnapshot(event.name.substr(std::strlen(kSnapshotActionPrefix)));
+
         if (event.type == ControlEvent::Type::Trigger)
         {
             if (auto it = m_triggerCallbacks.find(event.name); it != m_triggerCallbacks.end() && it->second)
@@ -768,14 +818,346 @@ std::vector<ControlEvent> ControlMap::update(double dt, MidiDevices &devices,
         devices.setDevices(m_fileDevices);
         m_devicesPending = false;
     }
+    if (m_feedbackPending)
+    {
+        devices.setFeedback(m_fileFeedback);
+        m_feedbackPending = false;
+    }
     devices.update(dt);
+    if (devices.outputRevision() != m_outputRevision)
+    {
+        // A device was plugged in (or an on-screen controller appeared): show it every value
+        m_outputRevision = devices.outputRevision();
+        refreshFeedback();
+    }
     for (const DeviceMessage &m : devices.poll())
     {
         if (observer)
             observer(m);
         handleMessage(m.device, m.message);
     }
-    return update(dt);
+    auto events = update(dt);
+    for (const DeviceMessage &m : m_feedback)
+        devices.send(m.device, m.message);
+    m_feedback.clear();
+    return events;
+}
+
+// --- Feedback --------------------------------------------------------------------------------
+
+void ControlMap::setFeedbackEnabled(bool enabled)
+{
+    m_feedbackEnabled = enabled;
+    if (enabled)
+        refreshFeedback();
+}
+
+void ControlMap::setFeedbackInterval(double seconds)
+{
+    m_feedbackInterval = std::max(seconds, 0.0);
+}
+
+void ControlMap::refreshFeedback()
+{
+    for (State &state : m_states)
+    {
+        state.sent = -1;
+        state.sinceSent = 1e9;
+    }
+}
+
+std::vector<DeviceMessage> ControlMap::takeFeedback()
+{
+    std::vector<DeviceMessage> out;
+    out.swap(m_feedback);
+    return out;
+}
+
+std::optional<int> ControlMap::feedbackValue(size_t index) const
+{
+    const Binding &b = m_bindings[index];
+    const State &state = m_states[index];
+    const Source &s = b.source;
+    if (s.type == SourceType::ChannelPressure || s.type == SourceType::PolyPressure ||
+        s.type == SourceType::ProgramChange)
+        return std::nullopt;
+    if (s.number < 0 && s.type != SourceType::PitchBend)
+        return std::nullopt;
+
+    switch (b.kind)
+    {
+    case TargetKind::Trigger:
+        return std::nullopt;
+    case TargetKind::Action:
+        if (b.name.compare(0, std::strlen(kSnapshotActionPrefix), kSnapshotActionPrefix) == 0)
+            return b.name.substr(std::strlen(kSnapshotActionPrefix)) == m_currentSnapshot ? 1 : 0;
+        if (b.response.button == ButtonMode::Toggle)
+            return state.on ? 1 : 0;
+        return std::nullopt; // a momentary action has no state to show
+    case TargetKind::Property:
+    case TargetKind::Param:
+        break;
+    }
+
+    const auto current = currentValue(b);
+    if (!current)
+        return std::nullopt;
+    const auto [min, max] = range(b);
+    if (b.isButton() || s.type == SourceType::Note)
+        return *current >= 0.5f * (min + max) ? 1 : 0;
+    if (state.armed || max == min)
+        return std::nullopt; // pickup: the control is not in charge yet
+
+    // While the control drives the value, show where the control is (not the smoothed value)
+    float value = *current;
+    const float epsilon = 1e-6f * std::max(1.0f, std::abs(max - min));
+    if (state.active && state.hasWritten && std::abs(*current - state.written) <= epsilon)
+        value = state.target;
+    const float position = std::clamp(b.response.unshape((value - min) / (max - min)), 0.0f, 1.0f);
+    const bool fine = s.type == SourceType::ControlChange14 || s.type == SourceType::PitchBend;
+    return static_cast<int>(std::lround(position * (fine ? 16383.0f : 127.0f)));
+}
+
+void ControlMap::collectFeedback(double dt)
+{
+    m_feedback.clear();
+    for (size_t i = 0; i < m_bindings.size(); ++i)
+    {
+        State &state = m_states[i];
+        state.sinceInput += dt;
+        state.sinceSent += dt;
+        const Binding &b = m_bindings[i];
+        if (!m_feedbackEnabled || !b.feedback.enabled || b.mode != CombineMode::Override)
+            continue;
+        const auto value = feedbackValue(i);
+        if (!value || *value == state.sent)
+            continue;
+        const bool button = b.isButton() || b.source.type == SourceType::Note;
+        if ((!button && state.sinceInput < kFeedbackHoldoff) || state.sinceSent < m_feedbackInterval)
+            continue;
+        state.sent = *value;
+        state.sinceSent = 0.0;
+
+        const Source &s = b.source;
+        const int channel = std::max(s.channel, 0);
+        const int on = std::clamp(b.feedback.on, 0, 127);
+        const int off = std::clamp(b.feedback.off, 0, 127);
+        auto add = [&](const MidiMessage &message) { m_feedback.push_back(DeviceMessage{s.device, message}); };
+        switch (s.type)
+        {
+        case SourceType::ControlChange:
+            add(MidiMessage::controlChange(channel, s.number, button ? (*value ? on : off) : *value));
+            break;
+        case SourceType::ControlChange14:
+            add(MidiMessage::controlChange(channel, s.number, (*value >> 7) & 0x7F));
+            add(MidiMessage::controlChange(channel, s.number + 32, *value & 0x7F));
+            break;
+        case SourceType::Note: {
+            const int velocity = *value ? on : off;
+            add(velocity > 0 ? MidiMessage::noteOn(channel, s.number, velocity) : MidiMessage::noteOff(channel, s.number));
+            break;
+        }
+        case SourceType::PitchBend:
+            add(MidiMessage::pitchBend(channel, *value));
+            break;
+        default:
+            break;
+        }
+    }
+}
+
+// --- Snapshots -------------------------------------------------------------------------------
+
+Binding ControlMap::bindingFor(const SnapshotValue &value) const
+{
+    Binding probe;
+    probe.kind = value.kind;
+    probe.target = value.kind == TargetKind::Property ? value.target : std::string();
+    probe.name = value.name;
+    probe.component = value.component;
+    return probe;
+}
+
+std::optional<float> ControlMap::readSnapshotValue(const SnapshotValue &value) const
+{
+    return currentValue(bindingFor(value));
+}
+
+void ControlMap::writeSnapshotValue(const SnapshotValue &value, float v)
+{
+    const Binding probe = bindingFor(value);
+    if (probe.kind == TargetKind::Param && !m_params->has(slotName(probe)))
+    {
+        // A parameter only named in the file: its binding knows the range
+        std::pair<float, float> r{std::min(0.0f, v), std::max(1.0f, v)};
+        for (const Binding &b : m_bindings)
+            if (b.sameTarget(probe))
+                r = range(b);
+        m_params->add(slotName(probe), r.first, r.second, v);
+        return;
+    }
+    if (Target *target = resolve(probe))
+        target->write(slotName(probe), slotComponent(probe), v);
+}
+
+void ControlMap::releaseBindingsOf(const SnapshotValue &value)
+{
+    const Binding probe = bindingFor(value);
+    for (size_t i = 0; i < m_bindings.size(); ++i)
+        if (m_bindings[i].sameTarget(probe))
+            release(i);
+}
+
+size_t ControlMap::storeSnapshot(const std::string &name, const std::string &group)
+{
+    Snapshot snapshot;
+    snapshot.name = name;
+    for (const Binding &b : m_bindings)
+    {
+        if ((b.kind != TargetKind::Property && b.kind != TargetKind::Param) || b.mode != CombineMode::Override)
+            continue;
+        if (b.kind == TargetKind::Param && b.name.compare(0, std::strlen(kMorphParamPrefix), kMorphParamPrefix) == 0)
+            continue;
+        const std::string id = b.kind == TargetKind::Param ? std::string(kParamTarget) : b.target;
+        if (!group.empty() && id.compare(0, group.size(), group) != 0)
+            continue;
+        SnapshotValue value;
+        value.kind = b.kind;
+        value.target = b.kind == TargetKind::Property ? b.target : std::string();
+        value.name = b.name;
+        value.component = b.component;
+        if (snapshot.find(value))
+            continue; // several controls on one target
+        const auto current = readSnapshotValue(value);
+        if (!current)
+            continue;
+        value.value = *current;
+        snapshot.values.push_back(std::move(value));
+    }
+    const size_t count = snapshot.values.size();
+    setSnapshot(std::move(snapshot));
+    m_currentSnapshot = name;
+    ivf::logInfo("Stored snapshot \"" + name + "\" (" + std::to_string(count) + " values)", kContext);
+    return count;
+}
+
+void ControlMap::setSnapshot(Snapshot snapshot)
+{
+    auto it = std::find_if(m_snapshots.begin(), m_snapshots.end(),
+                           [&](const Snapshot &s) { return s.name == snapshot.name; });
+    if (it != m_snapshots.end())
+        *it = std::move(snapshot);
+    else
+    {
+        m_snapshots.push_back(std::move(snapshot));
+        std::sort(m_snapshots.begin(), m_snapshots.end(),
+                  [](const Snapshot &a, const Snapshot &b) { return a.name < b.name; });
+    }
+    m_modified = true;
+}
+
+void ControlMap::removeSnapshot(const std::string &name)
+{
+    std::erase_if(m_snapshots, [&](const Snapshot &s) { return s.name == name; });
+    if (m_currentSnapshot == name)
+        m_currentSnapshot.clear();
+    m_modified = true;
+}
+
+const Snapshot *ControlMap::snapshot(const std::string &name) const
+{
+    for (const Snapshot &s : m_snapshots)
+        if (s.name == name)
+            return &s;
+    return nullptr;
+}
+
+void ControlMap::setSnapshotBlendTime(double seconds)
+{
+    m_snapshotBlend = std::max(seconds, 0.0);
+    m_modified = true;
+}
+
+bool ControlMap::recallSnapshot(const std::string &name, double seconds)
+{
+    const Snapshot *s = snapshot(name);
+    if (!s)
+    {
+        ivf::logWarning("No snapshot \"" + name + "\" to recall", kContext);
+        return false;
+    }
+    if (seconds < 0.0)
+        seconds = m_snapshotBlend;
+
+    m_blends.clear();
+    for (const SnapshotValue &value : s->values)
+    {
+        releaseBindingsOf(value);
+        const auto current = readSnapshotValue(value);
+        if (seconds <= 0.0 || !current)
+            writeSnapshotValue(value, value.value);
+        else
+            m_blends.push_back(Blend{value, *current, value.value});
+    }
+    m_blendTime = 0.0;
+    m_blendDuration = seconds;
+    m_currentSnapshot = name;
+    return true;
+}
+
+bool ControlMap::morphSnapshots(const std::string &a, const std::string &b, float t)
+{
+    const Snapshot *sa = snapshot(a);
+    const Snapshot *sb = snapshot(b);
+    if (!sa || !sb)
+        return false;
+    m_blends.clear();
+    for (const SnapshotValue &value : blendSnapshots(*sa, *sb, std::clamp(t, 0.0f, 1.0f)))
+    {
+        releaseBindingsOf(value);
+        writeSnapshotValue(value, value.value);
+    }
+    m_currentSnapshot.clear();
+    return true;
+}
+
+void ControlMap::updateSnapshots(double dt)
+{
+    if (!m_blends.empty())
+    {
+        // A control that moves takes its target out of the blend
+        std::erase_if(m_blends, [&](const Blend &blend) {
+            const Binding probe = bindingFor(blend.slot);
+            for (size_t i = 0; i < m_bindings.size(); ++i)
+                if (m_states[i].active && m_bindings[i].sameTarget(probe))
+                    return true;
+            return false;
+        });
+        m_blendTime += dt;
+        const float t = m_blendDuration > 0.0 ? static_cast<float>(std::min(m_blendTime / m_blendDuration, 1.0)) : 1.0f;
+        const float eased = t * t * (3.0f - 2.0f * t);
+        for (const Blend &blend : m_blends)
+            writeSnapshotValue(blend.slot, blend.from + (blend.to - blend.from) * eased);
+        if (t >= 1.0f)
+            m_blends.clear();
+    }
+
+    // Controls bound to a morph ("morph:a/b")
+    for (size_t i = 0; i < m_bindings.size(); ++i)
+    {
+        const Binding &b = m_bindings[i];
+        const State &state = m_states[i];
+        std::string a, bName;
+        if (b.kind != TargetKind::Param || !state.active || !state.hasWritten || !parseMorphParam(b.name, a, bName))
+            continue;
+        auto it = m_morphValues.find(b.name);
+        if (it != m_morphValues.end() && it->second == state.written)
+            continue;
+        const auto [min, max] = range(b);
+        const float t = max != min ? (state.written - min) / (max - min) : 0.0f;
+        if (morphSnapshots(a, bName, t))
+            m_morphValues[b.name] = state.written;
+    }
 }
 
 float ControlMap::bindingValue(size_t index) const

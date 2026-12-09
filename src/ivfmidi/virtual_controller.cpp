@@ -39,6 +39,7 @@ void VirtualController::setLayout(ControllerLayout layout)
     m_knobDrag.assign(static_cast<size_t>(layout.knobs), 0.0f);
     m_faders.assign(static_cast<size_t>(layout.faders), 0);
     m_pads.assign(static_cast<size_t>(layout.pads), false);
+    m_padLights.assign(static_cast<size_t>(layout.pads), false);
 }
 
 void VirtualController::setDevice(const std::string &device)
@@ -85,6 +86,51 @@ void VirtualController::setPad(int index, bool down, int velocity)
     if (auto devices = m_devices.lock())
         devices->inject(m_device, down ? MidiMessage::noteOn(m_layout.channel, note, std::clamp(velocity, 1, 127))
                                        : MidiMessage::noteOff(m_layout.channel, note));
+}
+
+bool VirtualController::padLight(int index) const
+{
+    return index >= 0 && index < m_layout.pads && m_padLights[static_cast<size_t>(index)];
+}
+
+void VirtualController::receive(const MidiMessage &message)
+{
+    if (message.channel != m_layout.channel)
+        return;
+    switch (message.type)
+    {
+    case MidiMessage::ControlChange: {
+        const int cc = message.data1;
+        if (cc >= m_layout.firstKnobCc && cc < m_layout.firstKnobCc + m_layout.knobs)
+            m_knobs[static_cast<size_t>(cc - m_layout.firstKnobCc)] = std::clamp(message.data2, 0, 127);
+        else if (cc >= m_layout.firstFaderCc && cc < m_layout.firstFaderCc + m_layout.faders)
+            m_faders[static_cast<size_t>(cc - m_layout.firstFaderCc)] = std::clamp(message.data2, 0, 127);
+        break;
+    }
+    case MidiMessage::NoteOn:
+    case MidiMessage::NoteOff: {
+        const int pad = message.data1 - m_layout.firstPadNote;
+        if (pad >= 0 && pad < m_layout.pads)
+            m_padLights[static_cast<size_t>(pad)] = message.type == MidiMessage::NoteOn && message.data2 > 0;
+        break;
+    }
+    default:
+        break;
+    }
+}
+
+void VirtualController::mirror(const MidiMessage &message)
+{
+    if (message.channel != m_layout.channel)
+        return;
+    if (message.type == MidiMessage::ControlChange)
+        receive(message);
+    else if (message.type == MidiMessage::NoteOn || message.type == MidiMessage::NoteOff)
+    {
+        const int pad = message.data1 - m_layout.firstPadNote;
+        if (pad >= 0 && pad < m_layout.pads)
+            m_pads[static_cast<size_t>(pad)] = message.type == MidiMessage::NoteOn && message.data2 > 0;
+    }
 }
 
 ImGuiWindowFlags VirtualController::doWindowFlags() const
@@ -190,9 +236,13 @@ void VirtualController::doDraw()
             ImGui::PushID(200 + p);
             if (p > 0)
                 ImGui::SameLine();
-            const bool lit = m_pads[static_cast<size_t>(p)];
-            if (lit)
+            const bool held = m_pads[static_cast<size_t>(p)];
+            const bool light = m_padLights[static_cast<size_t>(p)];
+            const bool lit = held || light;
+            if (held)
                 ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetColorU32(ImGuiCol_ButtonActive));
+            else if (light)
+                ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(220, 140, 40, 255)); // a lit pad
             ImGui::Button(std::to_string((m_layout.firstPadNote + p) & 0x7F).c_str(), ImVec2(kWidth, kWidth));
             if (lit)
                 ImGui::PopStyleColor();
@@ -201,7 +251,7 @@ void VirtualController::doDraw()
             else if (ImGui::IsItemDeactivated())
                 setPad(p, false);
             if (ImGui::IsItemHovered())
-                ImGui::SetTooltip("Note %d", (m_layout.firstPadNote + p) & 0x7F);
+                ImGui::SetTooltip(light ? "Note %d (lit)" : "Note %d", (m_layout.firstPadNote + p) & 0x7F);
             ImGui::PopID();
         }
     }

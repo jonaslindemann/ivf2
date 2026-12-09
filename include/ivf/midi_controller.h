@@ -191,6 +191,15 @@ public:
     /** @brief Open a MIDI output port by index (from listOutputPorts()). */
     bool openOutputPort(unsigned int index);
 
+    /**
+     * @brief Open an output port without blocking for longer than @p timeout (see openPortGuarded()).
+     *
+     * After a timeout the controller stops responding(), its input included: use a controller
+     * of its own for the output.
+     */
+    MidiOpenResult openOutputPortGuarded(unsigned int index,
+                                         std::chrono::milliseconds timeout = std::chrono::milliseconds(2000));
+
     /** @brief Close the output port (if any). */
     void closeOutputPort();
 

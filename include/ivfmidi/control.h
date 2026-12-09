@@ -117,12 +117,23 @@ struct Response {
 };
 
 /**
+ * @struct Feedback
+ * @brief What a binding sends back to its control (LED rings, motorised faders, pad lights).
+ */
+struct Feedback {
+    bool enabled{true}; ///< Send the value back (to devices with feedback, see MidiDevices::setFeedback()).
+    int on{127};        ///< Pads and buttons: note velocity or CC value when on (a colour on many pads).
+    int off{0};         ///< Pads and buttons: value when off (0 sends a note off for notes).
+};
+
+/**
  * @struct Binding
  * @brief A control and what it drives.
  */
 struct Binding {
     Source source;
     Response response;
+    Feedback feedback;
     TargetKind kind{TargetKind::Property};
     std::string target; ///< Property bindings: the id of the target (e.g. "effect:Bloom").
     std::string name;   ///< Property, parameter, trigger or action name.

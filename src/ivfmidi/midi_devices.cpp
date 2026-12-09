@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <cstring>
 
 namespace ivfmidi {
 
@@ -53,7 +54,12 @@ void MidiDevices::setDevices(std::map<std::string, std::string> devices)
     m_devices.clear();
     m_matches = std::move(devices);
     for (const auto &[alias, match] : m_matches)
-        m_devices.push_back(Device{alias, match, {}, nullptr, false});
+    {
+        Device device;
+        device.alias = alias;
+        device.match = match;
+        m_devices.push_back(std::move(device));
+    }
     m_scanned = false;
 }
 
@@ -119,6 +125,8 @@ void MidiDevices::closeAll()
     {
         device.controller.reset();
         device.portName.clear();
+        device.output.reset();
+        device.outputName.clear();
     }
     // Automatic devices have no alias of their own to keep
     if (m_matches.empty())
@@ -160,6 +168,13 @@ bool MidiDevices::openDevice(Device &device, unsigned int index)
 
 void MidiDevices::scan()
 {
+    scanInputs();
+    if (m_enabled && !m_subsystemDead && m_scanner)
+        openOutputs();
+}
+
+void MidiDevices::scanInputs()
+{
     if (!m_enabled || m_subsystemDead)
         return;
 
@@ -193,6 +208,8 @@ void MidiDevices::scan()
             ivf::logInfo("MIDI input '" + device.portName + "' (" + device.alias + ") disconnected", "MidiDevices");
             device.controller.reset();
             device.portName.clear();
+            device.output.reset();
+            device.outputName.clear();
         }
     }
 
@@ -234,13 +251,152 @@ void MidiDevices::scan()
             std::any_of(m_devices.begin(), m_devices.end(), [](const Device &d) { return d.controller != nullptr; }))
             return;
 
-        Device device{name, {}, {}, nullptr, false};
+        Device device;
+        device.alias = name;
         openDevice(device, static_cast<unsigned int>(i));
         if (device.controller || device.notResponding)
             m_devices.push_back(std::move(device));
         if (m_subsystemDead)
             return;
     }
+}
+
+// --- Feedback --------------------------------------------------------------------------------
+
+void MidiDevices::setFeedback(std::map<std::string, std::string> outputs)
+{
+    if (outputs == m_feedback)
+        return;
+    m_feedback = std::move(outputs);
+    for (Device &device : m_devices)
+    {
+        device.outputFailed = false;
+        if (!feedbackWanted(device.alias))
+        {
+            device.output.reset();
+            device.outputName.clear();
+        }
+    }
+    m_scanned = false;
+}
+
+bool MidiDevices::feedbackWanted(const std::string &alias) const
+{
+    return m_feedback.count(alias) != 0 || m_feedback.count("*") != 0;
+}
+
+void MidiDevices::openOutputs()
+{
+    if (m_feedback.empty())
+        return;
+    m_outputPorts = m_scanner->listOutputPorts();
+    for (Device &device : m_devices)
+    {
+        // An output whose port has gone is closed, and opened again when it returns
+        if (device.output &&
+            std::find(m_outputPorts.begin(), m_outputPorts.end(), device.outputName) == m_outputPorts.end())
+        {
+            device.output.reset();
+            device.outputName.clear();
+        }
+        if (device.controller && !device.output && !device.outputNotResponding && !device.outputFailed &&
+            feedbackWanted(device.alias))
+            openOutput(device);
+        if (m_subsystemDead)
+            return;
+    }
+}
+
+namespace {
+
+/** @brief A port name without the number some systems append ("nanoKONTROL2 1") and in/out words. */
+std::string portStem(const std::string &name)
+{
+    std::string stem = lower(name);
+    const auto space = stem.find_last_of(' ');
+    if (space != std::string::npos && space + 1 < stem.size() &&
+        std::all_of(stem.begin() + static_cast<std::ptrdiff_t>(space) + 1, stem.end(),
+                    [](unsigned char c) { return std::isdigit(c) != 0; }))
+        stem.erase(space);
+    for (const char *word : {"midiin", "midiout", " in", " out"})
+        if (auto at = stem.find(word); at != std::string::npos)
+            stem.erase(at, std::strlen(word));
+    return stem;
+}
+
+} // namespace
+
+void MidiDevices::openOutput(Device &device)
+{
+    std::string match = m_feedback.count(device.alias) ? m_feedback.at(device.alias) : std::string();
+    int index = -1;
+    for (size_t i = 0; i < m_outputPorts.size() && index < 0; ++i)
+    {
+        const std::string &port = m_outputPorts[i];
+        if (!match.empty() ? contains(port, match)
+                           : (port == device.portName || portStem(port) == portStem(device.portName) ||
+                              (!device.match.empty() && contains(port, device.match))))
+            index = static_cast<int>(i);
+    }
+    if (index < 0)
+        return; // tried again at the next scan
+
+    auto controller = ivf::MidiController::createGuarded(m_timeout);
+    if (!controller)
+    {
+        m_subsystemDead = true;
+        m_status = "MIDI subsystem is not responding; MIDI is off for this session.";
+        ivf::logWarning(m_status, "MidiDevices");
+        return;
+    }
+    const std::string &portName = m_outputPorts[static_cast<size_t>(index)];
+    switch (controller->openOutputPortGuarded(static_cast<unsigned int>(index), m_timeout))
+    {
+    case ivf::MidiOpenResult::Opened:
+        device.output = std::move(controller);
+        device.outputName = portName;
+        ++m_outputRevision;
+        ivf::logInfo("Opened MIDI output '" + portName + "' for feedback to " + device.alias, "MidiDevices");
+        return;
+    case ivf::MidiOpenResult::NotResponding:
+        device.outputNotResponding = true;
+        m_status = "MIDI output '" + portName + "' is not responding; it is left closed.";
+        ivf::logWarning(m_status, "MidiDevices");
+        return;
+    case ivf::MidiOpenResult::Failed:
+        device.outputFailed = true; // not tried every scan
+        m_status = "Could not open MIDI output '" + portName + "': " + controller->lastError();
+        ivf::logWarning(m_status, "MidiDevices");
+        return;
+    }
+}
+
+bool MidiDevices::send(const std::string &alias, const ivf::MidiMessage &message)
+{
+    bool sent = false;
+    for (Device &device : m_devices)
+        if (device.output && (alias.empty() || device.alias == alias))
+            sent |= device.output->send(message);
+    for (const auto &[name, receiver] : m_virtualOutputs)
+    {
+        if (receiver && (alias.empty() || name == alias))
+        {
+            receiver(message);
+            sent = true;
+        }
+    }
+    return sent;
+}
+
+void MidiDevices::setVirtualOutput(const std::string &alias, std::function<void(const ivf::MidiMessage &)> receiver)
+{
+    m_virtualOutputs[alias] = std::move(receiver);
+    ++m_outputRevision;
+}
+
+void MidiDevices::removeVirtualOutput(const std::string &alias)
+{
+    m_virtualOutputs.erase(alias);
 }
 
 std::vector<DeviceMessage> MidiDevices::poll()
@@ -282,7 +438,7 @@ std::vector<MidiDevices::DeviceStatus> MidiDevices::devices() const
     result.reserve(m_devices.size());
     for (const Device &device : m_devices)
         result.push_back(DeviceStatus{device.alias, device.match, device.portName, device.controller != nullptr,
-                                      device.notResponding});
+                                      device.notResponding, device.outputName, feedbackWanted(device.alias)});
     return result;
 }
 

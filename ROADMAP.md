@@ -9,7 +9,7 @@ the user guide have the details, and the git history of this file has the full d
 
 Latest release: **2.0.0-beta.2** (7 December 2026; procedural generation, 3.9,
 `ROADMAP_PROCEDURAL.md`, done apart from GPU compute versions). MIDI control (3.10,
-`ROADMAP_MIDI.md`): phases 1-2 (the `ivfmidi` library, panel, learn, example), 2b (MIDI in every scene window) and 3 (`LiveControls` on ivfmidi) are done. Next: the Python bindings (3.2),
+`ROADMAP_MIDI.md`): phases 1-2 (the `ivfmidi` library, panel, learn, example), 2b (MIDI in every scene window), 3 (`LiveControls` on ivfmidi) and 4 (feedback, snapshots) are done. Next: the Python bindings (3.2),
 aimed at beta.3.
 2.0.0 when the beta has been used for a while.
 
@@ -188,6 +188,9 @@ Decisions that still shape the code:
     `ControlSurface` and the example `midi_controls1`. *Phase 2b done:* every example (any
     `GLFWSceneWindow` after `ivfmidi::enableForSceneWindows()`) has MIDI control. *Phase 3 done:*
     ivfmusic's `LiveControls` runs on ivfmidi; music scenes have MIDI learn and the MIDI panel.
+    *Phase 4 done:* feedback to controllers (LED rings, motorised faders, pad lights; the
+    on-screen controller as a virtual output) and snapshots (recall, blend, morph; example
+    `midi_snapshots1`).
 
 ### Phase 4 - Reach and distribution
 

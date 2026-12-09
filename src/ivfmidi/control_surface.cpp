@@ -134,6 +134,12 @@ ControlSurface::ControlSurface(ivfui::GLFWSceneWindow &window, const std::filesy
     m_panel->hide();
     m_controller = VirtualController::create(m_devices);
     m_controller->hide();
+    // Feedback to the on-screen controller's device moves its knobs and lights its pads
+    m_devices->setVirtualOutput(m_controller->device(), [controller = std::weak_ptr<VirtualController>(m_controller)](
+                                                            const ivf::MidiMessage &message) {
+        if (auto c = controller.lock())
+            c->receive(message);
+    });
     const std::filesystem::path recording =
         bindingsFile.empty() ? std::filesystem::path("midi_replay.json")
                              : bindingsFile.parent_path() / (bindingsFile.stem().string() + ".replay.json");
@@ -215,6 +221,7 @@ ControlSurface::ControlSurface(ivfui::GLFWSceneWindow &window, const std::filesy
 
 ControlSurface::~ControlSurface()
 {
+    m_devices->removeVirtualOutput(m_controller->device());
     ivfui::PropertyMenu::removeHook(m_menuHook);
     surfaceWindows().erase(m_window);
 }
@@ -340,25 +347,12 @@ std::vector<ControlEvent> ControlSurface::update(double dt)
         m_replay->update(dt, *m_devices);
 
     m_recorder.update(dt);
+    // Feedback keeps the on-screen controller (and controllers with LEDs or motors) in step
     auto events = m_map->update(dt, *m_devices, [this](const DeviceMessage &m) {
         m_recorder.record(m);
-        if (m.device != m_controller->device())
-            m_syncDelay = 0.5; // follow once the values have settled
+        if (m_replay && (m.device == m_controller->device() || m.device == "replay"))
+            m_controller->mirror(m.message); // a replay plays the on-screen controller
     });
-    if (m_syncDelay >= 0.0)
-    {
-        m_syncDelay -= dt;
-        if (m_syncDelay < 0.0)
-            m_controllerSynced = false;
-    }
-    for (const ControlEvent &e : events)
-        if (e.type == ControlEvent::Type::Learned)
-            m_controllerSynced = false;
-    if (!m_controllerSynced)
-    {
-        m_controllerSynced = true;
-        syncControllerPositions();
-    }
 
     // Save a moment after the last change, so dragging a value in the editor saves once
     if (m_autoSave && m_map->modified() && !m_map->path().empty() && !m_unattended)
@@ -377,26 +371,7 @@ std::vector<ControlEvent> ControlSurface::update(double dt)
 
 void ControlSurface::syncControllerPositions()
 {
-    const ControllerLayout &layout = m_controller->layout();
-    for (const Binding &b : m_map->bindings())
-    {
-        const Source &s = b.source;
-        if (s.type != SourceType::ControlChange || s.encoding != Encoding::Absolute || b.isButton() ||
-            (!s.device.empty() && s.device != m_controller->device()) || (s.channel >= 0 && s.channel != layout.channel))
-            continue;
-        const auto current = m_map->currentValue(b);
-        if (!current)
-            continue;
-        const auto [min, max] = m_map->range(b);
-        if (max == min)
-            continue;
-        const float position = b.response.unshape((*current - min) / (max - min));
-        const int value = static_cast<int>(std::lround(std::clamp(position, 0.0f, 1.0f) * 127.0f));
-        if (s.number >= layout.firstKnobCc && s.number < layout.firstKnobCc + layout.knobs)
-            m_controller->setKnob(s.number - layout.firstKnobCc, value, false);
-        else if (s.number >= layout.firstFaderCc && s.number < layout.firstFaderCc + layout.faders)
-            m_controller->setFader(s.number - layout.firstFaderCc, value, false);
-    }
+    m_map->refreshFeedback();
 }
 
 bool ControlSurface::handleKey(ivf::Key key, ivf::InputAction action, ivf::Modifiers mods)

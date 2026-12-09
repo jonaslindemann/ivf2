@@ -21,5 +21,6 @@
 #include <ivfmidi/midi_panel.h>
 #include <ivfmidi/replay.h>
 #include <ivfmidi/scene_window_midi.h>
+#include <ivfmidi/snapshots.h>
 #include <ivfmidi/targets.h>
 #include <ivfmidi/virtual_controller.h>

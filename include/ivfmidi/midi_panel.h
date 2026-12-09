@@ -26,8 +26,10 @@ namespace ivfmidi {
  *   control to bind it), the control it is bound to, Clear, and an editor for the binding
  *   (range, curve, smoothing, pickup, button mode, velocity, steps, encoder). Then triggers,
  *   actions, and bindings whose target is missing.
+ * - **Snapshots**: store the bound values under a name, recall them (at once or blended), learn
+ *   a pad for a snapshot, and morph between two snapshots with a slider or a learned control.
  * - **Devices**: the MIDI inputs, with a checkbox to choose the controllers to use (saved as
- *   the bindings file's "devices"), the state of each device, rescan.
+ *   the bindings file's "devices"), the state of each device, feedback to it, rescan.
  * - **Monitor**: the latest messages, to see what a control sends.
  *
  * At the bottom: the bindings file with Save and Revert, and recording of a replay when a
@@ -64,6 +66,7 @@ private:
                      const std::string &label, std::optional<float> value);
     void drawBindingEditor(size_t index);
     void drawDevices();
+    void drawSnapshots();
     void selectPort(const std::string &port, bool use);
     void drawMonitor();
     void drawFooter();
@@ -76,6 +79,10 @@ private:
     std::string m_message; ///< Result of the last save, revert or recording.
     std::function<void()> m_header;
     bool m_combineModes{false};
+    std::string m_snapshotName{"A"};
+    std::string m_morphA;
+    std::string m_morphB;
+    float m_morph{0.0f};
 };
 
 using MidiPanelPtr = std::shared_ptr<MidiPanel>;

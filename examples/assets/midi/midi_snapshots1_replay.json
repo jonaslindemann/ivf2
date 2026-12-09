@@ -1,0 +1,12 @@
+// What midi_snapshots1 plays in unattended runs (its visual test): the "neon" pad recalls that
+// snapshot, then the first fader morphs from "calm" most of the way to "storm" and the wave is
+// frozen. Frames are those of the visual test (30 frames at 1/30 s).
+{
+  "messages": [
+    { "frame": 1, "note": 38, "velocity": 100 },
+    { "frame": 2, "note": 38, "velocity": 0 },
+    { "frame": 4, "cc": 0, "value": 95 },
+    { "frame": 20, "note": 39, "velocity": 100 },
+    { "frame": 21, "note": 39, "velocity": 0 }
+  ]
+}

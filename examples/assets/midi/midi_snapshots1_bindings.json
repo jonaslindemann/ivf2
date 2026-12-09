@@ -1,0 +1,51 @@
+// MIDI bindings and snapshots of midi_snapshots1 (ivfmidi bindings file).
+//
+// The controls are those of the on-screen controller (F6): knobs CC 16-22, faders CC 0-2 and
+// pads on notes 36-39, channel 1. Snapshots are recalled by the pads (blended over
+// "snapshotBlend" seconds) and morphed by the first two faders. Store new ones in the MIDI
+// panel (F5, tab Snapshots); the example saves them here (without these comments).
+//
+// To send feedback to a hardware controller (LED rings, motorised faders, pad lights), name it:
+//   "devices": { "mixer": "X-Touch" },  "feedback": { "mixer": "" }
+// See "MIDI Control" in the guide.
+{
+  "snapshotBlend": 1.5,
+  "snapshots": {
+    "calm": [ { "param": "height", "value": 0.35 }, { "param": "frequency", "value": 0.3 },
+              { "param": "speed", "value": 0.5 }, { "param": "hue", "value": 0.52 },
+              { "param": "spread", "value": 0.08 },
+              { "target": "effect:Bloom", "property": "intensity", "value": 0.2 },
+              { "target": "effect:Chromatic", "property": "offset", "value": 0.0 } ],
+    "neon": [ { "param": "height", "value": 1.2 }, { "param": "frequency", "value": 0.6 },
+              { "param": "speed", "value": 1.5 }, { "param": "hue", "value": 0.85 },
+              { "param": "spread", "value": 0.45 },
+              { "target": "effect:Bloom", "property": "intensity", "value": 1.8 },
+              { "target": "effect:Chromatic", "property": "offset", "value": 0.004 } ],
+    "storm": [ { "param": "height", "value": 2.2 }, { "param": "frequency", "value": 1.1 },
+               { "param": "speed", "value": 3.0 }, { "param": "hue", "value": 0.62 },
+               { "param": "spread", "value": 0.3 },
+               { "target": "effect:Bloom", "property": "intensity", "value": 0.9 },
+               { "target": "effect:Chromatic", "property": "offset", "value": 0.008 } ]
+  },
+  "bindings": [
+    // Knobs: the wave, the colours and two effects (they follow recalls and morphs)
+    { "cc": 16, "param": "height" },
+    { "cc": 17, "param": "frequency" },
+    { "cc": 18, "param": "speed" },
+    { "cc": 19, "param": "hue", "smoothing": 0.2 },
+    { "cc": 20, "param": "spread" },
+    { "cc": 21, "target": "effect:Bloom", "property": "intensity", "range": [0.0, 2.0] },
+    { "cc": 22, "target": "effect:Chromatic", "property": "offset", "range": [0.0, 0.015] },
+
+    // Faders: morphs between snapshots, and the vignette
+    { "cc": 0, "morph": ["calm", "storm"] },
+    { "cc": 1, "morph": ["calm", "neon"] },
+    { "cc": 2, "target": "effect:Vignette", "property": "Size", "range": [0.6, 2.5], "invert": true },
+
+    // Pads: recall a snapshot (its pad lights up), freeze the wave (lit while frozen)
+    { "note": 36, "action": "snapshot:calm" },
+    { "note": 37, "action": "snapshot:storm" },
+    { "note": 38, "action": "snapshot:neon" },
+    { "note": 39, "action": "freeze", "toggle": true }
+  ]
+}

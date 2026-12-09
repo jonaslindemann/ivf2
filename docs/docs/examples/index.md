@@ -123,6 +123,7 @@ The `ivfphysics` examples; see [Physics](../physics/index.md) and the [Physics E
 | `audio_reactive1` | Visuals reacting to music or the microphone | |
 | `music_scene1` | A scene driven by a song, with automation and a camera path | [Music-Driven Scenes](../creative/music_scenes.md) |
 | `midi_controls1` | A scene played with a MIDI controller or the on-screen one: effects, deformers, parameters, triggers; MIDI learn | [MIDI Control](../creative/midi_control.md) |
+| `midi_snapshots1` | Snapshots recalled by pads and morphed by faders; feedback lights the pads and turns the on-screen knobs | [MIDI Control](../creative/midi_control.md#snapshots) |
 | `frame_export1` | Exporting a PNG sequence at an exact frame rate for video | |
 | `solar_system` | Planets orbiting several suns: all planets in one instanced draw call, fading orbit trails in one mesh, glowing suns with point lights, bloom | |
 

@@ -62,6 +62,19 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 - ivfmidi: `ControlMap::release(index)`, `revision()` and `loadError()`; `ControlSurfaceKeys`
   (the keys of the panel and the on-screen controller) and `ControlSurface::loadError()`;
   `MidiPanel::setHeader()` and `setCombineModes()`.
+- MIDI feedback and snapshots (ivfmidi phase 4). Feedback: bound controls get their values
+  back (CC, 14-bit pairs, pitch bend, pad lights for buttons, toggle actions and the current
+  snapshot) at the start, after learn, after recalls and when values change elsewhere, with a
+  hold-off for moving controls and a rate limit; hardware outputs only for devices named in
+  the bindings file's `feedback` (or ticked in the panel), opened with
+  `MidiController::openOutputPortGuarded()`; per binding `"feedback": false` or `[off, on]`.
+  `MidiDevices::setFeedback()`, `send()`, `setVirtualOutput()`; the on-screen controller is a
+  virtual output (`VirtualController::receive()`, lit pads) and mirrors replays.
+  Snapshots (`snapshots.h`): `ControlMap::storeSnapshot()`, `recallSnapshot()` (blended over
+  `snapshotBlendTime()`), `morphSnapshots()`, the action `snapshot:<name>` and the morph
+  parameter `morph:<a>/<b>` (`"morph": [a, b]` in files); saved in the bindings file
+  (`snapshots`, `snapshotBlend`). The panel has a Snapshots tab, a Feedback checkbox per device
+  and feedback settings in the binding editor. Example `midi_snapshots1`.
 
 ### Changed
 
@@ -76,6 +89,8 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   not an error; `reloadIfChanged()` no longer returns the error text (it is logged, and the
   window shows it). The music window's own live panel (devices, bindings, monitor) is replaced
   by the MIDI panel.
+- `ControlSurface::syncControllerPositions()` now asks for feedback again; the on-screen
+  controller follows the bound values through feedback instead of being synced after messages.
 
 ## [2.0.0-beta.2] - 2026-12-07
 

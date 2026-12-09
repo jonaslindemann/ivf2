@@ -234,6 +234,7 @@ struct MidiControllerImpl {
     bool open(unsigned int index);
 #if IVF_HAS_RTMIDI
     bool ensureOutput();
+    bool openOutput(unsigned int index);
 #endif
 };
 
@@ -286,6 +287,26 @@ bool MidiControllerImpl::open(unsigned int index)
 }
 
 #if IVF_HAS_RTMIDI
+bool MidiControllerImpl::openOutput(unsigned int index)
+{
+    if (!ensureOutput())
+        return false;
+    try
+    {
+        if (midiOut->isPortOpen())
+            midiOut->closePort();
+        midiOut->openPort(index);
+        outputPort = static_cast<int>(index);
+        return true;
+    }
+    catch (RtMidiError &error)
+    {
+        setError(error.getMessage());
+        outputPort = -1;
+        return false;
+    }
+}
+
 bool MidiControllerImpl::ensureOutput()
 {
     if (midiOut)
@@ -470,24 +491,38 @@ std::vector<std::string> MidiController::listOutputPorts() const
 bool MidiController::openOutputPort(unsigned int index)
 {
 #if IVF_HAS_RTMIDI
-    if (!m_impl->responding || !m_impl->ensureOutput())
+    if (!m_impl->responding)
         return false;
-    try
-    {
-        closeOutputPort();
-        m_impl->midiOut->openPort(index);
-        m_impl->outputPort = static_cast<int>(index);
-        return true;
-    }
-    catch (RtMidiError &error)
-    {
-        m_impl->setError(error.getMessage());
-        m_impl->outputPort = -1;
-        return false;
-    }
+    return m_impl->openOutput(index);
 #else
     (void)index;
     return false;
+#endif
+}
+
+MidiOpenResult MidiController::openOutputPortGuarded(unsigned int index, std::chrono::milliseconds timeout)
+{
+    if (!m_impl->responding)
+        return MidiOpenResult::NotResponding;
+#if IVF_HAS_RTMIDI
+    auto impl = m_impl;
+    auto done = std::make_shared<std::atomic<bool>>(false);
+    auto ok = std::make_shared<std::atomic<bool>>(false);
+    std::thread([impl, done, ok, index] {
+        ok->store(impl->openOutput(index), std::memory_order_release);
+        done->store(true, std::memory_order_release);
+    }).detach();
+    if (!waitFor(*done, timeout))
+    {
+        m_impl->responding = false;
+        m_impl->setError("MIDI output port " + std::to_string(index) + " is not responding");
+        return MidiOpenResult::NotResponding;
+    }
+    return ok->load(std::memory_order_acquire) ? MidiOpenResult::Opened : MidiOpenResult::Failed;
+#else
+    (void)index;
+    (void)timeout;
+    return MidiOpenResult::Failed;
 #endif
 }
 

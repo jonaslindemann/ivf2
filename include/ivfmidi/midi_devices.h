@@ -9,6 +9,7 @@
 
 #include <chrono>
 #include <deque>
+#include <functional>
 #include <map>
 #include <memory>
 #include <string>
@@ -48,6 +49,11 @@ enum class AutoOpen {
  *
  * Call update() once per frame (it scans for new ports every couple of seconds) and drain the
  * messages with poll(), both on the main thread.
+ *
+ * Feedback (LED rings, motorised faders, pad lights): send() passes messages to the output of a
+ * device. Outputs are opened only for the devices named with setFeedback(), since a keyboard or
+ * synthesizer would play what it is sent. Virtual outputs (setVirtualOutput(), e.g. the
+ * on-screen controller) always receive what is sent to their alias.
  */
 class MidiDevices {
 public:
@@ -100,6 +106,49 @@ public:
     /** @brief Close all devices; they are opened again by the next scan (if enabled). */
     void closeAll();
 
+    // --- Feedback (output) ---
+
+    /**
+     * @brief Devices that get feedback: alias -> part of an output port name; "" finds the
+     *        output named like the device's input. The alias "*" stands for every device.
+     *
+     * Outputs are opened by the next scan, guarded like the inputs.
+     */
+    void setFeedback(std::map<std::string, std::string> outputs);
+    [[nodiscard]] const std::map<std::string, std::string> &feedback() const
+    {
+        return m_feedback;
+    }
+
+    /** @brief Whether @p alias is set to get feedback (setFeedback()). */
+    [[nodiscard]] bool feedbackWanted(const std::string &alias) const;
+
+    /**
+     * @brief Send @p message to the output of device @p alias (or of every device with an
+     *        output when @p alias is empty), and to virtual outputs of that alias.
+     * @return true if it went anywhere.
+     */
+    bool send(const std::string &alias, const ivf::MidiMessage &message);
+
+    /**
+     * @brief Receive what is sent to @p alias (an on-screen controller standing in for a
+     *        device); also messages sent to all devices.
+     */
+    void setVirtualOutput(const std::string &alias, std::function<void(const ivf::MidiMessage &)> receiver);
+    void removeVirtualOutput(const std::string &alias);
+
+    /** @brief Changes when an output opens or a virtual output is added (feedback is then sent again). */
+    [[nodiscard]] size_t outputRevision() const
+    {
+        return m_outputRevision;
+    }
+
+    /** @brief Names of all MIDI output ports (from the last scan; listed only when feedback is wanted). */
+    [[nodiscard]] const std::vector<std::string> &outputPorts() const
+    {
+        return m_outputPorts;
+    }
+
     /** @brief State of a device. */
     struct DeviceStatus {
         std::string alias;
@@ -107,6 +156,8 @@ public:
         std::string portName; ///< Port in use; empty if not connected.
         bool connected{false};
         bool notResponding{false}; ///< The port did not open in time; it is not tried again.
+        std::string outputPort;    ///< Output port for feedback; empty if none is open.
+        bool feedback{false};      ///< The device is set to get feedback.
     };
     [[nodiscard]] std::vector<DeviceStatus> devices() const;
 
@@ -147,10 +198,17 @@ private:
         std::string portName;
         ivf::MidiControllerPtr controller;
         bool notResponding{false};
+        ivf::MidiControllerPtr output; ///< Controller with the feedback output open.
+        std::string outputName;
+        bool outputNotResponding{false};
+        bool outputFailed{false}; ///< Opening failed (port busy); tried again when setFeedback() changes.
     };
 
     void scan();
+    void scanInputs();
     bool openDevice(Device &device, unsigned int index);
+    void openOutputs();
+    void openOutput(Device &device);
     void remember(const DeviceMessage &message);
 
     std::map<std::string, std::string> m_matches;
@@ -166,6 +224,11 @@ private:
     bool m_subsystemDead{false};
     std::vector<std::string> m_ports;
     std::string m_status;
+
+    std::map<std::string, std::string> m_feedback;
+    std::vector<std::string> m_outputPorts;
+    std::map<std::string, std::function<void(const ivf::MidiMessage &)>> m_virtualOutputs;
+    size_t m_outputRevision{0};
 
     std::vector<DeviceMessage> m_injected;
     std::deque<DeviceMessage> m_recent;

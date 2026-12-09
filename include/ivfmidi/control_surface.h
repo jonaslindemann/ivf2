@@ -72,6 +72,9 @@ struct ControlSurfaceKeys {
  * - the window's output settings (exposure, gamma, tone mapping, FXAA) as the target "window";
  * - bindings to "node:<name>" find the node in the window's scene by name (also nodes added
  *   later), so learned node bindings work again after a restart;
+ * - feedback: the on-screen controller and devices named in the file's "feedback" show the
+ *   bound values (LED rings, motorised faders, pad lights);
+ * - snapshots of the bound values (the panel's Snapshots tab, the actions "snapshot:<name>");
  * - the bindings file: loaded, reloaded when edited, saved after changes (autosave);
  * - replays: `IVF2_MIDI_REPLAY=<file>` plays a recording; setDemoReplay() gives one for
  *   unattended runs (visual tests), so the mapping is exercised without ports.
@@ -118,9 +121,11 @@ public:
     void setAutoSave(bool autoSave);
 
     /**
-     * @brief Move the on-screen controller's knobs and faders to the values they are bound to,
-     *        so moving them does not jump (done at the first update(), after learn, and shortly
-     *        after messages from other devices, such as a hardware controller or a replay).
+     * @brief Send every control its value again: the on-screen controller's knobs, faders and
+     *        pad lights, and controllers with feedback (ControlMap::refreshFeedback()).
+     *
+     * Not needed normally: feedback follows the values by itself (at the start, after learn,
+     * after a snapshot recall and when values change from elsewhere).
      */
     void syncControllerPositions();
 
@@ -186,8 +191,6 @@ private:
     double m_saveTimer{0.0};
     bool m_unattended{false};
     bool m_replayFromEnvironment{false};
-    bool m_controllerSynced{false};
-    double m_syncDelay{-1.0}; ///< Seconds until the controller follows messages from other devices.
 };
 
 using ControlSurfacePtr = std::shared_ptr<ControlSurface>;

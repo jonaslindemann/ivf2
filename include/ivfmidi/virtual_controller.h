@@ -38,6 +38,10 @@ struct ControllerLayout {
  * Learn and bindings work the same as with hardware, so scenes can be set up and played
  * without a controller, and in the browser. Drag a knob up or down (Shift for fine steps);
  * click and hold a pad.
+ *
+ * It is also an output (MidiDevices::setVirtualOutput(), done by ControlSurface): feedback sent
+ * to its device moves its knobs and faders and lights its pads, as on a controller with LED
+ * rings, motorised faders and pad lights.
  */
 class VirtualController : public ivfui::UiWindow {
 public:
@@ -69,6 +73,18 @@ public:
     /** @brief Press or release a pad as if by hand. */
     void setPad(int index, bool down, int velocity = 127);
 
+    /** @brief Whether a pad's light is on (from feedback). */
+    [[nodiscard]] bool padLight(int index) const;
+
+    /** @brief Show a message sent to the controller: a CC moves a knob or fader, a note lights a pad. */
+    void receive(const ivf::MidiMessage &message);
+
+    /**
+     * @brief Show input sent as this controller from elsewhere (a replay): a CC moves a knob or
+     *        fader, a note holds a pad down; nothing is sent.
+     */
+    void mirror(const ivf::MidiMessage &message);
+
 protected:
     void doDraw() override;
     ImGuiWindowFlags doWindowFlags() const override;
@@ -83,6 +99,7 @@ private:
     std::vector<int> m_faders;
     std::vector<float> m_knobDrag; ///< Fractional knob movement while dragging.
     std::vector<bool> m_pads;
+    std::vector<bool> m_padLights;
 };
 
 using VirtualControllerPtr = std::shared_ptr<VirtualController>;

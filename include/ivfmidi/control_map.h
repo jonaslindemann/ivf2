@@ -9,6 +9,7 @@
 #include <ivfmidi/bindings_file.h>
 #include <ivfmidi/control.h>
 #include <ivfmidi/midi_devices.h>
+#include <ivfmidi/snapshots.h>
 #include <ivfmidi/targets.h>
 
 #include <filesystem>
@@ -76,6 +77,16 @@ struct LearnRequest {
  * Values are written in update(), on the main thread. MIDI learn: learn() arms a target; the
  * next control that moves is bound to it (CC, 14-bit pair, relative encoder, note, pitch bend,
  * pressure or program change are told apart from the messages it sends).
+ *
+ * Feedback: update() works out what each bound control should show (an LED ring's or motorised
+ * fader's position, a pad's light) and queues a message when that changes: at the start, after
+ * learn, after a snapshot recall and when the value changes from elsewhere (the UI, automation).
+ * update(dt, devices) sends them through MidiDevices::send(); a control that was just moved
+ * gets nothing back for a moment, so motorised faders do not fight the hand.
+ *
+ * Snapshots store the values of the bound targets under a name, recall them at once or blended
+ * over a time, and morph between two (a control bound to the parameter "morph:a/b", or
+ * morphSnapshots()). The action "snapshot:<name>" recalls one. They are saved in the bindings file.
  */
 class ControlMap {
 public:
@@ -218,6 +229,14 @@ public:
         m_fileTime = {};
     }
 
+    /** @brief The feedback section of the loaded file (alias -> part of the output port name; see BindingsFile). */
+    [[nodiscard]] const std::map<std::string, std::string> &fileFeedback() const
+    {
+        return m_fileFeedback;
+    }
+    /** @brief Set the devices that get feedback (passed to the devices by update(dt, devices), saved in the file). */
+    void setFileFeedback(std::map<std::string, std::string> feedback);
+
     /** @brief The devices section of the loaded file (alias -> part of the port name). */
     [[nodiscard]] const std::map<std::string, std::string> &fileDevices() const
     {
@@ -272,6 +291,79 @@ public:
     std::vector<ControlEvent> update(double dt, MidiDevices &devices,
                                      const std::function<void(const DeviceMessage &)> &observer = {});
 
+    // --- Feedback ---
+
+    /** @brief Work out feedback for the controls (default on; devices decide where it goes). */
+    void setFeedbackEnabled(bool enabled);
+    [[nodiscard]] bool feedbackEnabled() const
+    {
+        return m_feedbackEnabled;
+    }
+
+    /** @brief Least time between two feedback messages of a control (default 1/30 s). */
+    void setFeedbackInterval(double seconds);
+
+    /** @brief Send every control's feedback again at the next update (e.g. after a device was plugged in). */
+    void refreshFeedback();
+
+    /**
+     * @brief The feedback messages of the last update(dt), for the device of each binding
+     *        (empty device: every device); update(dt, devices) sends them itself.
+     */
+    [[nodiscard]] std::vector<DeviceMessage> takeFeedback();
+
+    // --- Snapshots ---
+
+    /**
+     * @brief Store the current values of the bound targets (properties and parameters) as
+     *        snapshot @p name, replacing one with that name.
+     * @param group Only targets whose id starts with @p group ("effect:", "node:column", "param"
+     *        for the named parameters); empty: all.
+     * @return The number of values stored.
+     */
+    size_t storeSnapshot(const std::string &name, const std::string &group = {});
+
+    /** @brief Add or replace a snapshot as given (values need no binding). */
+    void setSnapshot(Snapshot snapshot);
+
+    void removeSnapshot(const std::string &name);
+
+    [[nodiscard]] const std::vector<Snapshot> &snapshots() const
+    {
+        return m_snapshots;
+    }
+    [[nodiscard]] const Snapshot *snapshot(const std::string &name) const;
+
+    /**
+     * @brief Set the values of snapshot @p name, blended over @p seconds (negative: the
+     *        snapshot blend time). Bindings of those targets wait until their controls move
+     *        again (with pickup they take over when they reach the new value).
+     * @return false if there is no such snapshot.
+     */
+    bool recallSnapshot(const std::string &name, double seconds = -1.0);
+
+    /** @brief Set the values between snapshots @p a (t = 0) and @p b (t = 1) at once. */
+    bool morphSnapshots(const std::string &a, const std::string &b, float t);
+
+    /** @brief The snapshot recalled last (its pads light up); empty after a morph. */
+    [[nodiscard]] const std::string &currentSnapshot() const
+    {
+        return m_currentSnapshot;
+    }
+
+    /** @brief Seconds a recall blends over by default (0: at once); saved in the file. */
+    void setSnapshotBlendTime(double seconds);
+    [[nodiscard]] double snapshotBlendTime() const
+    {
+        return m_snapshotBlend;
+    }
+
+    /** @brief Whether a recall is still blending. */
+    [[nodiscard]] bool blending() const
+    {
+        return !m_blends.empty();
+    }
+
     /** @brief Current output of binding @p index (after smoothing). */
     [[nodiscard]] float bindingValue(size_t index) const;
 
@@ -299,6 +391,15 @@ private:
         int lsb{0};
         float position{-1.0f};  ///< Relative encoders: position in [0, 1]; < 0 until known.
         int kind{-1};           ///< Cached ValueKind of the target slot; -1 until looked up.
+        int sent{-1};           ///< Feedback: last value sent (or received from the control); -1: none.
+        double sinceInput{1e9}; ///< Feedback: seconds since the control last sent a message.
+        double sinceSent{1e9};  ///< Feedback: seconds since feedback was last sent.
+    };
+
+    struct Blend {
+        SnapshotValue slot;
+        float from{0.0f};
+        float to{0.0f};
     };
 
     Target *resolve(const Binding &binding) const;
@@ -309,6 +410,13 @@ private:
     void learnMessage(const std::string &device, const ivf::MidiMessage &message);
     void finishLearn();
     void touchFileTime();
+    std::optional<int> feedbackValue(size_t index) const;
+    void collectFeedback(double dt);
+    Binding bindingFor(const SnapshotValue &value) const;
+    std::optional<float> readSnapshotValue(const SnapshotValue &value) const;
+    void writeSnapshotValue(const SnapshotValue &value, float v);
+    void releaseBindingsOf(const SnapshotValue &value);
+    void updateSnapshots(double dt);
 
     std::vector<TargetInfo> m_targets;
     std::shared_ptr<ParameterSet> m_params;
@@ -336,6 +444,23 @@ private:
     bool m_modified{false};
     size_t m_revision{0};
     std::string m_loadError;
+
+    // Feedback
+    bool m_feedbackEnabled{true};
+    double m_feedbackInterval{1.0 / 30.0};
+    std::vector<DeviceMessage> m_feedback;
+    std::map<std::string, std::string> m_fileFeedback;
+    bool m_feedbackPending{false};
+    size_t m_outputRevision{0};
+
+    // Snapshots
+    std::vector<Snapshot> m_snapshots;
+    std::string m_currentSnapshot;
+    double m_snapshotBlend{0.0};
+    std::vector<Blend> m_blends;
+    double m_blendTime{0.0};
+    double m_blendDuration{0.0};
+    std::map<std::string, float> m_morphValues; ///< Morph parameter -> value last applied.
 };
 
 using ControlMapPtr = std::shared_ptr<ControlMap>;

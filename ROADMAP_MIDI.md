@@ -12,7 +12,7 @@ existing APIs were checked against the headers listed; verify signatures before 
 **Status (December 2026):** phases 1 and 2 are done (library `ivf2::ivfmidi` with panel, on-screen
 controller, `ControlSurface` and example `midi_controls1`; see the *Done:* notes); phase 2b (MIDI
 in every scene window) and phase 3 (`LiveControls` on ivfmidi, learn in the music scenes) are
-done too; the port of the demo application (phase 2's last check) and phases 4-5 are next. Decisions 1 and 2 are taken; phase 1 follows the proposals of decisions 4 and 5,
+done too, and so is phase 4 (feedback and snapshots); the port of the demo application (phase 2's last check) and phase 5 are next. Decisions 1 and 2 are taken; phase 1 follows the proposals of decisions 4 and 5,
 which are still open (see the end).
 
 ## Goals and constraints
@@ -312,6 +312,31 @@ records. ivfmusic links ivfmidi (`IVF2_BUILD_MUSIC` needs `IVF2_BUILD_MIDI`; por
   Pads and buttons can recall snapshots (`"action": "snapshot:<name>"`).
 - **Example `midi_snapshots1`** (or an extension of `midi_controls1`): snapshots morphed with a
   fader, feedback shown with the on-screen controller standing in for the device.
+
+*Done:* (December 2026) Feedback: `ControlMap` works out what each bound control shows (CC
+position, both CCs of a 14-bit pair, pitch bend, note on/off for pads and buttons, toggle
+actions, the pad of the current snapshot) and queues a message when it changes; `update(dt,
+devices)` sends it through `MidiDevices::send()`. `MidiDevices::setFeedback()` (the file's
+`feedback`: alias -> part of the output port name, `""` = named like the input, `true` = every
+device) opens outputs with the core's new `openOutputPortGuarded()`; `setVirtualOutput()` lets
+the on-screen controller receive feedback (`VirtualController::receive()`: knobs and faders move,
+pads light). Snapshots (`snapshots.h`, in `ControlMap`): `storeSnapshot()` (optionally a group of
+target ids), `recallSnapshot()` blended with smoothstep over `snapshotBlendTime()`,
+`morphSnapshots()`, action `snapshot:<name>`, parameter `morph:<a>/<b>` (`"morph": [a, b]`);
+saved in the bindings file. Panel: Snapshots tab, Feedback per device, feedback settings per
+binding. Example `midi_snapshots1`. Notes:
+- feedback is opt-in per hardware device (a keyboard would play notes it is sent); virtual
+  outputs always get it;
+- a moved control gets no feedback for 0.25 s and none while waiting for pickup; at most one
+  message per 1/30 s per control; while a control drives its value the feedback is the
+  control's own position (not the smoothed value), so nothing is echoed;
+- bindings in offset or scale mode (ivfmusic) send no feedback: their value is not the
+  control's;
+- a recall or morph releases the bindings of the targets it sets (they wait for their controls,
+  with pickup until they reach the new value); a control that moves during a blend takes its
+  target out of the blend;
+- decision 4 (several controls on one target) is unchanged: snapshots store each target once;
+- `syncControllerPositions()` now refreshes feedback; the on-screen controller mirrors replays.
 
 ---
 

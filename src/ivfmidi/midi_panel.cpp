@@ -172,6 +172,13 @@ void MidiPanel::doDraw()
             ImGui::EndChild();
             ImGui::EndTabItem();
         }
+        if (ImGui::BeginTabItem("Snapshots"))
+        {
+            ImGui::BeginChild("##snapshots", ImVec2(0, childHeight));
+            drawSnapshots();
+            ImGui::EndChild();
+            ImGui::EndTabItem();
+        }
         if (ImGui::BeginTabItem("Devices"))
         {
             ImGui::BeginChild("##devices", ImVec2(0, childHeight));
@@ -346,6 +353,23 @@ void MidiPanel::drawBindingEditor(size_t index)
     if (b.source.encoding != Encoding::Absolute)
         changed |= ImGui::SliderFloat("Sensitivity", &r.sensitivity, 0.001f, 0.1f, "%.4f",
                                       ImGuiSliderFlags_Logarithmic);
+
+    ImGui::Separator();
+    changed |= ImGui::Checkbox("Feedback", &b.feedback.enabled);
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Send the value back to the control (LED rings, motorised faders, pad lights)");
+    if (b.feedback.enabled && (b.isButton() || b.source.type == SourceType::Note))
+    {
+        int lights[2] = {b.feedback.off, b.feedback.on};
+        if (ImGui::SliderInt2("Light off / on", lights, 0, 127))
+        {
+            b.feedback.off = lights[0];
+            b.feedback.on = lights[1];
+            changed = true;
+        }
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Velocity or CC value of the pad's light (a colour on many pads)");
+    }
     ImGui::PopItemWidth();
 
     if (changed)
@@ -497,7 +521,34 @@ void MidiPanel::drawDevices()
         if (device != devices.end() && device->notResponding)
             ImGui::TextColored(kWarn, "not responding");
         else if (device != devices.end() && device->connected)
+        {
             ImGui::TextColored(kGood, "as \"%s\"", device->alias.c_str());
+            ImGui::SameLine();
+            bool feedback = m_devices->feedbackWanted(device->alias);
+            if (ImGui::Checkbox("Feedback", &feedback))
+            {
+                auto config = m_map->fileFeedback();
+                if (feedback)
+                    config[device->alias] = "";
+                else
+                {
+                    config.erase(device->alias);
+                    if (config.count("*"))
+                    {
+                        // Every device until now: name the others
+                        config.erase("*");
+                        for (const auto &d : devices)
+                            if (d.connected && d.alias != device->alias)
+                                config[d.alias] = "";
+                    }
+                }
+                m_map->setFileFeedback(config);
+            }
+            if (ImGui::IsItemHovered())
+                ImGui::SetTooltip(device->outputPort.empty()
+                                      ? "Send values back to the controller (LED rings, motorised faders, pad lights)"
+                                      : ("Sending to " + device->outputPort).c_str());
+        }
         else if (ivf::MidiController::isVirtualPort(port))
             ImGui::TextDisabled("virtual");
         ImGui::PopID();
@@ -569,6 +620,161 @@ void MidiPanel::selectPort(const std::string &port, bool use)
     }
     // Passed to the devices by the next update, and saved with the bindings
     m_map->setFileDevices(config);
+}
+
+void MidiPanel::drawSnapshots()
+{
+    // Store
+    char name[64];
+    std::snprintf(name, sizeof(name), "%s", m_snapshotName.c_str());
+    ImGui::SetNextItemWidth(160.0f);
+    if (ImGui::InputText("##snapshotName", name, sizeof(name)))
+        m_snapshotName = name;
+    ImGui::SameLine();
+    const bool validName = !m_snapshotName.empty() && m_snapshotName.find('/') == std::string::npos;
+    ImGui::BeginDisabled(!validName);
+    if (ImGui::Button(m_map->snapshot(m_snapshotName) ? "Replace" : "Store"))
+    {
+        const size_t count = m_map->storeSnapshot(m_snapshotName);
+        m_message = "Stored " + std::to_string(count) + " values as \"" + m_snapshotName + "\".";
+        // Next free letter, for quick A, B, C...
+        if (m_snapshotName.size() == 1 && std::isupper(static_cast<unsigned char>(m_snapshotName[0])))
+            while (m_map->snapshot(m_snapshotName) && m_snapshotName[0] < 'Z')
+                ++m_snapshotName[0];
+    }
+    ImGui::EndDisabled();
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+        ImGui::SetTooltip("Store the values of every bound property and parameter");
+
+    float blend = static_cast<float>(m_map->snapshotBlendTime());
+    ImGui::SetNextItemWidth(160.0f);
+    if (ImGui::SliderFloat("Blend time", &blend, 0.0f, 10.0f, blend > 0.0f ? "%.1f s" : "at once"))
+        m_map->setSnapshotBlendTime(blend);
+
+    if (m_map->snapshots().empty())
+    {
+        ImGui::TextDisabled("No snapshots. Set values with the controls, then Store.");
+        return;
+    }
+
+    // The list: recall, the control that recalls it, delete
+    if (ImGui::BeginTable("##snapshotList", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp))
+    {
+        ImGui::TableSetupColumn("Snapshot", ImGuiTableColumnFlags_WidthStretch, 1.2f);
+        ImGui::TableSetupColumn("Control", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+        const ImGuiStyle &style = ImGui::GetStyle();
+        const float buttons = ImGui::CalcTextSize("Recall").x + ImGui::CalcTextSize("Cancel").x +
+                              ImGui::CalcTextSize("x").x + 6.0f * style.FramePadding.x + 2.0f * style.ItemSpacing.x;
+        ImGui::TableSetupColumn("##buttons", ImGuiTableColumnFlags_WidthFixed, buttons);
+        std::string removed;
+        for (const Snapshot &snapshot : m_map->snapshots())
+        {
+            ImGui::PushID(snapshot.name.c_str());
+            const std::string action = kSnapshotActionPrefix + snapshot.name;
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            if (snapshot.name == m_map->currentSnapshot())
+                ImGui::TextColored(kGood, "%s", snapshot.name.c_str());
+            else
+                ImGui::TextUnformatted(snapshot.name.c_str());
+            ImGui::SameLine();
+            ImGui::TextDisabled("%d values", static_cast<int>(snapshot.values.size()));
+
+            ImGui::TableNextColumn();
+            const auto index = m_map->findBinding(TargetKind::Action, {}, action);
+            const bool listening = m_map->learning() && m_map->learnRequest().kind == TargetKind::Action &&
+                                   m_map->learnRequest().name == action;
+            if (listening)
+                ImGui::TextColored(kListen, "listening...");
+            else if (index)
+                ImGui::TextUnformatted(m_map->bindings()[*index].source.describe().c_str());
+            else if (ImGui::SmallButton("Learn"))
+                m_map->learn(LearnRequest{TargetKind::Action, {}, action, -1});
+            if (index && !listening)
+            {
+                ImGui::SameLine();
+                if (ImGui::SmallButton("Learn"))
+                    m_map->learn(LearnRequest{TargetKind::Action, {}, action, -1});
+            }
+
+            ImGui::TableNextColumn();
+            if (listening)
+            {
+                if (ImGui::SmallButton("Cancel"))
+                    m_map->cancelLearn();
+                ImGui::SameLine();
+            }
+            if (ImGui::SmallButton("Recall"))
+                m_map->recallSnapshot(snapshot.name);
+            ImGui::SameLine();
+            if (ImGui::SmallButton("x"))
+                removed = snapshot.name;
+            if (ImGui::IsItemHovered())
+                ImGui::SetTooltip("Delete the snapshot");
+            ImGui::PopID();
+        }
+        ImGui::EndTable();
+        if (!removed.empty())
+        {
+            m_map->removeSnapshot(removed);
+            m_map->removeBindings(TargetKind::Action, {}, kSnapshotActionPrefix + removed);
+        }
+    }
+
+    // Morph between two snapshots
+    ImGui::SeparatorText("Morph");
+    const auto &snapshots = m_map->snapshots();
+    auto valid = [&](const std::string &n) { return m_map->snapshot(n) != nullptr; };
+    if (!valid(m_morphA))
+        m_morphA = snapshots.front().name;
+    if (!valid(m_morphB))
+        m_morphB = snapshots.size() > 1 ? snapshots[1].name : snapshots.front().name;
+    auto combo = [&](const char *label, std::string &value) {
+        ImGui::SetNextItemWidth(110.0f);
+        if (ImGui::BeginCombo(label, value.c_str()))
+        {
+            for (const Snapshot &s : snapshots)
+                if (ImGui::Selectable(s.name.c_str(), s.name == value))
+                    value = s.name;
+            ImGui::EndCombo();
+        }
+    };
+    combo("##morphA", m_morphA);
+    ImGui::SameLine();
+    ImGui::TextUnformatted("to");
+    ImGui::SameLine();
+    combo("##morphB", m_morphB);
+
+    const std::string param = morphParamName(m_morphA, m_morphB);
+    ImGui::SetNextItemWidth(-1.0f);
+    if (ImGui::SliderFloat("##morph", &m_morph, 0.0f, 1.0f, "%.2f"))
+        m_map->morphSnapshots(m_morphA, m_morphB, m_morph);
+    const auto index = m_map->findBinding(TargetKind::Param, {}, param);
+    const bool listening = m_map->learning() && m_map->learnRequest().kind == TargetKind::Param &&
+                           m_map->learnRequest().name == param;
+    if (listening)
+    {
+        ImGui::TextColored(kListen, "Move a control for the morph...");
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Cancel"))
+            m_map->cancelLearn();
+    }
+    else
+    {
+        if (index)
+            ImGui::Text("Control: %s", m_map->bindings()[*index].source.describe().c_str());
+        else
+            ImGui::TextDisabled("No control");
+        ImGui::SameLine();
+        if (ImGui::SmallButton(index ? "Learn again" : "Learn morph control"))
+            m_map->learn(LearnRequest{TargetKind::Param, {}, param, -1});
+        if (index)
+        {
+            ImGui::SameLine();
+            if (ImGui::SmallButton("x"))
+                m_map->removeBinding(*index);
+        }
+    }
 }
 
 void MidiPanel::drawMonitor()

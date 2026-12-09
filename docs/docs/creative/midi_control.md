@@ -6,9 +6,9 @@ The **ivfmidi** library connects MIDI controllers to a scene. Knobs, faders, enc
 - **named parameters**, floats that your code reads;
 - **triggers** (one-shot events, such as a burst on a pad hit) and **actions** (commands with press and release, or on and off).
 
-You bind a control by pressing **Learn** and moving it. Bindings are saved to a JSON file, which you can also edit by hand. Without a controller, an on-screen one with knobs, faders and pads works the same way, also in the browser.
+You bind a control by pressing **Learn** and moving it. Bindings are saved to a JSON file, which you can also edit by hand. Without a controller, an on-screen one with knobs, faders and pads works the same way, also in the browser. Controllers with LED rings, motorised faders or lit pads can show the values ([feedback](#feedback)), and [snapshots](#snapshots) store and morph sets of values.
 
-The example is `midi_controls1`.
+The examples are `midi_controls1` (bindings, learn) and `midi_snapshots1` (snapshots, feedback).
 
 ## Setting it up
 
@@ -118,10 +118,11 @@ Learning a binding replaces the target's previous binding and any other use of t
 
 ## The panel
 
-F5 opens the panel, which has three tabs:
+F5 opens the panel, which has four tabs:
 
 - **Controls** lists the targets and their values. Each value has its control (green once in effect), **Learn**, **Edit** and **x** (clear). Triggers, actions and bindings whose target is missing follow at the end.
-- **Devices** lists the MIDI inputs. Tick the controllers to use: the choice is saved as `devices` in the bindings file, so it holds for the next run. With none ticked, every hardware input is used.
+- **Snapshots** stores the bound values under a name, recalls and morphs them (see [Snapshots](#snapshots)).
+- **Devices** lists the MIDI inputs. Tick the controllers to use: the choice is saved as `devices` in the bindings file, so it holds for the next run. With none ticked, every hardware input is used. **Feedback** next to a connected device sends it the bound values (see [Feedback](#feedback)).
 - **Monitor** shows the latest messages, which tells you what a control sends.
 
 **Edit** sets how a control responds:
@@ -138,12 +139,13 @@ F5 opens the panel, which has three tabs:
 | Velocity | Pads: the pressed value follows how hard the pad is hit |
 | Step | Rounds values to steps, for counts and modes |
 | Encoding, sensitivity | Endless encoders: the encoding, and how far one step moves through the range |
+| Feedback, light off / on | Whether the value is sent back to the control, and the values a pad's light gets (colours on many pads) |
 
 Changes are saved to the bindings file a second after you make them. **Save** and **Revert** do it by hand. The file is reloaded when you edit it in another program.
 
 ## The on-screen controller
 
-F6 shows knobs (CC 16-23), faders (CC 0-7) and pads (notes 36-43) on channel 1, which send as the device `virtual`. Drag a knob up or down (hold Shift for fine steps, or use the mouse wheel), and click and hold a pad. Learn, bindings and the monitor treat it like hardware. Its knobs and faders move to the values they are bound to, so taking over does not jump.
+F6 shows knobs (CC 16-23), faders (CC 0-7) and pads (notes 36-43) on channel 1, which send as the device `virtual`. Drag a knob up or down (hold Shift for fine steps, or use the mouse wheel), and click and hold a pad. Learn, bindings and the monitor treat it like hardware. It also gets [feedback](#feedback), like a controller with LED rings and pad lights: its knobs and faders move to the values they are bound to, so taking over does not jump, and pads light up while their toggle is on or their snapshot is the current one.
 
 Change the layout with `controller()->setLayout()`:
 
@@ -154,6 +156,92 @@ layout.faders = 4;
 layout.pads = 4;
 m_midi->controller()->setLayout(layout);
 m_midi->controller()->show();
+```
+
+## Feedback
+
+Controllers with LED rings, motorised faders or lit pads can show the values they control. ivfmidi sends each bound control its value:
+
+- at the start, and when a device is plugged in;
+- after learn;
+- after a snapshot recall or morph;
+- when the value changes from elsewhere: the inspectors, automation, code.
+
+A control you are moving gets nothing back for a quarter of a second, so a motorised fader does not fight your hand. A control waiting for [pickup](#the-panel) gets nothing until it has taken over. Each control gets at most 30 messages a second.
+
+What is sent:
+
+| Control | Feedback |
+|---------|----------|
+| `cc` (knob, fader, encoder) | The value's position as a CC on the same number and channel |
+| `cc14` | The two CCs of the pair |
+| `pitchbend` | A pitch bend (motorised faders of Mackie-style controllers) |
+| `note`, buttons | Note on with velocity 127 while on, note off while off (or a CC 127/0) |
+| Toggle actions | Their state; momentary actions and triggers send nothing |
+| `snapshot:<name>` actions | On while that snapshot is the current one |
+
+Hardware gets feedback only when you ask for it, because a keyboard or synthesizer would play what it is sent. Tick **Feedback** in the Devices tab, or name the devices in the bindings file:
+
+```json
+{
+  "devices": { "mixer": "X-Touch", "pads": "APC" },
+  "feedback": { "mixer": "", "pads": "APC mini mk2 Out" },
+  "bindings": [
+    { "device": "pads", "note": 36, "action": "freeze", "toggle": true, "feedback": [0, 5] },
+    { "device": "mixer", "cc": 9, "param": "noise", "feedback": false }
+  ]
+}
+```
+
+- `"feedback"` maps a device alias to part of its output port's name. An empty string finds the output named like the input (`MIDIIN2 (X-Touch)` and `MIDIOUT2 (X-Touch)`, `nanoKONTROL2 1` in and out). `"feedback": true` sends to every device.
+- A binding's `"feedback": false` sends nothing for that control. `"feedback": [off, on]` sets the velocities (or CC values) a pad gets: many pads choose their colour from it.
+- Outputs are opened with the same timeout as the inputs, and never in unattended runs.
+
+In code, `ControlMap::takeFeedback()` returns the messages of the last `update(dt)`, and `MidiDevices::send()` and `setVirtualOutput()` pass them on.
+
+## Snapshots
+
+A snapshot stores the values of the bound targets (properties and parameters) under a name. The example `midi_snapshots1` has three, recalled by pads and morphed by faders.
+
+In the **Snapshots** tab of the panel:
+
+- **Store** takes the current values. Without a name of your own the snapshots are called A, B, C...
+- **Recall** sets them. With a **Blend time** they move there over that many seconds. A control that moves during the blend takes its value out of the blend.
+- **Learn** binds a pad (or button) to a snapshot: the action `snapshot:<name>`.
+- **Morph** sets the values between two snapshots with a slider. **Learn morph control** binds a fader to it.
+
+After a recall or morph, the bindings of the changed targets wait until their controls move again. With pickup they take over once they reach the new value. Controls with feedback move to the new values.
+
+In the bindings file:
+
+```json
+{
+  "snapshotBlend": 1.5,
+  "snapshots": {
+    "calm":  [ { "param": "speed", "value": 0.5 },
+               { "target": "effect:Bloom", "property": "intensity", "value": 0.2 } ],
+    "storm": [ { "param": "speed", "value": 3.0 },
+               { "target": "effect:Bloom", "property": "intensity", "value": 0.9 },
+               { "target": "node:column", "property": "Scale", "component": 1, "value": 1.4 } ]
+  },
+  "bindings": [
+    { "cc": 0, "morph": ["calm", "storm"] },
+    { "note": 36, "action": "snapshot:calm" },
+    { "note": 37, "action": "snapshot:storm" }
+  ]
+}
+```
+
+A morph is the parameter `morph:calm/storm`: 0 gives the first snapshot, 1 the second. Values that only one of the two snapshots has are taken from that one.
+
+In code:
+
+```cpp
+auto &map = *m_midi->map();
+map.storeSnapshot("calm");                 // every bound value
+map.storeSnapshot("fx", "effect:");        // only the effects
+map.recallSnapshot("calm", 2.0);           // blended over two seconds
+map.morphSnapshots("calm", "storm", 0.3f);
 ```
 
 ## The bindings file
@@ -180,8 +268,9 @@ The file is JSON with comments allowed. It reads the controls files of ivfmusic'
 - **`devices`** maps an alias to part of a MIDI port name (case-insensitive). Each device is opened when its port appears, also when it is plugged in later. Without a `devices` section, every hardware input is opened, and virtual and loopback ports are skipped. The Devices tab of the panel writes this section for you. A binding whose `device` is not listed waits for it (a warning, not an error).
 - **Sources:** `cc`, `cc14` (0-31), `note` or `polypressure` (with a number), or `pitchbend`, `pressure` or `program` (`true`).
 - **Optional filters:** `channel` (1-16) and `device` (an alias).
-- **Targets:** exactly one of `param`, `trigger`, `action`, or `property` together with `target`.
-- **Response settings:** the same as in the panel: `range`, `curve`, `exponent`, `invert`, `smoothing`, `pickup`, `toggle` or `button`, `velocity`, `step`, `encoding`, `sensitivity`, and `component` for vectors.
+- **Targets:** exactly one of `param`, `trigger`, `action`, `morph` (two snapshot names), or `property` together with `target`.
+- **Response settings:** the same as in the panel: `range`, `curve`, `exponent`, `invert`, `smoothing`, `pickup`, `toggle` or `button`, `velocity`, `step`, `encoding`, `sensitivity`, `feedback`, and `component` for vectors.
+- **Feedback and snapshots:** `feedback`, `snapshots` and `snapshotBlend` at the top (see [Feedback](#feedback) and [Snapshots](#snapshots)).
 
 The file can bind several controls to one target, for example a coarse and a fine knob. Learning in the panel keeps one control per target. Saving rewrites the file without its comments.
 
@@ -233,5 +322,6 @@ Unattended runs (`IVF2_EXIT_AFTER_FRAMES`, `IVF2_SCREENSHOT`) never open MIDI po
 
 - **A device does not connect.** On Windows a MIDI input can be open in only one program at a time: close other MIDI software. The Devices tab shows the ports and what each device waits for.
 - **"Not responding".** Some drivers hang when a port is opened, typically loopback ports held by another program. ivfmidi gives up after two seconds instead of freezing, and leaves that device alone for the session.
+- **The controller's lights or faders do not follow.** Is **Feedback** ticked for the device in the Devices tab, and does its tooltip name an output port? Some controllers need a mode switched on (an "external" LED mode, or a template that accepts MIDI in). If the output is named differently from the input, give part of its name in `"feedback"`.
 - **Nothing happens when a control moves.** Look at the Monitor tab: does the control send what the binding expects (CC or note, number, channel)? Is the target registered? Bindings to missing targets are listed at the end of the Controls tab.
 - **`IVF2_MIDI=0`** turns MIDI ports off, for example on a machine with a misbehaving driver. The on-screen controller and replays still work.

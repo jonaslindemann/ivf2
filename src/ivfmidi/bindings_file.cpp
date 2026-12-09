@@ -143,6 +143,18 @@ bool parseSource(const json &entry, Source &source, std::string &error)
 bool parseTarget(const json &entry, Binding &binding, std::string &error)
 {
     int found = 0;
+    if (entry.contains("morph"))
+    {
+        ++found;
+        const auto &morph = entry["morph"];
+        if (!morph.is_array() || morph.size() != 2 || !morph[0].is_string() || !morph[1].is_string())
+        {
+            error = "\"morph\" is [\"snapshot a\", \"snapshot b\"]";
+            return false;
+        }
+        binding.kind = TargetKind::Param;
+        binding.name = morphParamName(morph[0].get<std::string>(), morph[1].get<std::string>());
+    }
     for (const auto &[key, kind] : {std::pair{"param", TargetKind::Param}, std::pair{"trigger", TargetKind::Trigger},
                                     std::pair{"action", TargetKind::Action},
                                     std::pair{"property", TargetKind::Property}})
@@ -160,7 +172,7 @@ bool parseTarget(const json &entry, Binding &binding, std::string &error)
     }
     if (found != 1)
     {
-        error = "a binding needs exactly one of \"param\", \"property\", \"trigger\" or \"action\"";
+        error = "a binding needs exactly one of \"param\", \"property\", \"trigger\", \"action\" or \"morph\"";
         return false;
     }
     if (binding.kind == TargetKind::Property)
@@ -227,7 +239,75 @@ bool parseResponse(const json &entry, Binding &binding, std::string &error)
         error = "\"component\" is 0-3";
         return false;
     }
+
+    if (entry.contains("feedback"))
+    {
+        const auto &feedback = entry["feedback"];
+        if (feedback.is_boolean())
+            binding.feedback.enabled = feedback.get<bool>();
+        else if (feedback.is_array() && feedback.size() == 2 && feedback[0].is_number_integer() &&
+                 feedback[1].is_number_integer())
+        {
+            binding.feedback.off = std::clamp(feedback[0].get<int>(), 0, 127);
+            binding.feedback.on = std::clamp(feedback[1].get<int>(), 0, 127);
+        }
+        else
+        {
+            error = "\"feedback\" is true, false or [off, on] (0-127)";
+            return false;
+        }
+    }
     return true;
+}
+
+bool parseSnapshotValue(const json &entry, SnapshotValue &value, std::string &error)
+{
+    if (!entry.is_object() || !entry.contains("value") || !entry["value"].is_number())
+    {
+        error = "a snapshot value is an object with a \"value\"";
+        return false;
+    }
+    value.value = entry["value"].get<float>();
+    if (entry.contains("param") && entry["param"].is_string())
+    {
+        value.kind = TargetKind::Param;
+        value.name = entry["param"].get<std::string>();
+    }
+    else if (entry.contains("property") && entry["property"].is_string() && entry.contains("target") &&
+             entry["target"].is_string())
+    {
+        value.kind = TargetKind::Property;
+        value.target = entry["target"].get<std::string>();
+        value.name = entry["property"].get<std::string>();
+    }
+    else
+    {
+        error = "a snapshot value has a \"param\", or a \"target\" and a \"property\"";
+        return false;
+    }
+    value.component = entry.value("component", -1);
+    if (value.component < -1 || value.component > 3)
+    {
+        error = "\"component\" is 0-3";
+        return false;
+    }
+    return true;
+}
+
+json toJson(const SnapshotValue &v)
+{
+    json entry = json::object();
+    if (v.kind == TargetKind::Param)
+        entry["param"] = v.name;
+    else
+    {
+        entry["target"] = v.target;
+        entry["property"] = v.name;
+    }
+    if (v.component >= 0)
+        entry["component"] = v.component;
+    entry["value"] = v.value;
+    return entry;
 }
 
 json toJson(const Binding &b)
@@ -271,9 +351,14 @@ json toJson(const Binding &b)
         entry["target"] = b.target;
         entry["property"] = b.name;
         break;
-    case TargetKind::Param:
-        entry["param"] = b.name;
+    case TargetKind::Param: {
+        std::string a, bName;
+        if (parseMorphParam(b.name, a, bName))
+            entry["morph"] = {a, bName};
+        else
+            entry["param"] = b.name;
         break;
+    }
     case TargetKind::Trigger:
         entry["trigger"] = b.name;
         break;
@@ -312,6 +397,11 @@ json toJson(const Binding &b)
         entry["mode"] = "offset";
     else if (b.mode == CombineMode::Scale)
         entry["mode"] = "scale";
+    const Feedback feedbackDefaults;
+    if (!b.feedback.enabled)
+        entry["feedback"] = false;
+    else if (b.feedback.on != feedbackDefaults.on || b.feedback.off != feedbackDefaults.off)
+        entry["feedback"] = {b.feedback.off, b.feedback.on};
     return entry;
 }
 
@@ -345,6 +435,58 @@ ivf::Result<BindingsFile> parseBindings(std::string_view text, const std::string
             if (!match.is_string())
                 return fail("device \"" + alias + "\" must be part of a port name");
             file.devices[alias] = match.get<std::string>();
+        }
+    }
+
+    if (root.contains("feedback"))
+    {
+        const auto &feedback = root["feedback"];
+        if (feedback.is_boolean())
+        {
+            if (feedback.get<bool>())
+                file.feedback["*"] = "";
+        }
+        else if (feedback.is_object())
+        {
+            for (const auto &[alias, match] : feedback.items())
+            {
+                if (!match.is_string())
+                    return fail("feedback device \"" + alias + "\" must be part of an output port name (or \"\")");
+                file.feedback[alias] = match.get<std::string>();
+            }
+        }
+        else
+            return fail("\"feedback\" is true, false or maps a device alias to part of an output port name");
+    }
+
+    if (root.contains("snapshotBlend"))
+    {
+        if (!root["snapshotBlend"].is_number())
+            return fail("\"snapshotBlend\" is a time in seconds");
+        file.snapshotBlend = std::max(root["snapshotBlend"].get<float>(), 0.0f);
+    }
+
+    if (root.contains("snapshots"))
+    {
+        if (!root["snapshots"].is_object())
+            return fail("\"snapshots\" maps a name to a list of values");
+        for (const auto &[name, values] : root["snapshots"].items())
+        {
+            if (!values.is_array())
+                return fail("snapshot \"" + name + "\" must be a list of values");
+            if (name.empty() || name.find('/') != std::string::npos)
+                return fail("snapshot names are not empty and have no \"/\": \"" + name + "\"");
+            Snapshot snapshot;
+            snapshot.name = name;
+            for (const auto &entry : values)
+            {
+                SnapshotValue value;
+                std::string error;
+                if (!parseSnapshotValue(entry, value, error))
+                    return fail("snapshot \"" + name + "\": " + error);
+                snapshot.values.push_back(std::move(value));
+            }
+            file.snapshots.push_back(std::move(snapshot));
         }
     }
 
@@ -411,6 +553,30 @@ std::string formatBindings(const BindingsFile &file)
     std::string out = "{\n";
     if (root.contains("devices"))
         out += "  \"devices\": " + root["devices"].dump() + ",\n";
+    if (file.feedback.size() == 1 && file.feedback.count("*") && file.feedback.at("*").empty())
+        out += "  \"feedback\": true,\n";
+    else if (!file.feedback.empty())
+    {
+        json feedback = json::object();
+        for (const auto &[alias, match] : file.feedback)
+            feedback[alias] = match;
+        out += "  \"feedback\": " + feedback.dump() + ",\n";
+    }
+    if (file.snapshotBlend > 0.0f)
+        out += "  \"snapshotBlend\": " + json(file.snapshotBlend).dump() + ",\n";
+    if (!file.snapshots.empty())
+    {
+        // One snapshot per line, its values on it
+        out += "  \"snapshots\": {";
+        for (size_t i = 0; i < file.snapshots.size(); ++i)
+        {
+            json values = json::array();
+            for (const SnapshotValue &v : file.snapshots[i].values)
+                values.push_back(toJson(v));
+            out += std::string(i ? ",\n" : "\n") + "    " + json(file.snapshots[i].name).dump() + ": " + values.dump();
+        }
+        out += "\n  },\n";
+    }
     out += "  \"bindings\": [";
     for (size_t i = 0; i < file.bindings.size(); ++i)
         out += std::string(i ? ",\n" : "\n") + "    " + toJson(file.bindings[i]).dump();

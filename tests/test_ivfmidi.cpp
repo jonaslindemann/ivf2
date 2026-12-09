@@ -1,6 +1,6 @@
 // ivfmidi: MIDI messages, sources and responses, bindings files, the ControlMap (properties,
 // parameters, buttons, smoothing, pickup, 14-bit and relative controls, MIDI learn) and injected
-// messages through MidiDevices. No MIDI hardware: everything is injected.
+// messages through MidiDevices, feedback and snapshots. No MIDI hardware: everything is injected.
 
 #include "test_main.h"
 
@@ -12,6 +12,7 @@
 
 #include <glm/glm.hpp>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -764,6 +765,378 @@ IVF_TEST(property_menu_hooks_per_context)
     ImGui::DestroyContext(b);
     ImGui::DestroyContext(a);
     ImGui::SetCurrentContext(previous);
+}
+
+// --- Feedback ----------------------------------------------------------------------------------
+
+namespace {
+
+/** The feedback of one update as (type, number, value) for easy checks. */
+struct Sent {
+    MidiMessage::Type type;
+    int number;
+    int value;
+    std::string device;
+};
+
+std::vector<Sent> feedbackOf(ControlMap &map, double dt = 0.05)
+{
+    map.update(dt);
+    std::vector<Sent> out;
+    for (const DeviceMessage &m : map.takeFeedback())
+        out.push_back(Sent{m.message.type, m.message.data1,
+                           m.message.type == MidiMessage::PitchBend ? m.message.value14() : m.message.data2, m.device});
+    return out;
+}
+
+} // namespace
+
+IVF_TEST(feedback_follows_values)
+{
+    ControlMap map;
+    float &speed = map.param("speed", 0.0f, 10.0f, 5.0f);
+    map.addBinding(ccBinding(7, TargetKind::Param, "speed"));
+
+    // At the start every control gets its value
+    auto sent = feedbackOf(map);
+    IVF_CHECK(sent.size() == 1u);
+    IVF_CHECK(sent[0].type == MidiMessage::ControlChange && sent[0].number == 7 && sent[0].value == 64);
+    IVF_CHECK(feedbackOf(map).empty()); // nothing changed
+
+    // Changed elsewhere (UI, automation)
+    speed = 10.0f;
+    sent = feedbackOf(map);
+    IVF_CHECK(sent.size() == 1u && sent[0].value == 127);
+
+    // Moved by hand: nothing is echoed, also after the hold-off
+    send(map, MidiMessage::controlChange(0, 7, 30));
+    IVF_CHECK(feedbackOf(map).empty());
+    IVF_CHECK(feedbackOf(map, 0.3).empty());
+    IVF_CHECK_NEAR(speed, 30.0f / 127.0f * 10.0f, 1e-4);
+
+    // A change from elsewhere right after the control moved waits for the hold-off
+    send(map, MidiMessage::controlChange(0, 7, 40));
+    map.update(0.05);
+    static_cast<void>(map.takeFeedback());
+    speed = 0.0f;
+    IVF_CHECK(feedbackOf(map, 0.05).empty());
+    sent = feedbackOf(map, 0.3);
+    IVF_CHECK(sent.size() == 1u && sent[0].value == 0);
+
+    // Refresh sends everything again; disabled sends nothing
+    map.refreshFeedback();
+    IVF_CHECK(feedbackOf(map).size() == 1u);
+    map.setFeedbackEnabled(false);
+    speed = 5.0f;
+    IVF_CHECK(feedbackOf(map).empty());
+}
+
+IVF_TEST(feedback_rate_limit_and_pickup)
+{
+    ControlMap map;
+    float &speed = map.param("speed", 0.0f, 1.0f, 0.5f);
+    Binding b = ccBinding(7, TargetKind::Param, "speed");
+    b.response.pickup = true;
+    map.addBinding(b);
+    IVF_CHECK(feedbackOf(map, 0.02).size() == 1u);
+    speed = 0.6f;
+    IVF_CHECK(feedbackOf(map, 0.02).empty()); // too soon after the last one (1/30 s)
+    IVF_CHECK(feedbackOf(map, 0.02).size() == 1u);
+
+    // A control waiting to pick up the value gets no feedback
+    send(map, MidiMessage::controlChange(0, 7, 0));
+    map.update(0.5);
+    IVF_CHECK(!map.bindingActive(0));
+    speed = 0.9f;
+    IVF_CHECK(feedbackOf(map, 0.5).empty());
+}
+
+IVF_TEST(feedback_buttons_and_lights)
+{
+    ControlMap map;
+    auto thing = std::make_shared<Thing>();
+    map.addTarget("thing", "Thing", std::static_pointer_cast<ivf::PropertyInspectable>(thing));
+
+    Binding freeze = noteBinding(37, TargetKind::Action, "freeze");
+    freeze.response.button = ButtonMode::Toggle;
+    map.addBinding(freeze);
+    Binding enabled = noteBinding(39, TargetKind::Property, "Enabled");
+    enabled.target = "thing";
+    enabled.response.button = ButtonMode::Toggle;
+    enabled.feedback.off = 5;
+    enabled.feedback.on = 60;
+    map.addBinding(enabled);
+    map.addBinding(noteBinding(36, TargetKind::Trigger, "burst"));   // no state to show
+    map.addBinding(noteBinding(40, TargetKind::Action, "momentary")); // neither
+    Binding quiet = ccBinding(8, TargetKind::Property, "Intensity");
+    quiet.target = "thing";
+    quiet.feedback.enabled = false;
+    map.addBinding(quiet);
+    Binding offset = ccBinding(9, TargetKind::Param, "level");
+    offset.mode = CombineMode::Offset; // combined with automation: its value is not the control's
+    map.addBinding(offset);
+
+    auto sent = feedbackOf(map);
+    IVF_CHECK(sent.size() == 2u);
+    IVF_CHECK(sent[0].type == MidiMessage::NoteOff && sent[0].number == 37);
+    IVF_CHECK(sent[1].type == MidiMessage::NoteOn && sent[1].number == 39 && sent[1].value == 5);
+
+    send(map, MidiMessage::noteOn(0, 37, 100));
+    send(map, MidiMessage::noteOff(0, 37));
+    sent = feedbackOf(map);
+    IVF_CHECK(sent.size() == 1u && sent[0].type == MidiMessage::NoteOn && sent[0].number == 37 && sent[0].value == 127);
+
+    thing->enabled = true; // switched elsewhere
+    sent = feedbackOf(map);
+    IVF_CHECK(sent.size() == 1u && sent[0].number == 39 && sent[0].value == 60);
+}
+
+IVF_TEST(feedback_14_bit_and_devices)
+{
+    auto devices = MidiDevices::create();
+    devices->setEnabled(false);
+    std::vector<MidiMessage> received;
+    devices->setVirtualOutput("mixer", [&](const MidiMessage &m) { received.push_back(m); });
+
+    ControlMap map;
+    map.param("fine", 0.0f, 1.0f, 1.0f);
+    map.param("bend", -1.0f, 1.0f, 0.0f);
+    Binding fine = ccBinding(2, TargetKind::Param, "fine");
+    fine.source.type = SourceType::ControlChange14;
+    fine.source.device = "mixer";
+    fine.source.channel = 3;
+    map.addBinding(fine);
+    Binding bend;
+    bend.source.type = SourceType::PitchBend;
+    bend.source.device = "other";
+    bend.kind = TargetKind::Param;
+    bend.name = "bend";
+    map.addBinding(bend);
+
+    map.update(0.05, *devices);
+    IVF_CHECK(received.size() == 2u); // the pitch bend goes to "other", which has no output
+    IVF_CHECK(received[0].data1 == 2 && received[0].data2 == 127 && received[0].channel == 3);
+    IVF_CHECK(received[1].data1 == 34 && received[1].data2 == 127);
+    IVF_CHECK(map.takeFeedback().empty()); // sent and cleared
+
+    // A new output gets every value
+    received.clear();
+    std::vector<MidiMessage> other;
+    devices->setVirtualOutput("other", [&](const MidiMessage &m) { other.push_back(m); });
+    map.update(0.05, *devices);
+    IVF_CHECK(received.size() == 2u);
+    IVF_CHECK(other.size() == 1u && other[0].type == MidiMessage::PitchBend && other[0].value14() == 8192);
+    devices->removeVirtualOutput("other");
+
+    // Feedback configuration from the file reaches the devices
+    map.setFileFeedback({{"mixer", ""}});
+    map.update(0.05, *devices);
+    IVF_CHECK(devices->feedbackWanted("mixer"));
+    IVF_CHECK(!devices->feedbackWanted("other"));
+    map.setFileFeedback({{"*", ""}});
+    map.update(0.05, *devices);
+    IVF_CHECK(devices->feedbackWanted("other"));
+}
+
+IVF_TEST(virtual_controller_shows_feedback)
+{
+    auto devices = MidiDevices::create();
+    devices->setEnabled(false);
+    auto controller = VirtualController::create(devices);
+    controller->receive(MidiMessage::controlChange(0, 16, 40));
+    controller->receive(MidiMessage::controlChange(0, 1, 99));
+    controller->receive(MidiMessage::controlChange(5, 17, 99)); // another channel
+    controller->receive(MidiMessage::noteOn(0, 37, 127));
+    IVF_CHECK(controller->knob(0) == 40);
+    IVF_CHECK(controller->fader(1) == 99);
+    IVF_CHECK(controller->knob(1) == 0);
+    IVF_CHECK(controller->padLight(1));
+    controller->receive(MidiMessage::noteOff(0, 37));
+    IVF_CHECK(!controller->padLight(1));
+    IVF_CHECK(devices->poll().empty()); // feedback is not sent on as input
+}
+
+// --- Snapshots ---------------------------------------------------------------------------------
+
+IVF_TEST(snapshots_store_recall_blend)
+{
+    ControlMap map;
+    auto thing = std::make_shared<Thing>();
+    map.addTarget("thing", "Thing", std::static_pointer_cast<ivf::PropertyInspectable>(thing));
+    float &speed = map.param("speed", 0.0f, 10.0f, 1.0f);
+    Binding intensity = ccBinding(1, TargetKind::Property, "Intensity");
+    intensity.target = "thing";
+    map.addBinding(intensity);
+    map.addBinding(ccBinding(2, TargetKind::Param, "speed"));
+    map.addBinding(ccBinding(3, TargetKind::Trigger, "burst")); // not a value
+
+    IVF_CHECK(map.storeSnapshot("a") == 2u);
+    thing->intensity = 1.5f;
+    speed = 5.0f;
+    IVF_CHECK(map.storeSnapshot("b") == 2u);
+    IVF_CHECK(map.storeSnapshot("p", "param") == 1u);
+    IVF_CHECK(map.snapshots().size() == 3u && map.snapshots()[0].name == "a");
+    IVF_CHECK(map.currentSnapshot() == "p");
+    const auto actions = map.names(TargetKind::Action);
+    IVF_CHECK(std::find(actions.begin(), actions.end(), "snapshot:b") != actions.end());
+
+    // At once
+    IVF_CHECK(map.recallSnapshot("a", 0.0));
+    IVF_CHECK_NEAR(thing->intensity, 0.25f, 1e-6);
+    IVF_CHECK_NEAR(speed, 1.0f, 1e-6);
+    IVF_CHECK(!map.recallSnapshot("missing"));
+
+    // Blended (smoothstep: half way at half the time)
+    IVF_CHECK(map.recallSnapshot("b", 1.0));
+    IVF_CHECK(map.blending());
+    map.update(0.5);
+    IVF_CHECK_NEAR(thing->intensity, 0.875f, 1e-4);
+    IVF_CHECK_NEAR(speed, 3.0f, 1e-4);
+    map.update(0.6);
+    IVF_CHECK(!map.blending());
+    IVF_CHECK_NEAR(thing->intensity, 1.5f, 1e-5);
+
+    // A control that moves takes its target out of the blend
+    map.setSnapshotBlendTime(1.0);
+    IVF_CHECK(map.recallSnapshot("a"));
+    send(map, MidiMessage::controlChange(0, 1, 127));
+    map.update(0.5);
+    IVF_CHECK_NEAR(thing->intensity, 2.0f, 1e-5);
+    IVF_CHECK_NEAR(speed, 3.0f, 1e-4);
+    map.update(0.6);
+    IVF_CHECK_NEAR(thing->intensity, 2.0f, 1e-5);
+    IVF_CHECK_NEAR(speed, 1.0f, 1e-5);
+
+    // Recall stops the bindings of its targets until their controls move again
+    IVF_CHECK(map.bindingActive(0));
+    map.recallSnapshot("b", 0.0);
+    IVF_CHECK(!map.bindingActive(0));
+    map.update(0.1);
+    IVF_CHECK_NEAR(thing->intensity, 1.5f, 1e-5);
+
+    map.removeSnapshot("b");
+    IVF_CHECK(map.snapshot("b") == nullptr);
+    IVF_CHECK(map.currentSnapshot().empty());
+}
+
+IVF_TEST(snapshots_morph_and_actions)
+{
+    ControlMap map;
+    float &speed = map.param("speed", 0.0f, 10.0f, 1.0f);
+    float &hue = map.param("hue", 0.0f, 1.0f, 0.0f);
+    map.setSnapshot(Snapshot{"calm", {SnapshotValue{TargetKind::Param, {}, "speed", -1, 2.0f},
+                                      SnapshotValue{TargetKind::Param, {}, "hue", -1, 0.2f}}});
+    map.setSnapshot(Snapshot{"wild", {SnapshotValue{TargetKind::Param, {}, "speed", -1, 8.0f}}});
+
+    IVF_CHECK(map.morphSnapshots("calm", "wild", 0.5f));
+    IVF_CHECK_NEAR(speed, 5.0f, 1e-5);
+    IVF_CHECK_NEAR(hue, 0.2f, 1e-5); // only in calm: kept
+    IVF_CHECK(!map.morphSnapshots("calm", "missing", 0.5f));
+
+    // A control bound to the morph
+    map.addBinding(ccBinding(7, TargetKind::Param, morphParamName("calm", "wild")));
+    send(map, MidiMessage::controlChange(0, 7, 127));
+    map.update(0.016);
+    IVF_CHECK_NEAR(speed, 8.0f, 1e-5);
+    send(map, MidiMessage::controlChange(0, 7, 0));
+    map.update(0.016);
+    IVF_CHECK_NEAR(speed, 2.0f, 1e-5);
+    speed = 4.0f; // nothing moves: the morph is not applied again
+    map.update(0.016);
+    IVF_CHECK(speed == 4.0f);
+
+    // A pad recalls a snapshot and lights up while it is the current one
+    map.addBinding(noteBinding(36, TargetKind::Action, "snapshot:wild"));
+    map.addBinding(noteBinding(37, TargetKind::Action, "snapshot:calm"));
+    static_cast<void>(feedbackOf(map));
+    send(map, MidiMessage::noteOn(0, 36, 100));
+    map.update(0.016);
+    IVF_CHECK_NEAR(speed, 8.0f, 1e-5);
+    IVF_CHECK(map.currentSnapshot() == "wild");
+    auto sent = feedbackOf(map);
+    IVF_CHECK(sent.size() == 1u && sent[0].type == MidiMessage::NoteOn && sent[0].number == 36);
+
+    std::string a, b;
+    IVF_CHECK(parseMorphParam("morph:x/y", a, b) && a == "x" && b == "y");
+    IVF_CHECK(!parseMorphParam("speed", a, b));
+    IVF_CHECK(!parseMorphParam("morph:x", a, b));
+}
+
+IVF_TEST(bindings_file_feedback_and_snapshots)
+{
+    const char *json = R"({
+        // comments are fine
+        "devices": { "mixer": "X-Touch" },
+        "feedback": true,
+        "snapshotBlend": 1.5,
+        "snapshots": {
+            "wild": [ { "param": "speed", "value": 8 } ],
+            "calm": [ { "param": "speed", "value": 2 },
+                      { "target": "node:column", "property": "Scale", "component": 1, "value": 1.2 } ]
+        },
+        "bindings": [
+            { "cc": 7, "morph": ["calm", "wild"] },
+            { "note": 36, "action": "snapshot:calm", "feedback": [3, 90] },
+            { "cc": 8, "param": "speed", "feedback": false }
+        ]
+    })";
+    auto file = parseBindings(json, "test");
+    IVF_CHECK(file.has_value());
+    if (!file)
+        return;
+    IVF_CHECK(file->feedback.size() == 1u && file->feedback.count("*"));
+    IVF_CHECK_NEAR(file->snapshotBlend, 1.5f, 1e-6);
+    IVF_CHECK(file->snapshots.size() == 2u && file->snapshots[0].name == "calm");
+    IVF_CHECK(file->snapshots[0].values.size() == 2u);
+    IVF_CHECK(file->snapshots[0].values[1].kind == TargetKind::Property);
+    IVF_CHECK(file->snapshots[0].values[1].component == 1);
+    IVF_CHECK(file->bindings[0].kind == TargetKind::Param && file->bindings[0].name == "morph:calm/wild");
+    IVF_CHECK(file->bindings[1].feedback.off == 3 && file->bindings[1].feedback.on == 90);
+    IVF_CHECK(!file->bindings[2].feedback.enabled);
+
+    // Round trip
+    const std::string text = formatBindings(*file);
+    IVF_CHECK(text.find("\"morph\":[\"calm\",\"wild\"]") != std::string::npos);
+    IVF_CHECK(text.find("\"feedback\": true") != std::string::npos);
+    auto again = parseBindings(text, "again");
+    IVF_CHECK(again.has_value());
+    if (!again)
+        return;
+    IVF_CHECK(formatBindings(*again) == text);
+    BindingsFile perDevice = *again;
+    perDevice.feedback = {{"mixer", "X-Touch Out"}};
+    auto third = parseBindings(formatBindings(perDevice), "third");
+    IVF_CHECK(third && third->feedback.at("mixer") == "X-Touch Out");
+
+    // Errors
+    IVF_CHECK(!parseBindings(R"({"snapshots": {"a/b": []}})").has_value());
+    IVF_CHECK(!parseBindings(R"({"snapshots": {"a": [{"param": "x"}]}})").has_value());
+    IVF_CHECK(!parseBindings(R"({"feedback": 3})").has_value());
+    IVF_CHECK(!parseBindings(R"({"bindings": [{"cc": 1, "morph": ["a"]}]})").has_value());
+    IVF_CHECK(!parseBindings(R"({"bindings": [{"cc": 1, "param": "x", "feedback": "yes"}]})").has_value());
+
+    // Saved with the map
+    const auto path = tempFile("snapshots.json");
+    {
+        ControlMap map;
+        IVF_CHECK(map.loadFile(path).has_value() == false); // not there yet
+        std::ofstream out(path, std::ios::trunc);
+        out << json;
+    }
+    ControlMap map;
+    IVF_CHECK(map.loadFile(path).has_value());
+    IVF_CHECK(map.snapshots().size() == 2u);
+    IVF_CHECK_NEAR(map.snapshotBlendTime(), 1.5, 1e-6);
+    IVF_CHECK(map.fileFeedback().count("*"));
+    map.param("speed", 0.0f, 10.0f, 4.0f);
+    map.storeSnapshot("mid");
+    IVF_CHECK(map.saveFile().has_value());
+    ControlMap reloaded;
+    IVF_CHECK(reloaded.loadFile(path).has_value());
+    IVF_CHECK(reloaded.snapshots().size() == 3u);
+    IVF_CHECK(reloaded.snapshot("mid") && reloaded.snapshot("mid")->values.size() == 1u);
+    std::error_code ec;
+    std::filesystem::remove(path, ec);
 }
 
 IVF_TEST_MAIN()

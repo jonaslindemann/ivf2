@@ -7,10 +7,10 @@ the user guide have the details, and the git history of this file has the full d
 
 ## Status (December 2026)
 
-Latest release: **2.0.0-beta.2** (7 December 2026; procedural generation, 3.9,
-`ROADMAP_PROCEDURAL.md`, done apart from GPU compute versions). MIDI control (3.10,
+Latest release: **2.0.0-beta.3** (9 December 2026; MIDI control). Procedural generation (3.9,
+`ROADMAP_PROCEDURAL.md`) is done apart from GPU compute versions. MIDI control (3.10,
 `ROADMAP_MIDI.md`): phases 1-2 (the `ivfmidi` library, panel, learn, example), 2b (MIDI in every scene window), 3 (`LiveControls` on ivfmidi) and 4 (feedback, snapshots) are done. Next: the Python bindings (3.2),
-aimed at beta.3.
+aimed at beta.4.
 2.0.0 when the beta has been used for a while.
 
 | Phase | State |

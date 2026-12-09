@@ -8,6 +8,15 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 
 ## [Unreleased]
 
+## [2.0.0-beta.3] - 2026-12-09
+
+The third beta adds MIDI control (`ivf2::ivfmidi`): controllers mapped to properties,
+parameters, triggers and actions with MIDI learn, a MIDI panel and an on-screen controller in
+every scene window, feedback to controllers (LED rings, motorised faders, pad lights) and
+snapshots that are recalled, blended and morphed. ivfmusic's `LiveControls` now runs on it.
+It also brings `tools/ivf2_new_project.py`, which creates application projects from
+ivf2-template, and the examples `midi_controls1` and `midi_snapshots1`.
+
 ### Added
 
 - `tools/ivf2_new_project.py`: creates an application project from
@@ -772,7 +781,8 @@ First public pre-release of ivf2: scene graph, primitives, materials and lightin
 text rendering, model loading with assimp, keyframe animation, procedural geometry (generator),
 ImGui-based user interface and around 20 examples.
 
-[Unreleased]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-beta.2...HEAD
+[Unreleased]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-beta.3...HEAD
+[2.0.0-beta.3]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-beta.2...v2.0.0-beta.3
 [2.0.0-beta.2]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-beta.1...v2.0.0-beta.2
 [2.0.0-beta.1]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-alpha.3...v2.0.0-beta.1
 [2.0.0-alpha.3]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-alpha.2...v2.0.0-alpha.3

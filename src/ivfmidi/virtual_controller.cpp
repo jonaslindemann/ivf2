@@ -251,7 +251,7 @@ void VirtualController::doDraw()
             else if (ImGui::IsItemDeactivated())
                 setPad(p, false);
             if (ImGui::IsItemHovered())
-                ImGui::SetTooltip(light ? "Note %d (lit)" : "Note %d", (m_layout.firstPadNote + p) & 0x7F);
+                ImGui::SetTooltip("Note %d%s", (m_layout.firstPadNote + p) & 0x7F, light ? " (lit)" : "");
             ImGui::PopID();
         }
     }

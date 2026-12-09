@@ -545,9 +545,9 @@ void MidiPanel::drawDevices()
                 m_map->setFileFeedback(config);
             }
             if (ImGui::IsItemHovered())
-                ImGui::SetTooltip(device->outputPort.empty()
-                                      ? "Send values back to the controller (LED rings, motorised faders, pad lights)"
-                                      : ("Sending to " + device->outputPort).c_str());
+                ImGui::SetTooltip("%s", device->outputPort.empty()
+                                            ? "Send values back to the controller (LED rings, motorised faders, pad lights)"
+                                            : ("Sending to " + device->outputPort).c_str());
         }
         else if (ivf::MidiController::isVirtualPort(port))
             ImGui::TextDisabled("virtual");

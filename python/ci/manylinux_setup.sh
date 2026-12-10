@@ -4,8 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-dnf install -y -q epel-release
-dnf install -y -q zip unzip tar curl git perl-core pkgconfig autoconf automake libtool ninja-build \
+dnf install -y -q epel-release dnf-plugins-core
+dnf config-manager --set-enabled powertools
+dnf install -y -q zip unzip tar curl git perl-core pkgconfig autoconf autoconf-archive automake libtool ninja-build \
     mesa-libGL-devel mesa-libGLU-devel libglvnd-devel libX11-devel libXrandr-devel \
     libXinerama-devel libXcursor-devel libXi-devel libXext-devel libxkbcommon-devel \
     wayland-devel wayland-protocols-devel extra-cmake-modules

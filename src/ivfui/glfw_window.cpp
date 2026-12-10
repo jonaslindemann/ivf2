@@ -7,6 +7,8 @@
 #undef GLAD_GL_IMPLEMENTATION
 #include <glad/glad.h>
 
+#include "glfw_error.h"
+
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -142,10 +144,7 @@ GLFWWindow::GLFWWindow(int width, int height, const std::string &title, GLFWmoni
 
     if (!m_window)
     {
-        const char *description = nullptr;
-        glfwGetError(&description);
-        const std::string message = "Could not create the window '" + title + "'" +
-                                    (description ? std::string(": ") + description : std::string());
+        const std::string message = "Could not create the window '" + title + "'" + detail::glfwErrorSuffix();
         ivf::logError(message, "GLFWWindow");
         throw std::runtime_error(message);
     }

@@ -4,6 +4,8 @@
 
 #include <glad/glad.h>
 
+#include "glfw_error.h"
+
 #include <iostream>
 #include <stdexcept>
 
@@ -110,10 +112,7 @@ GLFWApplication::GLFWApplication()
 
     if (!glfwInit())
     {
-        const char *description = nullptr;
-        glfwGetError(&description);
-        const std::string message = std::string("Failed to initialize GLFW") +
-                                    (description ? std::string(": ") + description : std::string());
+        const std::string message = "Failed to initialize GLFW" + detail::glfwErrorSuffix();
         logError(message, "GLFWApplication");
         throw std::runtime_error(message);
     }

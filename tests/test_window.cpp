@@ -353,6 +353,66 @@ IVF_TEST(hovered_node_can_be_removed)
     }
 }
 
+namespace {
+
+struct CountingBehavior : ivf::Behavior {
+    int entered{0}, left{0}, clicked{0};
+    bool removeOnClick{false};
+    void onUpdate(ivf::Node *, float) override {}
+    void onMouseEnter(ivf::Node *) override { ++entered; }
+    void onMouseLeave(ivf::Node *) override { ++left; }
+    void onClick(ivf::Node *owner, ivf::MouseButton) override
+    {
+        ++clicked;
+        if (removeOnClick)
+            owner->clearBehaviors();
+    }
+};
+
+} // namespace
+
+IVF_TEST(groups_get_the_events_of_their_nodes)
+{
+    auto window = std::make_shared<MouseWindow>(160, 120, "test_window");
+    window->setSelectionMethod(ivfui::SelectionMethod::Ray);
+    window->setSelectionEnabled(true);
+    IVF_CHECK(window->renderToImage().has_value());
+    window->scene()->clear();
+
+    // Two cubes side by side in one group
+    auto group = ivf::CompositeNode::create();
+    auto onGroup = std::make_shared<CountingBehavior>();
+    auto onCube = std::make_shared<CountingBehavior>();
+    group->addBehavior(onGroup);
+    for (const float x : {-0.5f, 0.5f})
+    {
+        auto cube = ivf::Cube::create();
+        cube->setPos(glm::vec3(x, 0.0f, 0.0f));
+        if (x < 0.0f)
+            cube->addBehavior(onCube);
+        group->add(cube);
+    }
+    window->add(group);
+
+    const auto moveTo = [&window](double x) {
+        window->moveTo(x, 60);
+        IVF_CHECK(window->renderToImage().has_value());
+    };
+    moveTo(76);
+    IVF_CHECK(onCube->entered + onGroup->entered == 2);
+    moveTo(84);
+    IVF_CHECK(onCube->left == 1);
+    IVF_CHECK(onGroup->entered == 1 && onGroup->left == 0);
+    onGroup->removeOnClick = true;
+    window->click(ivf::InputAction::Press);
+    window->click(ivf::InputAction::Release);
+    IVF_CHECK(onCube->clicked == 0 && onGroup->clicked == 1);
+    IVF_CHECK(!group->hasBehaviors());
+    group->addBehavior(onGroup);
+    moveTo(1);
+    IVF_CHECK(onGroup->left == 1);
+}
+
 IVF_TEST(removed_windows_are_freed)
 {
     auto &app = g_app;

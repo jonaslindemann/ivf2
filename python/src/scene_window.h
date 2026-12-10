@@ -11,6 +11,7 @@
 
 #include <array>
 #include <exception>
+#include <map>
 #include <memory>
 #include <set>
 #include <vector>
@@ -25,6 +26,7 @@ struct Application {
     std::vector<PySceneWindow *> windows; // all that exist, also those not shown yet
     std::exception_ptr pending;           // from a Python callback, raised when the frame is over
     bool running{false};
+    bool mouseBehaviors{false}; // behaviors want to know about the mouse: windows watch it
 };
 
 Application &application();
@@ -51,6 +53,7 @@ enum class Event {
     Scroll,
     EnterNode,
     LeaveNode,
+    Ui,
     Count
 };
 constexpr size_t eventCount = static_cast<size_t>(Event::Count);
@@ -65,6 +68,9 @@ public:
 
     // Functions added with the decorators; Python's garbage collector sees them (window.cpp)
     std::array<std::vector<nb::object>, eventCount> handlers;
+    nb::object animator; // timers and tweens (ivf2/_animation.py), called before on_update()
+
+    std::map<std::string, int> panels; // frames each panel was shown in (ui.cpp)
 
     PySceneWindow(int width, int height, const std::string &title);
     ~PySceneWindow() override;
@@ -78,6 +84,7 @@ public:
     void testMouseMove(double x, double y);
     void testMouseButton(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods);
     void testScroll(double dx, double dy) { doScroll(dx, dy); }
+    void testUiMouse(double x, double y, bool pressed);
 
 protected:
     int onSetup() override;
@@ -92,9 +99,12 @@ protected:
     void onScroll(double dx, double dy) override;
     void onEnterNode(ivf::Node *node) override;
     void onLeaveNode(ivf::Node *node) override;
+    void onDrawUi() override;
+    void doClickNode(const ivf::NodePtr &, ivf::MouseButton) override {} // on_click() sends it, not a press
     bool cursorOverWindow() override;
 
 private:
+    template <typename Call> void guarded(Call call);
     template <typename... Args> void emit(Event event, const Args &...args);
     void emitMouse(Event event, ivf::MouseButton button, ivf::Modifiers mods, double dx = 0.0, double dy = 0.0);
     bool overrides(Event event);
@@ -111,6 +121,7 @@ private:
 };
 
 void bindEvents(nb::module_ &m);
+void bindUi(nb::module_ &m);
 void bindWindowEvents(nb::class_<Window, PySceneWindow> &cls);
 
 } // namespace ivfpy

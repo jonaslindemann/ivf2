@@ -80,6 +80,7 @@ private:
     SelectionMethod m_selectionMethod{SelectionMethod::Buffer}; ///< See setSelectionMethod().
     // Shared: a node can be removed from the scene while the mouse is over it
     ivf::NodePtr m_lastNode;    ///< The node that got onEnterNode() and not yet onLeaveNode().
+    std::vector<ivf::NodePtr> m_hoverGroups; ///< The groups it was in then, for their behaviors.
     ivf::NodePtr m_currentNode; ///< Node under the cursor.
 
     // Box selection
@@ -785,6 +786,12 @@ protected:
      * @param node Pointer to the node left.
      */
     virtual void doLeaveNode(ivf::Node *node);
+
+    /**
+     * @brief A mouse button was pressed on a node: tells its behaviors and those of the groups
+     *        it is in.
+     */
+    virtual void doClickNode(const ivf::NodePtr &node, ivf::MouseButton button);
 
     /**
      * @brief Per-frame update (always runs, even when ImGui captures mouse).

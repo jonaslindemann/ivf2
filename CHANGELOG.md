@@ -22,6 +22,8 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 - `GLFWApplication::removeWindow()` lets go of a closed window, so that it can be freed while the
   application goes on; `CameraManipulator::applyMatrices()`.
 - Inspector properties for `Disk`, and the sweep angle of `CappedCylinder`.
+- `BehaviorHost::behaviors()`, `ParticleSystem::particles()` (the live particles, to read or change)
+  and getters for the settings of `ParticleSystem` and `FlowField`.
 
 ### Changed
 
@@ -33,6 +35,8 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 - `GLFWSceneWindow::pick()` tests the scene as it is now instead of the items of the last frame,
   also before the first one, and leaves out the window's own axis, grid and 3D cursor.
 - `onLeaveNode()` is also called when selection is turned off while the mouse is over a node.
+- Behaviors on groups and models get the clicks and hover events of the nodes in them
+  (`GLFWSceneWindow::doClickNode()`); before, only those on the node itself did.
 
 ### Fixed
 
@@ -48,6 +52,9 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 - Nodes added after `onSetup()` can be selected with the selection buffer (`SelectionMethod::Buffer`).
 - Windows can be added to the application from the callbacks of another window.
 - Changing the size of a `Cube` in the scene inspector changes the cube.
+- Callbacks of `TimerManager` can add and clear timers (it could crash), and cancelled repeating
+  timers are freed. Behaviors can add and remove behaviors of their node.
+- A click in a panel no longer reaches the behaviors of the node behind it.
 
 ## [2.0.0-beta.3] - 2026-12-09
 

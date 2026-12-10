@@ -746,6 +746,355 @@ def test_show():
     )
 
 
+def test_behaviors():
+    check("""
+        import ivf2
+        window = ivf2.SceneWindow(160, 120, "test")
+        calls = []
+        class Recorder(ivf2.Behavior):
+            def __init__(self, name):
+                super().__init__()
+                self.name = name
+            def on_start(self, node): calls.append((self.name, "start", node))
+            def on_update(self, node, dt): calls.append((self.name, "update", dt >= 0))
+            def on_mouse_enter(self, node): calls.append((self.name, "enter", node))
+            def on_mouse_leave(self, node): calls.append((self.name, "leave", node))
+            def on_click(self, node, button): calls.append((self.name, "click", button))
+        group, cube = ivf2.CompositeNode(), ivf2.Cube()
+        group.add(cube)
+        window.add(group)
+        cube.add_behavior(Recorder("cube"))
+        group.add_behavior(Recorder("group"))
+        turned = []
+        cube.add_behavior(lambda node, dt: turned.append(node))
+        window.render()
+        assert calls == [("group", "start", group), ("group", "update", True),
+                         ("cube", "start", cube), ("cube", "update", True)], calls
+        assert turned == [cube]
+
+        def events():
+            found = [c for c in calls if c[1] != "update"]
+            calls.clear()
+            return found
+        events()
+        left = ivf2.MouseButton.LEFT
+        window._mouse_move(80, 60)
+        window.render()
+        assert events() == [("group", "enter", group), ("cube", "enter", cube)]
+        window._mouse_button(left, 1)
+        assert events() == []  # a click is a press and a release
+        window._mouse_button(left, 0)
+        assert events() == [("cube", "click", left), ("group", "click", left)]
+        window._mouse_move(1, 1)
+        window.render()
+        assert {(name, what) for name, what, _ in events()} == {("cube", "leave"), ("group", "leave")}
+    """)
+
+
+def test_behaviors_that_change_things():
+    check("""
+        import gc, weakref, ivf2
+        window = ivf2.SceneWindow(160, 120, "test")
+        other = ivf2.SceneWindow(80, 60, "other")
+        before = len(window.scene)
+        class Once(ivf2.Behavior):
+            def on_update(self, node, dt):
+                node.remove_behavior(self)
+                window.remove(node)
+                other.render()  # makes another window current
+        cubes = [ivf2.Cube() for _ in range(3)]
+        for cube in cubes:
+            cube.add_behavior(Once())
+            window.add(cube)
+        for _ in range(4):
+            window.render()
+        assert len(window.scene) == before and all(cube.behaviors == [] for cube in cubes)
+
+        # An exception ends the frame and comes out of render()
+        def broken(node, dt):
+            raise KeyError("behavior")
+        cubes[0].add_behavior(broken)
+        window.add(cubes[0])
+        try:
+            window.render()
+        except KeyError as error:
+            assert "behavior" in str(error)
+        else:
+            raise AssertionError("no exception")
+        cubes[0].clear_behaviors()
+        window.render()
+
+        # Closing the window ends the cycle window -> node -> behavior -> window
+        class Holder(ivf2.Behavior):
+            def __init__(self, window):
+                super().__init__()
+                self.window = window
+        held = ivf2.SceneWindow(80, 60, "held")
+        cube = ivf2.Cube()
+        cube.add_behavior(Holder(held))
+        cube.add_behavior(ivf2.SpinBehavior())
+        held.add(cube)
+        held.on_update(lambda dt: held.close())
+        gone = weakref.ref(held)
+        held.run()
+        assert [type(b) for b in cube.behaviors] == [ivf2.SpinBehavior]
+        del held
+        gc.collect()
+        assert gone() is None
+
+        # At exit nothing leaks, in a scene or not
+        loose = ivf2.Cube()
+        loose.add_behavior(Holder(window))
+        inside = ivf2.Cube()
+        inside.add_behavior(lambda node, dt: inside)
+        window.add(inside)
+    """)
+
+
+def test_timers_and_tweens_of_a_window():
+    check(
+        """
+        import gc, weakref, ivf2
+        window = ivf2.SceneWindow(160, 120, "test")
+        cube = ivf2.Cube()
+        window.add(cube)
+        order = []
+        @window.on_update
+        def update(dt):
+            order.append("update")
+        @window.after(0.15)
+        def later():
+            order.append("later")
+        ticks = []
+        timer = window.every(0.1, lambda: ticks.append(1))
+        window.tween(cube, "position", (1, 0, 0), 0.4, easing="linear", on_complete=window.close)
+        window.tween(window.camera, "position", (0, 0, 20), 0.2)
+        window.tween(window.camera, "position", (0, 5, 9), 0.2)
+        window.run()
+        assert cube.position[0] == 1
+        assert order.count("later") == 1 and order[0] == "update"
+        assert len(ticks) >= 3, ticks
+
+        window = ivf2.SceneWindow(160, 120, "garbage")
+        window.every(1, lambda: window)
+        window.tween(window.camera, "position", (0, 0, 20), 0.2)
+        gone = weakref.ref(window)
+        del window
+        gc.collect()
+        """,
+        IVF2_FIXED_TIMESTEP="0.1",
+    )
+
+
+def test_ui_widgets():
+    check("""
+        import ivf2
+        from ivf2 import ui
+        window = ivf2.SceneWindow(640, 480, "test")
+        values = dict(check=False, slider=0.0, whole=1, row=(0.0, 0.0), combo="a", radio=ivf2.Easing.LINEAR,
+                      color=(0.0, 0.0, 0.0), text="Grüße")
+        boxes, changes, pressed = {}, [], []
+        def note(name):
+            boxes[name] = ui._item_box()
+            if ui.changed():
+                changes.append(name)
+        ui._item_box = ivf2._ivf2.ui._item_box
+        @window.on_ui
+        def panel():
+            with ui.window("Widgets") as block:
+                assert block.open or not boxes
+                if ui.button("Press"):
+                    pressed.append(1)
+                note("button")
+                ui.tooltip("Explained")
+                for name, widget in (
+                    ("check", lambda v: ui.checkbox("Check", v)),
+                    ("slider", lambda v: ui.slider("Slider", v, 0.0, 10.0)),
+                    ("whole", lambda v: ui.slider("Whole", v, 0, 10)),
+                    ("row", lambda v: ui.slider("Row", v, -1, 1)),
+                    ("combo", lambda v: ui.combo("Combo", v, ["a", "b"])),
+                    ("radio", lambda v: ui.radio("Radio", v, [ivf2.Easing.LINEAR, ivf2.Easing.STEP])),
+                    ("color", lambda v: ui.color("Color", v)),
+                    ("text", lambda v: ui.text_input("Text", v, hint="type")),
+                ):
+                    values[name] = widget(values[name])
+                    note(name)
+                ui.text("Some text", color=(1, 0, 0))
+                ui.text(3.5, wrap=True)
+                ui.separator("Title")
+                ui.separator()
+                ui.same_line()
+                ui.progress(0.5, "half")
+                ui.plot_lines("Curve", [0, 1, 4, 9])
+                with ui.disabled(), ui.group("again"):
+                    ui.button("Press")
+                if ui.section("More", open=True):
+                    ui.number("Number", 3)
+                    ui.number("Numbers", (1.5, 2.5, 3.5), step=0.1, minimum=0)
+                assert ui.frame_rate() >= 0
+        for _ in range(5):
+            window.render(ui=True)
+        assert not changes
+        def click(name, where=0.5):
+            x0, y0, x1, y1 = boxes[name]
+            x, y = x0 + where * (x1 - x0), (y0 + y1) / 2
+            for down in (False, True, False):
+                window._ui_mouse(x, y, down)
+                window.render(ui=True)
+        click("button")
+        assert pressed == [1] and changes == ["button"], (pressed, changes)
+        changes.clear()
+        click("check", 0.1)
+        assert values["check"] is True and changes == ["check"]
+        click("slider", 0.35)
+        assert 3 < values["slider"] < 8, values
+        click("whole", 0.35)
+        assert type(values["whole"]) is int and 3 <= values["whole"] <= 8, values
+        click("row", 0.05)
+        assert type(values["row"]) is tuple and values["row"][0] != 0 and values["row"][1] == 0, values
+        assert values["radio"] is ivf2.Easing.LINEAR and values["color"] == (0.0, 0.0, 0.0)
+    """)
+
+
+def test_panels_are_stacked_and_closed():
+    check("""
+        import ivf2
+        from ivf2 import ui
+        window = ivf2.SceneWindow(640, 480, "test")
+        places, boxes = {}, {}
+        @window.on_ui
+        def panels():
+            for title, lines in (("One", 5), ("Two", 1)):
+                with ui.window(title):
+                    for i in range(lines):
+                        ui.text(i)
+                    places[title] = ivf2._ivf2.ui._item_box()
+            for place in ui.Placement:
+                with ui.window(f"At {place.name}", placement=place, size=(100, 50), title_bar=False):
+                    pass
+        for _ in range(6):
+            window.render(ui=True)
+        assert places["Two"][1] > places["One"][3], places
+
+        # Not left open after an exception, or without "with"
+        failing = True
+        @window.on_ui
+        def broken():
+            if failing:
+                ui.window("Open").__enter__()
+                with ui.window("Broken"), ui.group(1):
+                    raise KeyError("in a panel")
+        for _ in range(2):
+            try:
+                window.render(ui=True)
+            except KeyError:
+                pass
+            else:
+                raise AssertionError("no exception")
+        failing = False
+        window.render(ui=True)
+
+        @window.on_ui
+        def outside():
+            ui.text("in no panel")
+        try:
+            window.render()
+        except RuntimeError as error:
+            assert "ui.window" in str(error)
+        else:
+            raise AssertionError("no exception")
+    """)
+
+
+def test_on_ui_draws_another_window():
+    check("""
+        import ivf2
+        from ivf2 import ui
+        window, other = ivf2.SceneWindow(320, 240, "a"), ivf2.SceneWindow(160, 120, "b")
+        @other.on_ui
+        def small():
+            with ui.window("Small"):
+                ui.text("b")
+        @window.on_ui
+        def panel():
+            with ui.window("Panel"):
+                ui.text("a")
+                other.render(ui=True)
+                ui.text("a")
+        empty = ivf2.SceneWindow(320, 240, "c").render(ui=True)
+        for _ in range(4):
+            image = window.render(ui=True)
+        assert (image != empty).any()
+    """)
+
+
+def test_parameters():
+    check("""
+        import ivf2
+        window = ivf2.SceneWindow(320, 240, "test")
+        pressed = []
+        class Window(ivf2.SceneWindow):
+            def on_ui(self):  # overriding it does not turn parameters() off
+                pressed.append("ui")
+        window = Window(320, 240, "test")
+        p = window.parameters(
+            "Settings", speed=(0.0, 5.0, 1.0), count=(1, 10, 3), wireframe=False, color="#ff8000", mode=["a", "b"],
+            easing=ivf2.Easing.LINEAR, size=2.5, label="text", reset=lambda: pressed.append("reset"))
+        assert (p.speed, p.count, p.wireframe, p.mode, p.size, p.label) == (1.0, 3, False, "a", 2.5, "text")
+        assert p.color == (1.0, 128 / 255, 0.0) and p.easing is ivf2.Easing.LINEAR
+        for _ in range(4):
+            window.render(ui=True)
+        assert "ui" in pressed and "reset" not in pressed
+        p.speed = 2.0
+        p.color = "#000000"
+        assert p.speed == 2.0 and p.color == (0.0, 0.0, 0.0)
+        window.render(ui=True)
+        assert "speed=2.0" in repr(p) and "speed" in dir(p)
+
+        changes = []
+        @p.on_change
+        def changed(name, value):
+            changes.append((name, value))
+        # The check box is somewhere on the left of the panel
+        for y in range(60, 235, 3):
+            for down in (False, True, False):
+                window._ui_mouse(30, y, down)
+                window.render(ui=True)
+            if any(name == "wireframe" for name, _ in changes):
+                break
+        assert ("wireframe", True) in changes and p.wireframe is True, changes
+
+        for wrong in (dict(x=(0, 1)), dict(x=(0, 1, 2)), dict(x=[]), dict(on_change=1), dict(x=None)):
+            try:
+                window.parameters(**wrong)
+            except (TypeError, ValueError):
+                pass
+            else:
+                raise AssertionError(wrong)
+        for change in (lambda: p.nothing, lambda: setattr(p, "nothing", 1)):
+            try:
+                change()
+            except AttributeError:
+                pass
+            else:
+                raise AssertionError("no exception")
+        window.add_shortcut_help("Space", "Pause")
+    """)
+
+
+def test_no_settings_file(tmp_path):
+    check(f"""
+        import os
+        os.chdir({str(tmp_path)!r})
+        import ivf2
+        window = ivf2.SceneWindow(160, 120, "test")
+        window.parameters(speed=1.0)
+        for _ in range(3):
+            window.render()
+    """)
+    assert not list(tmp_path.iterdir())
+
+
 EXAMPLES = pathlib.Path(__file__).parents[1] / "examples"
 
 

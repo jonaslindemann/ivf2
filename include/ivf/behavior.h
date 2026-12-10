@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <memory>
 #include <vector>
 #include <functional>
@@ -84,29 +85,45 @@ public:
 
     void clearBehaviors() { m_behaviors.clear(); }
 
+    /** The behaviors in the order added. */
+    [[nodiscard]] const std::vector<BehaviorPtr> &behaviors() const { return m_behaviors; }
+
     [[nodiscard]] bool hasBehaviors() const { return !m_behaviors.empty(); }
 
     void updateBehaviors(Node* owner, float dt)
     {
-        for (auto& b : m_behaviors) {
-            if (!b->started()) { b->onStart(owner); b->markStarted(); }
-            b->onUpdate(owner, dt);
-        }
+        forEach([owner, dt](Behavior& b) {
+            if (!b.started()) { b.markStarted(); b.onStart(owner); }
+            b.onUpdate(owner, dt);
+        });
     }
 
     void notifyMouseEnter(Node* owner)
     {
-        for (auto& b : m_behaviors) b->onMouseEnter(owner);
+        forEach([owner](Behavior& b) { b.onMouseEnter(owner); });
     }
 
     void notifyMouseLeave(Node* owner)
     {
-        for (auto& b : m_behaviors) b->onMouseLeave(owner);
+        forEach([owner](Behavior& b) { b.onMouseLeave(owner); });
     }
 
     void notifyClick(Node* owner, ivf::MouseButton button)
     {
-        for (auto& b : m_behaviors) b->onClick(owner, button);
+        forEach([owner, button](Behavior& b) { b.onClick(owner, button); });
+    }
+
+private:
+    // A behavior may add or remove behaviors, also itself: go through a copy, without those
+    // that were removed on the way
+    template <typename F> void forEach(F notify)
+    {
+        if (m_behaviors.empty())
+            return;
+        const auto all = m_behaviors;
+        for (const auto& b : all)
+            if (std::find(m_behaviors.begin(), m_behaviors.end(), b) != m_behaviors.end())
+                notify(*b);
     }
 };
 

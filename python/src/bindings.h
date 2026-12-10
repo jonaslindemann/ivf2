@@ -25,6 +25,7 @@ void bindPrimitives(nb::module_ &m);
 void bindModels(nb::module_ &m);
 void bindLights(nb::module_ &m);
 void bindEffects(nb::module_ &m);
+void bindAnimation(nb::module_ &m);
 void bindWindow(nb::module_ &m);
 
 namespace ivfpy {
@@ -33,6 +34,8 @@ using namespace nb::literals;
 
 // Classes that create OpenGL objects when constructed need a window's context
 void requireOpenGL(const char *what);
+
+void bindParticles(nb::module_ &m);
 
 // --- Enums -------------------------------------------------------------------------------------
 

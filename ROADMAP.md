@@ -9,7 +9,7 @@ the user guide have the details, and the git history of this file has the full d
 
 Latest release: **2.0.0-beta.3** (9 December 2026; MIDI control). Procedural generation (3.9,
 `ROADMAP_PROCEDURAL.md`) is done apart from GPU compute versions. MIDI control (3.10,
-`ROADMAP_MIDI.md`): phases 1-2 (the `ivfmidi` library, panel, learn, example), 2b (MIDI in every scene window), 3 (`LiveControls` on ivfmidi) and 4 (feedback, snapshots) are done. Next: the Python bindings (3.2; phases 0 and 1 of `ROADMAP_PYTHON.md` done),
+`ROADMAP_MIDI.md`): phases 1-2 (the `ivfmidi` library, panel, learn, example), 2b (MIDI in every scene window), 3 (`LiveControls` on ivfmidi) and 4 (feedback, snapshots) are done. Next: the Python bindings (3.2; phases 0 to 2 of `ROADMAP_PYTHON.md` done, next `ivf2.vis`),
 aimed at beta.4.
 2.0.0 when the beta has been used for a while.
 
@@ -152,7 +152,7 @@ Decisions that still shape the code:
 
 2. **Python bindings** (nanobind) for the scene graph, primitives, materials and windowing;
    wheels on PyPI. Opens the library to scientists, students and Jupyter users. Plan and
-   decisions in `ROADMAP_PYTHON.md`; phases 0 (groundwork, prototype wheels) and 1 (scene, windows, events, picking) are done.
+   decisions in `ROADMAP_PYTHON.md`; phases 0 (groundwork, prototype wheels), 1 (scene, windows, events, picking) and 2 (behaviors, animation, panels) are done.
 4. **Headless and offline rendering:** rendering without a visible window (EGL/OSMesa), video
    export through an ffmpeg pipe from `FrameWriter`, deterministic time stepping; for
    figures, CI and music videos.

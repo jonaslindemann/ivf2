@@ -5,6 +5,7 @@
 #include <glm/glm.hpp>
 
 #include <functional>
+#include <span>
 #include <vector>
 #include <memory>
 #include <random>
@@ -121,6 +122,19 @@ public:
     void setBillboard(bool b)       { m_billboard   = b; }
     void setTexture(std::shared_ptr<Texture> tex) { m_texture = tex; }
 
+    [[nodiscard]] float emitRate() const { return m_emitRate; }
+    [[nodiscard]] float minLifetime() const { return m_minLife; }
+    [[nodiscard]] float maxLifetime() const { return m_maxLife; }
+    [[nodiscard]] glm::vec3 minInitialVelocity() const { return m_minVel; }
+    [[nodiscard]] glm::vec3 maxInitialVelocity() const { return m_maxVel; }
+    [[nodiscard]] glm::vec3 gravity() const { return m_gravity; }
+    [[nodiscard]] glm::vec4 startColor() const { return m_startColor; }
+    [[nodiscard]] glm::vec4 endColor() const { return m_endColor; }
+    [[nodiscard]] float startSize() const { return m_startSize; }
+    [[nodiscard]] float endSize() const { return m_endSize; }
+    [[nodiscard]] bool billboard() const { return m_billboard; }
+    [[nodiscard]] std::shared_ptr<Texture> particleTexture() const { return m_texture; }
+
     // ---- Depth fog (distance attenuation) ------------------------------
 
     void setDepthFog(bool enabled)          { m_fogEnabled = enabled; }
@@ -155,6 +169,9 @@ public:
     void doDraw() override;
 
     [[nodiscard]] int aliveCount() const { return m_aliveCount; }
+
+    /** The live particles, to read or change between updates. Valid until the next update() or emit(). */
+    [[nodiscard]] std::span<Particle> particles() { return {m_pool.data(), static_cast<size_t>(m_aliveCount)}; }
     [[nodiscard]] int maxParticles() const { return m_maxParticles; }
 };
 

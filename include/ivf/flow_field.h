@@ -68,7 +68,9 @@ public:
     int  octaves() const        { return m_octaves; }
 
     void setLacunarity(float l) { m_lacunarity = l; }
+    float lacunarity() const    { return m_lacunarity; }
     void setGain(float g)       { m_gain       = g; }
+    float gain() const          { return m_gain; }
 
     /** Controls how quickly the field rotates over time. */
     void setTimeScale(float s)  { m_timeScale  = s; }

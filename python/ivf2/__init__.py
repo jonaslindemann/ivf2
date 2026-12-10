@@ -10,7 +10,10 @@ import pathlib as _pathlib
 from . import _ivf2
 from ._ivf2 import *  # noqa: F403
 
-__all__ = [name for name in dir(_ivf2) if not name.startswith("_")]  # noqa: PLE0605
+del ui, B  # noqa: F821  _ivf2.ui has no type hints, and B is only for those
+from . import ui  # noqa: E402
+
+__all__ = [name for name in dir(_ivf2) if not name.startswith("_") and name != "B"]  # noqa: PLE0605
 __all__ += ["show"]
 
 _logger = _logging.getLogger("ivf2")

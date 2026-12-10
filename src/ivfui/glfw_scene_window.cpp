@@ -1314,10 +1314,35 @@ void ivfui::GLFWSceneWindow::hoverNode(ivf::NodePtr node)
     // The callbacks may remove nodes or change the selection settings: the local pointers keep
     // the nodes, and m_lastNode is up to date before they run
     const auto left = std::exchange(m_lastNode, node);
+    std::vector<ivf::NodePtr> groups;
+    if (node)
+        for (auto parent = node->parent(); parent; parent = parent->parent())
+            groups.push_back(parent);
+    const auto leftGroups = std::exchange(m_hoverGroups, groups);
+    const auto contains = [](const std::vector<ivf::NodePtr> &nodes, const ivf::NodePtr &each) {
+        return std::find(nodes.begin(), nodes.end(), each) != nodes.end();
+    };
+
     if (left)
         this->doLeaveNode(left.get());
+    for (const auto &group : leftGroups)
+        if (!contains(groups, group))
+            group->notifyMouseLeave(group.get());
+    for (const auto &group : groups)
+        if (!contains(leftGroups, group))
+            group->notifyMouseEnter(group.get());
     if (node)
         this->doEnterNode(node.get());
+}
+
+void ivfui::GLFWSceneWindow::doClickNode(const ivf::NodePtr &node, ivf::MouseButton button)
+{
+    // All nodes before the first call: a behavior may take the node out of its group
+    std::vector<ivf::NodePtr> nodes;
+    for (auto each = node; each; each = each->parent())
+        nodes.push_back(each);
+    for (const auto &each : nodes)
+        each->notifyClick(each.get(), button);
 }
 
 void ivfui::GLFWSceneWindow::updateSelection()
@@ -1678,8 +1703,9 @@ void ivfui::GLFWSceneWindow::doMouseButton(ivf::MouseButton button, ivf::InputAc
         m_selectionRendering = false;
     }
 
-    if (const auto node = m_currentNode; node && action == ivf::InputAction::Press)
-        node->notifyClick(node.get(), button);
+    // Not the node behind a panel that is clicked
+    if (const auto node = m_currentNode; node && action == ivf::InputAction::Press && !uiRenderer()->wantCaptureMouse())
+        this->doClickNode(node, button);
 
     if (m_boxSelectEnabled && button == ivf::MouseButton::Left) {
         if (action == ivf::InputAction::Press) {

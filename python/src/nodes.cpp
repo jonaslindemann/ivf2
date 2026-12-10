@@ -1,5 +1,6 @@
 // Scene graph: the node classes, meshes from arrays, instances, text. Primitives: primitives.cpp.
 
+#include "behaviors.h"
 #include "node_args.h"
 
 #include <ivf/billboard.h>
@@ -13,6 +14,8 @@
 #include <ivf/overlay_node.h>
 #include <ivf/skybox.h>
 #include <ivf/text_node.h>
+
+#include <nanobind/stl/vector.h>
 
 #include <algorithm>
 
@@ -214,6 +217,7 @@ void bindBaseNodes(nb::module_ &m)
             "texture", [](ivf::Node &self) { return self.texture(); }, &setTexture, "texture"_a.none())
         .def_prop_ro("parent", [](const ivf::Node &self) { return self.parent(); });
     defInspectable(node);
+    bindNodeBehaviors(node);
 
     using T = ivf::TransformNode;
     nb::class_<T, ivf::Node>(m, "TransformNode", "A node with a position, rotation and scale.")

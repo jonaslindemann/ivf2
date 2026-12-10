@@ -34,6 +34,37 @@ def key(event):
 
 Larger programs subclass `SceneWindow` and override the methods of the same names.
 
+Nodes can do something by themselves, and properties change over time:
+
+```python
+cube.add_behavior(ivf2.SpinBehavior(speed=60))
+
+class Jump(ivf2.Behavior):
+    def on_click(self, node, button):
+        window.tween(node, "position", (0, 2, 0), 0.5, easing="bounce_out")
+
+cube.add_behavior(Jump())
+
+@window.every(2.0)
+def blink():
+    cube.visible = not cube.visible
+```
+
+A panel comes from a description, or from widgets that return the new value:
+
+```python
+p = window.parameters(speed=(0.0, 5.0, 1.0), wireframe=False, color="#ff8800")
+print(p.speed)
+
+from ivf2 import ui
+
+@window.on_ui
+def panel():
+    with ui.window("Cube"):
+        cube.visible = ui.checkbox("Visible", cube.visible)
+        cube.position = ui.slider("Position", cube.position, -5, 5)
+```
+
 Geometry comes from NumPy arrays, too, and a window can be drawn to one:
 
 ```python

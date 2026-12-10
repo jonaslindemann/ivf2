@@ -4,10 +4,13 @@
 // interpreter exit (atexit, while Python still works) it destroys the OpenGL context of every
 // window that still exists and then GLFW; Python objects left over afterwards hold no GL state.
 
+#include "behaviors.h"
 #include "light_fields.h"
 #include "scene_window.h"
 
 #include <nanobind/stl/vector.h>
+
+#include <imgui.h>
 
 #include <ivf/composite_node.h>
 #include <ivf/effect.h>
@@ -34,6 +37,7 @@ PySceneWindow::PySceneWindow(int width, int height, const std::string &title)
     : ivfui::GLFWSceneWindow(width, height, title)
 {
     application().windows.push_back(this);
+    ImGui::GetIO().IniFilename = nullptr; // no imgui.ini wherever a script happens to run
 }
 
 PySceneWindow::~PySceneWindow()
@@ -84,6 +88,7 @@ void destroyClosed()
         const auto window = nb::cast<std::shared_ptr<Window>>(object);
         window->destroy();
         python(*window).clearHandlers();
+        dropPythonBehaviors(*window->scene());
         python(*window).added = false;
         application().app->removeWindow(window);
     }
@@ -138,6 +143,7 @@ void shutdown()
         window->destroy();
         window->clearHandlers();
     }
+    dropAllPythonBehaviors();
     state.pending = nullptr;
     state.app.reset();
 }
@@ -173,9 +179,13 @@ int traverseWindow(PyObject *self, visitproc visit, void *arg)
 {
     Py_VISIT(Py_TYPE(self));
     if (nb::inst_ready(self))
-        for (const auto &functions : python(*nb::inst_ptr<Window>(self)).handlers)
+    {
+        const auto &window = python(*nb::inst_ptr<Window>(self));
+        Py_VISIT(window.animator.ptr());
+        for (const auto &functions : window.handlers)
             for (const auto &function : functions)
                 Py_VISIT(function.ptr());
+    }
     return 0;
 }
 
@@ -213,6 +223,12 @@ void bindCamera(nb::module_ &m)
         .def_prop_rw(
             "far", [](const Camera &self) { return self.get().farZ(); },
             [](Camera &self, double distance) { self.get().setFarZ(distance); }, "Distance of the far plane.")
+        .def("__eq__",
+             [](const Camera &self, nb::handle other) {
+                 return nb::isinstance<Camera>(other) && nb::cast<const Camera &>(other).window.is(self.window);
+             },
+             nb::sig("def __eq__(self, other: object, /) -> bool"))
+        .def("__hash__", [](const Camera &self) { return nb::hash(self.window); })
         .def("save", [](Camera &self) { self.get().saveState(); }, "Keep this view for reset().")
         .def("reset", [](Camera &self) { self.get().reset(); }, "Return to the view of save(), or the first one.");
 }
@@ -287,6 +303,68 @@ template <typename Cls> void bindWindowLights(Cls &cls)
             "Whether the first directional light shines from the camera.");
 }
 
+// Timers and animations are Python code (ivf2/_animation.py): they set properties of Python
+// objects. They belong to a window, whose frames drive them.
+template <typename Cls> void bindWindowAnimation(Cls &cls)
+{
+    const auto forward = [&cls](const char *name, const char *signature, const char *doc) {
+        cls.def(
+            name,
+            [name](Window &self, const nb::args &args, const nb::kwargs &kwargs) {
+                auto &window = python(open(self));
+                if (!window.animator.is_valid())
+                    window.animator = nb::module_::import_("ivf2._animation").attr("Animator")();
+                return window.animator.attr(name)(*args, **kwargs);
+            },
+            nb::sig(signature), doc);
+    };
+    forward("after",
+            "def after(self, seconds: float, function: collections.abc.Callable[[], object] | None = None) -> typing.Any",
+            "Call a function once after a time, and return a Timer with cancel(). Without a function this is a\n"
+            "decorator: @window.after(2.0).");
+    forward("every",
+            "def every(self, seconds: float, function: collections.abc.Callable[[], object] | None = None) -> typing.Any",
+            "Call a function again and again, at most once per frame. Like after().");
+    forward("tween",
+            "def tween(self, target: object, attribute: str, to: typing.Any, duration: float = 1.0, *, "
+            "easing: Easing | str | collections.abc.Callable[[float], float] = 'cubic_in_out', delay: float = 0.0, "
+            "loop: bool | str = False, on_complete: collections.abc.Callable[[], object] | None = None) "
+            "-> ivf2._animation.Animation",
+            "Change a property from its present value to another one:\n\n"
+            "    window.tween(cube, \"position\", (0, 2, 0), 1.5, easing=\"bounce_out\")\n\n"
+            "Works for numbers, vectors and colors of any object, such as nodes, materials, lights and\n"
+            "window.camera. loop can be True or \"ping_pong\". A new animation of the same property replaces the\n"
+            "old one.");
+    forward("keyframes",
+            "def keyframes(self, target: object, attribute: str, times: ArrayLike, values: ArrayLike, *, "
+            "interpolation: str = 'linear', delay: float = 0.0, loop: bool | str = False, "
+            "on_complete: collections.abc.Callable[[], object] | None = None) -> ivf2._animation.Animation",
+            "Lead a property through values at times in seconds. interpolation is \"linear\", \"smooth\" (a curve\n"
+            "through the values) or \"step\". See tween() for the rest.");
+
+    cls.def(
+        "parameters",
+        [](Window &self, const nb::args &args, const nb::kwargs &values) {
+            nb::object all = nb::module_::import_("ivf2._parameters").attr("Parameters")(*args, **values);
+            python(open(self)).addHandler(Event::Ui, all); // also if the class overrides on_ui()
+            return all;
+        },
+        nb::sig("def parameters(self, title: str = 'Parameters', /, **values: typing.Any) -> ivf2._parameters.Parameters"),
+        "Show a panel made from a description, and return an object with the values:\n\n"
+        "    p = window.parameters(speed=(0.0, 5.0, 1.0), wireframe=False, color=\"#ff8800\")\n"
+        "    ... p.speed ...\n\n"
+        "(minimum, maximum, value) is a slider, True or False a checkbox, a number a number to drag, \"#rrggbb\" a\n"
+        "color (read as a tuple), other text a text, a list a choice starting with its first item, an enum\n"
+        "member a choice of its class, and a function a button that calls it.");
+    cls.def(
+        "add_shortcut_help",
+        [](Window &self, const std::string &keys, const std::string &description, const std::string &group) {
+            self.addShortcutHelp(keys, description, group);
+        },
+        "keys"_a, "description"_a, "group"_a = "Application",
+        "List a key of yours in the window that opens with ?.");
+}
+
 template <typename Cls> void bindWindowImage(Cls &cls)
 {
     cls.def_prop_rw(
@@ -342,6 +420,7 @@ void bindWindow(nb::module_ &m)
 
     bindCamera(m);
     bindEvents(m);
+    bindBehaviors(m);
 
     nb::class_<Window, PySceneWindow> cls(
         m, "SceneWindow", nb::is_weak_referenceable(), nb::type_slots(windowSlots),
@@ -425,8 +504,10 @@ void bindWindow(nb::module_ &m)
             nb::kw_only(), "ui"_a = false, "Draw a frame and return it as an array (height, width, 3) of uint8.");
 
     bindWindowEvents(cls);
+    bindWindowAnimation(cls);
     bindWindowLights(cls);
     bindWindowImage(cls);
 
     m.def("_shutdown", &shutdown);
+    bindUi(m);
 }

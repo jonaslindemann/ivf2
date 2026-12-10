@@ -26,7 +26,7 @@ build-dir = "build/python/{wheel_tag}"
 wheel.py-api = "cp310"        # one wheel per platform (nanobind split mode)
 wheel.packages = ["python/ivf2"]
 install.components = ["python"]
-build.targets = ["_ivf2", "_ivf2_stub"]
+build.targets = ["_ivf2", "_ivf2_stub", "_ivf2_ui_stub"]
 
 # "2.0.0-beta.3" becomes 2.0.0b3 (PEP 440)
 [tool.scikit-build.metadata.version]

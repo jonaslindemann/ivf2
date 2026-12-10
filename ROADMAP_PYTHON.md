@@ -7,8 +7,8 @@ Written December 2026, after 2.0.0-beta.3, from a read of the ivf2 tree and of t
 documentation. Phase 0 tested the assumptions marked *(to verify)* there; its findings are
 in its *Done:* note.
 
-**Status (December 2026):** phases 0 and 1 are done (see their *Done:* notes; windows on macOS are
-untested). Next: phase 2. Decisions 1, 3, 4, 5 and 7 are taken; the work follows the proposals of the
+**Status (December 2026):** phases 0, 1 and 2 are done (see their *Done:* notes; windows on macOS are
+untested). Next: phase 3. Decisions 1, 3, 4, 5 and 7 are taken; the work follows the proposals of the
 others (see the end).
 
 ## Goals and constraints
@@ -300,6 +300,33 @@ Not bound: `EdgeDetectionEffect`, an empty class in C++.
 
 **Done when** Python versions of `animation1`, `behaviors1`, `scene_ui1` and `flow_field1` (from
 NumPy) exist.
+
+*Done:* (December 2026)
+
+- **Behaviors** (`behaviors.cpp`): `node.add_behavior()` takes an object of a `Behavior` class or a
+  function `(node, dt)`, also as a decorator. `on_click()` comes with the release, like the window's
+  (C++ sends it with the press). Groups and models get the events of what is in them; that is new in
+  C++, too. `SpinBehavior`, `PulseBehavior`, `HoverHighlightBehavior` and `FollowSplineBehavior` are
+  bound.
+- **Lifetime:** Python's garbage collector cannot see what a node in C++ holds. Closing a window
+  therefore takes behaviors made in Python from the nodes in it, and the rest goes at exit.
+- **Timers and animation** are Python code (`_animation.py`) and belong to a window: `after()`,
+  `every()`, `tween()` and `keyframes()` work on any property of any object. The C++ `TweenManager`
+  writes to references, which Python does not have, and it is driven by every open window, so with
+  two windows its time runs twice as fast.
+- **No `TimelineCamera`:** `window.keyframes(window.camera, "position", ...)` moves the camera.
+  Looking around such a path with the mouse (`PathCameraManipulator`) and `SceneTimeline` are not
+  bound.
+- **`ivf2.ui`** (`ui.cpp`) is a small set of widgets, not ImGui's API. A widget returns the new value,
+  so `node.visible = ui.checkbox("Visible", node.visible)` is all it takes, and `ui.changed()` is there
+  for values that are expensive to set. `with` closes what was opened, also after an exception;
+  calls in the wrong place are errors instead of crashes. Panels of one corner are stacked.
+- **`window.parameters(speed=(0.0, 5.0, 1.0), wireframe=False)`** (`_parameters.py`) returns an object
+  with the values; `on_change` is a decorator.
+- **Particles:** `ParticleSystem` and `FlowField`, with positions and velocities of all particles as
+  arrays.
+- No `imgui.ini` is written in the working directory, so places of panels are not remembered.
+- Examples: `animation1`, `behaviors1`, `scene_ui1`, `flow_field1`, and `tweening1`.
 
 ## Phase 3 — `ivf2.vis` and NumPy
 

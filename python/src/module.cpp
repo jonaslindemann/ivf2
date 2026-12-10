@@ -80,5 +80,7 @@ NB_MODULE(_ivf2, m)
     bindModels(m);
     bindLights(m);
     bindEffects(m);
+    bindAnimation(m);
+    ivfpy::bindParticles(m);
     bindWindow(m);
 }

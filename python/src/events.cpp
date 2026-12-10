@@ -19,7 +19,8 @@ namespace ivfpy {
 const std::array<const char *, eventCount> eventNames{
     "on_setup",       "on_update",      "on_resize",        "on_close",      "on_key",
     "on_key_release", "on_mouse_press", "on_mouse_release", "on_mouse_move", "on_mouse_drag",
-    "on_click",       "on_double_click", "on_scroll",       "on_enter_node", "on_leave_node"};
+    "on_click",       "on_double_click", "on_scroll",       "on_enter_node", "on_leave_node",
+    "on_ui"};
 
 namespace {
 
@@ -112,16 +113,30 @@ template <typename T> void defModifiers(nb::class_<T> &cls)
 // Calls the method if a Python subclass defines it, then the functions added with the decorator.
 // GLFW's callbacks are C code, so a Python exception must not pass through: it is kept until the
 // frame is over.
-template <typename... Args> void PySceneWindow::emit(Event event, const Args &...args)
+template <typename Call> void PySceneWindow::guarded(Call call)
 {
     auto &pending = application().pending;
     if (pending)
         return;
-    const char *name = eventNames[static_cast<size_t>(event)];
-    bool called = false;
     nb::gil_scoped_acquire gil;
+    bool called = true;
     try
     {
+        called = call();
+    }
+    catch (...)
+    {
+        pending = std::current_exception();
+    }
+    if (called && ref())
+        makeCurrent(); // Python may have used another window
+}
+
+template <typename... Args> void PySceneWindow::emit(Event event, const Args &...args)
+{
+    guarded([&] {
+        const char *name = eventNames[static_cast<size_t>(event)];
+        bool called = false;
         {
             nb::detail::ticket ticket(nb_trampoline, name, nb::detail::str_hash(name), false);
             if (ticket.key.is_valid())
@@ -136,13 +151,8 @@ template <typename... Args> void PySceneWindow::emit(Event event, const Args &..
             called = true;
             function(args...);
         }
-    }
-    catch (...)
-    {
-        pending = std::current_exception();
-    }
-    if (called && ref())
-        makeCurrent(); // Python may have used another window
+        return called;
+    });
 }
 
 bool PySceneWindow::overrides(Event event)
@@ -166,6 +176,7 @@ void PySceneWindow::addHandler(Event event, nb::object function)
 void PySceneWindow::clearHandlers()
 {
     const auto dropped = std::exchange(handlers, {}); // freeing them may run Python code
+    const auto droppedAnimator = std::exchange(animator, {});
 }
 
 // Hover events cost a ray per mouse movement, so only windows that listen have them
@@ -195,6 +206,16 @@ int PySceneWindow::onSetup()
 
 void PySceneWindow::onUpdate()
 {
+    makeCurrent(); // behaviors ran before
+    if (application().mouseBehaviors && !selectionEnabled())
+        watchNodes();
+    guarded([this] {
+        const nb::object animations = animator; // closing the window drops it
+        if (!animations.is_valid())
+            return false;
+        animations(frameTime());
+        return true;
+    });
     emit(Event::Update, frameTime());
 }
 
@@ -247,7 +268,12 @@ void PySceneWindow::onMouseButton(ivf::MouseButton button, ivf::InputAction acti
     {
         emitMouse(Event::MouseRelease, button, mods);
         if (!m_moved)
+        {
+            if (application().mouseBehaviors)
+                if (const auto hit = ivfpy::pick(*this, m_x, m_y))
+                    ivfui::GLFWSceneWindow::doClickNode(hit->node, button); // on_click() of behaviors
             emitMouse(Event::Click, button, mods);
+        }
     }
 }
 
@@ -491,7 +517,8 @@ void bindWindowEvents(nb::class_<Window, PySceneWindow> &cls)
         "on_double_click(event): follows on_mouse_press() of the second press.",
         "on_scroll(event): the wheel turned by event.dy.",
         "on_enter_node(node): the mouse moved onto a node.",
-        "on_leave_node(node): the mouse left a node, or the node left the scene."};
+        "on_leave_node(node): the mouse left a node, or the node left the scene.",
+        "on_ui(): show panels with ivf2.ui; called in each frame."};
     static const auto signatures = [] {
         std::array<std::string, eventCount> result;
         for (size_t i = 0; i < eventCount; ++i)
@@ -553,6 +580,10 @@ void bindWindowEvents(nb::class_<Window, PySceneWindow> &cls)
                 raisePending();
             },
             "button"_a, "action"_a, "mods"_a = 0)
+        .def("_ui_mouse",
+             [](Window &self, double x, double y, bool pressed) {
+                 static_cast<PySceneWindow &>(open(self)).testUiMouse(x, y, pressed);
+             })
         .def("_scroll", [](Window &self, double dx, double dy) {
             static_cast<PySceneWindow &>(open(self)).testScroll(dx, dy);
             raisePending();

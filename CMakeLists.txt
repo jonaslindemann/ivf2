@@ -19,6 +19,7 @@ option(IVF2_BUILD_VIS "Build the ivfvis library (scientific visualisation)" ON)
 option(IVF2_BUILD_PHYSICS "Build the ivfphysics library (rigid body physics with ReactPhysics3D)" ON)
 option(IVF2_BUILD_PROC "Build the ivfproc library (procedural generation: noise, mesh operations, sampling, fields)" ON)
 option(IVF2_BUILD_MIDI "Build the ivfmidi library (MIDI control: knobs, faders and pads mapped to properties and parameters, MIDI learn)" ON)
+option(IVF2_BUILD_PYTHON "Build the Python module (python/); set by pyproject.toml, use \"pip install .\"" OFF)
 option(IVF2_WITH_GENERATOR "Build ivfgenerator: meshes of the generator library (LGPL-2.1-or-later, https://github.com/jonaslindemann/generator) as scene nodes" OFF)
 option(IVF2_FETCH_GENERATOR "With IVF2_WITH_GENERATOR: download and build the generator library if find_package(generator) finds none" OFF)
 option(IVF2_WITH_VTK_XML "Read VTK XML files (.vtu, .vti) in ivfvis (requires miniz and pugixml)" ON)
@@ -55,6 +56,17 @@ option(IVF2_OUTPUT_IN_SOURCE_TREE "Place binaries in <source>/bin/<config> and <
 
 if(_ivf2_top_level)
     include(${CMAKE_CURRENT_LIST_DIR}/cmake/IvfVcpkgBootstrap.cmake)
+
+    # Python wheels: static dependencies (only Windows defaults to DLLs) with the shared C
+    # runtime, in their own tree (a manifest install removes what it does not need itself)
+    if(IVF2_BUILD_PYTHON)
+        if(CMAKE_HOST_WIN32 AND NOT DEFINED VCPKG_TARGET_TRIPLET)
+            set(VCPKG_TARGET_TRIPLET "x64-windows-static-md" CACHE STRING "vcpkg triplet")
+        endif()
+        if(NOT DEFINED VCPKG_INSTALLED_DIR)
+            set(VCPKG_INSTALLED_DIR "${CMAKE_CURRENT_LIST_DIR}/build/python/vcpkg_installed" CACHE PATH "vcpkg installed directory")
+        endif()
+    endif()
 
     # Share installed vcpkg packages across all build directories. Not when vcpkg builds
     # ivf2 as a port: it passes its own installed tree (_VCPKG_INSTALLED_DIR), and a
@@ -262,6 +274,10 @@ set_property(GLOBAL APPEND PROPERTY IVF2_EXPORTED_TARGETS ivf2)
 # ---------------------------------------------------------------------------
 # Examples, tests, install
 # ---------------------------------------------------------------------------
+
+if(IVF2_BUILD_PYTHON)
+    add_subdirectory(python)
+endif()
 
 if(IVF2_BUILD_EXAMPLES)
     add_subdirectory(examples)

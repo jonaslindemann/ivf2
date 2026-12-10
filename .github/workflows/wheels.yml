@@ -1,0 +1,135 @@
+# Python wheels (ROADMAP_PYTHON.md): builds the package with cibuildwheel on Windows, Linux and
+# macOS, then installs each wheel in a clean environment with the oldest and the newest Python
+# and runs python/tests. The wheels are uploaded as artifacts; nothing is published yet.
+
+name: Wheels
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['python-*']
+    paths:
+      - 'python/**'
+      - 'pyproject.toml'
+      - 'CMakeLists.txt'
+      - 'cmake/**'
+      - 'include/**'
+      - 'src/**'
+      - 'vcpkg.json'
+      - '.github/workflows/wheels.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wheels-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Wheel (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-2025 }
+          - { name: Linux, os: ubuntu-24.04 }
+          - { name: macOS, os: macos-15 }
+    steps:
+      - uses: actions/checkout@v7
+
+      # Linux builds in the manylinux container, which sets up its own (python/ci/)
+      - name: Set up vcpkg
+        if: runner.os != 'Linux'
+        run: |
+          tmp="$RUNNER_TEMP"
+          if [ "$RUNNER_OS" = "Windows" ]; then tmp=$(cygpath -m "$tmp"); fi
+          git clone --quiet https://github.com/microsoft/vcpkg.git "$tmp/vcpkg"
+          git -C "$tmp/vcpkg" checkout --quiet "$(jq -r '."builtin-baseline"' vcpkg.json)"
+          cd "$tmp/vcpkg"
+          if [ "$RUNNER_OS" = "Windows" ]; then ./bootstrap-vcpkg.bat -disableMetrics; else ./bootstrap-vcpkg.sh -disableMetrics; fi
+          echo "VCPKG_ROOT=$tmp/vcpkg" >> "$GITHUB_ENV"
+          echo "VCPKG_DEFAULT_BINARY_CACHE=$GITHUB_WORKSPACE/.vcpkg-cache" >> "$GITHUB_ENV"
+
+      - name: Create the vcpkg binary cache directory
+        run: mkdir -p .vcpkg-cache
+
+      - name: Restore vcpkg binary cache
+        uses: actions/cache@v6
+        with:
+          path: .vcpkg-cache
+          key: vcpkg-wheels-${{ matrix.os }}-${{ hashFiles('vcpkg.json', 'python/triplets/**', 'python/ci/**') }}
+          restore-keys: vcpkg-wheels-${{ matrix.os }}-
+
+      - name: Install build tools (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ninja pkg-config autoconf autoconf-archive automake libtool || true
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Build the wheel
+        run: |
+          python -m pip install cibuildwheel
+          python -m cibuildwheel --output-dir wheelhouse
+          ls -l wheelhouse
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheel-${{ matrix.os }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error
+
+  test:
+    name: Test (${{ matrix.os }}, Python ${{ matrix.python }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04, macos-15]
+        python: ['3.10', '3.14']
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: wheel-${{ matrix.os }}
+          path: wheelhouse
+
+      - name: Install the wheel
+        run: |
+          python -m pip install pytest
+          python -m pip install --only-binary :all: wheelhouse/*.whl
+
+      # Mesa's software renderer on Linux; the Windows runners have no OpenGL beyond 1.1
+      - name: Install OpenGL (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1 libgl1-mesa-dri libglx-mesa0 \
+            libegl1 libxrandr2 libxinerama1 libxcursor1 libxi6 libxkbcommon0
+
+      # From another directory, so the installed package is tested and not the source tree
+      - name: Test without OpenGL
+        working-directory: ${{ runner.temp }}
+        run: python -m pytest "$GITHUB_WORKSPACE/python/tests/test_scene.py" -v
+
+      - name: Test with OpenGL
+        if: runner.os != 'Windows'
+        working-directory: ${{ runner.temp }}
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then run="xvfb-run -a -s '-screen 0 1280x1024x24'"; fi
+          eval "${run:-} python -m pytest '$GITHUB_WORKSPACE/python/tests/test_window.py' -v"

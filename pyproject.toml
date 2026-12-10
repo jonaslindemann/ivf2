@@ -1,0 +1,66 @@
+# Python package "ivf2" (see ROADMAP_PYTHON.md). Building it compiles ivf2 and needs vcpkg and a
+# C++23 compiler: "pip install ." from the repository root.
+
+[build-system]
+requires = ["scikit-build-core>=0.11", "nanobind>=3.1"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "ivf2"
+dynamic = ["version"]
+description = "Interactive 3D graphics and scientific visualisation with OpenGL"
+readme = "python/README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Jonas Lindemann" }]
+license = "MIT AND OFL-1.1 AND Apache-2.0"
+license-files = ["LICENSE*", "THIRD_PARTY_NOTICES.md", "LICENSES/*"]
+dependencies = ["numpy", "nanobind-backend>=1.0"]
+
+[project.urls]
+Homepage = "https://github.com/jonaslindemann/ivf2"
+Documentation = "https://interactive-visualisation-framework-2.readthedocs.io/"
+
+[tool.scikit-build]
+minimum-version = "0.11"
+build-dir = "build/python/{wheel_tag}"
+wheel.py-api = "cp310"        # one wheel per platform (nanobind split mode)
+wheel.packages = ["python/ivf2"]
+install.components = ["python"]
+build.targets = ["_ivf2"]
+
+# "2.0.0-beta.3" becomes 2.0.0b3 (PEP 440)
+[tool.scikit-build.metadata.version]
+provider = "scikit_build_core.metadata.regex"
+input = "vcpkg.json"
+regex = '"version-semver":\s*"(?P<value>[^"]+)"'
+
+[tool.scikit-build.cmake.define]
+IVF2_BUILD_PYTHON = "ON"
+IVF2_BUILD_EXAMPLES = "OFF"
+IVF2_BUILD_TESTS = "OFF"
+IVF2_BUILD_MUSIC = "OFF"
+IVF2_BUILD_MIDI = "OFF"
+IVF2_WITH_MIDI = "OFF"         # RtMidi needs libasound on Linux
+IVF2_INSTALL = "OFF"
+
+[tool.pytest.ini_options]
+testpaths = ["python/tests"]
+
+[tool.cibuildwheel]
+build = "cp312-*"              # abi3: the same wheel serves Python 3.10 and later
+archs = ["auto64"]
+skip = ["*-musllinux_*"]       # nanobind-backend has no musllinux wheels
+build-verbosity = 1
+
+[tool.cibuildwheel.linux]
+manylinux-x86_64-image = "manylinux_2_28"
+before-all = "bash {project}/python/ci/manylinux_setup.sh"
+environment = { VCPKG_ROOT = "/opt/vcpkg", VCPKG_DEFAULT_BINARY_CACHE = "/project/.vcpkg-cache", CMAKE_ARGS = "-DOpenGL_GL_PREFERENCE=LEGACY" }
+
+[tool.cibuildwheel.macos]
+environment = { MACOSX_DEPLOYMENT_TARGET = "14.0", VCPKG_OVERLAY_TRIPLETS = "$(pwd)/python/triplets" }
+
+[tool.cibuildwheel.windows]
+# Python does not ship msvcp140.dll: bundle a private copy, as nanobind-backend does
+before-build = "pip install delvewheel"
+repair-wheel-command = "delvewheel repair -w {dest_dir} {wheel}"

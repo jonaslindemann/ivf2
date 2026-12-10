@@ -60,3 +60,6 @@ compile_commands.json
 
 # Python
 __pycache__/
+/.vcpkg-cache/
+/wheelhouse/
+__pycache__/

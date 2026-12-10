@@ -114,7 +114,8 @@ jobs:
           python -m pip install pytest
           python -m pip install --only-binary :all: wheelhouse/*.whl
 
-      # Mesa's software renderer on Linux; the Windows runners have no OpenGL beyond 1.1
+      # Mesa's software renderer. The Windows and macOS runners cannot create a window: no OpenGL
+      # beyond 1.1, and no pixel format for GLFW on the virtual Macs.
       - name: Install OpenGL (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -127,9 +128,20 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: python -m pytest "$GITHUB_WORKSPACE/python/tests/test_scene.py" -v
 
-      - name: Test with OpenGL
-        if: runner.os != 'Windows'
+      - name: Test with OpenGL (Linux)
+        if: runner.os == 'Linux'
+        working-directory: ${{ runner.temp }}
+        run: xvfb-run -a -s "-screen 0 1280x1024x24" python -m pytest "$GITHUB_WORKSPACE/python/tests/test_window.py" -v
+
+      - name: Test that missing OpenGL is an exception
+        if: runner.os != 'Linux'
         working-directory: ${{ runner.temp }}
         run: |
-          if [ "$RUNNER_OS" = "Linux" ]; then run="xvfb-run -a -s '-screen 0 1280x1024x24'"; fi
-          eval "${run:-} python -m pytest '$GITHUB_WORKSPACE/python/tests/test_window.py' -v"
+          python - <<'END'
+          import ivf2
+          try:
+              ivf2.SceneWindow(160, 120, "test").render()
+              print("OpenGL works on this runner: run test_window.py here too")
+          except RuntimeError as error:
+              print("As expected:", error)
+          END

@@ -4,11 +4,12 @@ A plan for using ivf2 from Python (ROADMAP 3.2): `pip install ivf2`, a scene in 
 NumPy arrays as data, figures in notebooks, aimed at scientists, students and creative coders.
 
 Written December 2026, after 2.0.0-beta.3, from a read of the ivf2 tree and of the nanobind 3.1
-documentation. Nothing has been prototyped yet: phase 0 exists to test the assumptions marked
-*(to verify)* before the API work starts.
+documentation. Phase 0 tested the assumptions marked *(to verify)* there; its findings are
+in its *Done:* note.
 
-**Status (December 2026):** phase 0 in progress. Decisions 3, 4, 5 and 7 are taken; the work follows
-the proposals of the others (see the end).
+**Status (December 2026):** phase 0 is done (see its *Done:* note; windows on macOS are untested).
+Phase 1 is next. Decisions 1, 3, 4, 5 and 7 are taken; the work follows the proposals of the
+others (see the end).
 
 ## Goals and constraints
 
@@ -44,7 +45,7 @@ win.add(ivf.vis.PointCloud(points, scalars=points[:, 1], colormap="viridis"))
 def update(dt):
     win.scene[0].rotate_y(30 * dt)
 
-win.run()                        # or: image = win.render()   -> (600, 800, 4) uint8 array
+win.run()                        # or: image = win.render()   -> (600, 800, 3) uint8 array
 ```
 
 ## What the code says
@@ -120,7 +121,7 @@ Library changes, each useful without Python, with C++ tests where they are GL-fr
    it is not in the working directory. Wheels set it to the package; installed C++ applications
    can use it too.
 3. **Rendering to an image.** `GLFWWindow::renderToImage(includeUi = false)` draws a frame and
-   returns width, height and RGBA pixels, also for a hidden window; a way to create a hidden
+   returns width, height and RGB pixels, also for a hidden window; a way to create a hidden
    window in code (today only `IVF2_HIDE_WINDOWS`).
 
 **Spike** (throw-away quality, a few days): one module with `Cube`, `Material`, `CompositeNode`
@@ -138,6 +139,40 @@ It answers:
 
 **Done when** `pip install <wheel>` and a script with a rotating cube work on Windows, Linux and
 macOS, and the answers are written into this file.
+
+*Done:* (December 2026)
+
+- **In the library:** `std::runtime_error` instead of `exit()`; `ivf/resources.h`
+  (`setResourcePath()`, `findResource()`); `GLFWWindow::renderToImage()` (RGB, top row first: the
+  alpha of a window's framebuffer means nothing), `setCreateHidden()`, `show()`, `hide()`. Also
+  found and fixed: `TextNode` crashed when created before the window's first frame.
+  `tests/test_window.cpp` covers this with the visual tests.
+- **The module** in `python/` is a small version of the planned layout (materials, groups, cube,
+  sphere, text, `SceneWindow` with `on_setup()`/`on_update()`, `run()`, `render()`), built by
+  `pip install .`; `.github/workflows/wheels.yml` builds the wheels and tests them installed, on
+  pushes to `python-*` branches.
+
+Answers:
+
+- **Split mode works.** One wheel per platform (`cp310-abi3`) passes the tests on Python 3.10, 3.11,
+  3.12 and 3.14.
+- **Linking:** the static vcpkg libraries link into the module on all platforms. The wheel builds
+  use their own vcpkg tree (`build/python/vcpkg_installed`); macOS needs its own triplet
+  (`python/triplets/`) for the oldest supported system, 14.0.
+- **manylinux:** the code builds in `manylinux_2_28`, and auditwheel finds the result good for glibc
+  2.27. No library had to be bundled (without MIDI).
+- **Windows** needs `msvcp140.dll`, which Python does not ship: delvewheel bundles it.
+- **Size:** 1.9 MB on Windows, 4.7 on macOS, 7.5 on Linux (22 MB unpacked, probably parts of assimp
+  nobody calls: try `--gc-sections`). Build about 10 minutes on Linux without a cache.
+- **Shutdown** is clean with windows open, drawn or not, closed, in a reference cycle or
+  collected. Windows are destroyed by `atexit`, before GLFW. nanobind reports no leaks.
+- **Overridden methods** must also be defined on the bound class, and windows are constructed as the
+  trampoline class also when not subclassed (`__init__` in `window.cpp` instead of `nb::init`).
+- **GIL:** `run()` releases it around whole frames, callbacks take it. Simpler than only around the
+  buffer swap, and other threads run.
+- **Open: windows on macOS.** GitHub's virtual Macs have no OpenGL pixel format, so there only the
+  tests without OpenGL run, and window creation fails with the intended exception. Needs a try on
+  a real Mac before the first release.
 
 ## Phase 1 — Core: scene, window, loop
 
@@ -299,7 +334,8 @@ In order of expected interest, each with an example:
 
 - **Without GL** (most tests): casters, shapes and error messages, data sets, readers, scene
   building, reference counts and cycles (`gc`, `weakref`, subprocesses that must exit with code 0).
-- **With GL:** the Linux job under Xvfb and llvmpipe, as the visual tests; `render()` is compared
+- **With GL:** the Linux job under Xvfb and llvmpipe, as the visual tests (the Windows and macOS
+  runners have no usable OpenGL: run `python/tests` on real machines before a release); `render()` is compared
   with references. Python versions of C++ examples can use the C++ example's reference image,
   which tests the bindings against the library.
 - **In subprocesses:** Ctrl+C, an exception in a callback, a window left open at exit, two
@@ -346,8 +382,8 @@ step is a branch with the full CI, as usual.
 
 The proposals are what the plan assumes.
 
-1. **Binding library:** nanobind 3.1 in split mode, one wheel per platform for Python 3.10+
-   (proposed; the stable ABI from 3.12 is the fallback if the spike finds problems).
+1. **Binding library:** *Taken:* nanobind 3.1 in split mode, one wheel per platform for Python 3.10+
+   (works, see phase 0).
 2. **Where the bindings live:** in this repository under `python/`, released together with the
    library (proposed), or in their own repository.
 3. **Naming style:** *Taken:* `snake_case` and properties (`node.position`), differing from the C++

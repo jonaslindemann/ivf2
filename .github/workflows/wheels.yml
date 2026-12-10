@@ -57,15 +57,20 @@ jobs:
           echo "VCPKG_ROOT=$tmp/vcpkg" >> "$GITHUB_ENV"
           echo "VCPKG_DEFAULT_BINARY_CACHE=$GITHUB_WORKSPACE/.vcpkg-cache" >> "$GITHUB_ENV"
 
+      # cibuildwheel mounts the host's file system at /host in the container
       - name: Create the vcpkg binary cache directory
-        run: mkdir -p .vcpkg-cache
+        run: |
+          mkdir -p .vcpkg-cache
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            echo "VCPKG_DEFAULT_BINARY_CACHE=/host$GITHUB_WORKSPACE/.vcpkg-cache" >> "$GITHUB_ENV"
+          fi
 
       - name: Restore vcpkg binary cache
         uses: actions/cache@v6
         with:
           path: .vcpkg-cache
-          key: vcpkg-wheels-${{ matrix.os }}-${{ hashFiles('vcpkg.json', 'python/triplets/**', 'python/ci/**') }}
-          restore-keys: vcpkg-wheels-${{ matrix.os }}-
+          key: vcpkg-wheels2-${{ matrix.os }}-${{ hashFiles('vcpkg.json', 'python/triplets/**', 'python/ci/**') }}
+          restore-keys: vcpkg-wheels2-${{ matrix.os }}-
 
       - name: Install build tools (macOS)
         if: runner.os == 'macOS'

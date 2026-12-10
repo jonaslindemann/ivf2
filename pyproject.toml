@@ -55,7 +55,8 @@ build-verbosity = 1
 [tool.cibuildwheel.linux]
 manylinux-x86_64-image = "manylinux_2_28"
 before-all = "bash {project}/python/ci/manylinux_setup.sh"
-environment = { VCPKG_ROOT = "/opt/vcpkg", VCPKG_DEFAULT_BINARY_CACHE = "/project/.vcpkg-cache", CMAKE_ARGS = "-DOpenGL_GL_PREFERENCE=LEGACY" }
+environment-pass = ["VCPKG_DEFAULT_BINARY_CACHE"] # set by wheels.yml to a directory of the host
+environment = { VCPKG_ROOT = "/opt/vcpkg", CMAKE_ARGS = "-DOpenGL_GL_PREFERENCE=LEGACY" }
 
 [tool.cibuildwheel.macos]
 environment = { MACOSX_DEPLOYMENT_TARGET = "14.0", VCPKG_OVERLAY_TRIPLETS = "$(pwd)/python/triplets" }

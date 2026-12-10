@@ -61,7 +61,9 @@ jobs:
           python-version: "3.11"
 
       - name: Install system dependencies
-        run: sudo apt-get install -y doxygen graphviz ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y doxygen graphviz ffmpeg
 
       - name: Install Python dependencies
         run: pip install -r docs/requirements.txt

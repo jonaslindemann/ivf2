@@ -301,7 +301,7 @@ EnvironmentMap::EnvironmentMap() = default;
 EnvironmentMap::~EnvironmentMap()
 {
     if (m_brdfLut != 0)
-        glDeleteTextures(1, &m_brdfLut);
+        m_glOwner.release([id = m_brdfLut]() { glDeleteTextures(1, &id); });
 }
 
 std::shared_ptr<EnvironmentMap> EnvironmentMap::create()
@@ -506,6 +506,7 @@ Result<void> EnvironmentMap::precompute(GLuint equirectTexture, int cubemapSize)
     if (m_brdfLut == 0)
     {
         glGenTextures(1, &m_brdfLut);
+        m_glOwner.capture();
         glBindTexture(GL_TEXTURE_2D, m_brdfLut);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RG16F, kBrdfLutSize, kBrdfLutSize, 0, GL_RG, GL_FLOAT, nullptr);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);

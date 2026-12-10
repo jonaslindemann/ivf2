@@ -46,6 +46,7 @@ void ivf::CappedCylinder::setupProperties()
     addProperty("Segments", &m_segments, "Geometry");
     addProperty("Rings", &m_rings, "Geometry");
     addProperty("Start angle", &m_start, "Geometry");
+    addProperty("Sweep angle", &m_sweep, "Geometry");
 }
 
 void ivf::CappedCylinder::onPropertyChanged(const std::string &/*name*/)

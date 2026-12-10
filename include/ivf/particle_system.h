@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ivf/gl_owner.h>
 #include <ivf/node.h>
 #include <glm/glm.hpp>
 
@@ -82,6 +83,7 @@ private:
     // GPU resources
     GLuint m_vao{0}, m_quadVBO{0}, m_instanceVBO{0};
     GLuint m_program{0};
+    GlOwner m_glOwner; ///< Context of the OpenGL objects.
     std::shared_ptr<Texture> m_texture;
     bool m_gpuReady{false};
 
@@ -95,6 +97,7 @@ private:
     std::mt19937 m_rng; ///< Seeded with automaticSeed().
 
     void initGPU();
+    void releaseGPU();
     void spawnParticle();
     float randRange(float lo, float hi);
     glm::vec3 randVec3(glm::vec3 lo, glm::vec3 hi);

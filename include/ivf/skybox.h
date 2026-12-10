@@ -17,6 +17,7 @@
  */
 
 #include <ivf/node.h>
+#include <ivf/gl_owner.h>
 #include <ivf/cubemap.h>
 
 namespace ivf {
@@ -47,9 +48,11 @@ private:
     float      m_lod{0.0f};
 
     GLuint m_vao{0}, m_program{0};
+    GlOwner m_glOwner; ///< Context of the OpenGL objects.
     bool   m_gpuReady{false};
 
     void initGPU();
+    void releaseGPU();
 };
 
 using SkyboxPtr = std::shared_ptr<Skybox>;

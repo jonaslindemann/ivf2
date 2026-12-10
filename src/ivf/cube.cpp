@@ -131,4 +131,6 @@ void ivf::Cube::setupProperties()
 }
 
 void ivf::Cube::onPropertyChanged(const std::string &/*name*/)
-{}
+{
+    this->refresh();
+}

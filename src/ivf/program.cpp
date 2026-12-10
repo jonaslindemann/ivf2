@@ -19,7 +19,7 @@ Program::Program() : m_name("generic"), m_id(static_cast<GLuint>(-1)), m_enabled
 Program::~Program()
 {
     if (m_id != static_cast<GLuint>(-1))
-        glDeleteProgram(m_id);
+        m_glOwner.release([id = m_id]() { glDeleteProgram(id); });
 }
 
 std::shared_ptr<Program> ivf::Program::create()
@@ -45,11 +45,12 @@ size_t Program::shaderCount()
 bool Program::link()
 {
     if (m_id != static_cast<GLuint>(-1))
-        glDeleteProgram(m_id);
+        m_glOwner.release([id = m_id]() { glDeleteProgram(id); });
 
     // Link the program
     logDebugfc("Program", "Linking program: {}", m_name);
     m_id = glCreateProgram();
+    m_glOwner.capture();
 
     for (int i = 0; i < (int)m_shaders.size(); i++)
         glAttachShader(m_id, m_shaders[i]->id());

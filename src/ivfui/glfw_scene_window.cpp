@@ -321,6 +321,7 @@ void ivfui::GLFWSceneWindow::renderScenePasses()
     collectScene();
     context.lights()->renderShadowMaps(context, m_queue);
     m_renderStats.shadow = context.lights()->shadowStats();
+    context.lights()->syncLightsBlock(); // lights changed without LightManager::apply()
     renderReflections();
     m_renderer->execute(m_queue, cameraFrustum());
     m_renderStats.main = m_renderer->stats();
@@ -871,14 +872,19 @@ ivfui::UiMainMenu *ivfui::GLFWSceneWindow::mainMenu() const
     return m_mainMenu.get();
 }
 
-int ivfui::GLFWSceneWindow::doSetup()
+bool ivfui::GLFWSceneWindow::prepare()
 {
+    if (m_prepared)
+        return true;
+    this->makeCurrent();
+
     glClearColor(0.0, 0.0, 0.0, 1.0);
     glEnable(GL_DEPTH_TEST);
 
     // Default shaders, font and light live in this window's render context.
     if (!this->renderContext()->setupDefaults())
-        return -1;
+        return false;
+    m_prepared = true;
 
     m_axis = ivf::Axis::create();
     m_grid = ivf::Grid::create();
@@ -943,6 +949,13 @@ int ivfui::GLFWSceneWindow::doSetup()
     m_renderStatsWindow->setPlacement(PanelPlacement::TopRight, 3);
 
     this->addUiWindow(m_renderStatsWindow);
+    return true;
+}
+
+int ivfui::GLFWSceneWindow::doSetup()
+{
+    if (!this->prepare())
+        return -1;
 
     this->doPreSetup();
     auto retVal = onSetup();

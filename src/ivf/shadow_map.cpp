@@ -15,8 +15,10 @@ ShadowMap::ShadowMap(int width, int height) : m_width(width), m_height(height), 
 
 ShadowMap::~ShadowMap()
 {
-    glDeleteFramebuffers(1, &m_fbo);
-    glDeleteTextures(1, &m_depthTexture);
+    m_glOwner.release([fbo = m_fbo, texture = m_depthTexture]() {
+        glDeleteFramebuffers(1, &fbo);
+        glDeleteTextures(1, &texture);
+    });
 }
 
 std::shared_ptr<ShadowMap> ShadowMap::create(int width, int height)
@@ -26,6 +28,8 @@ std::shared_ptr<ShadowMap> ShadowMap::create(int width, int height)
 
 void ShadowMap::initialize()
 {
+    m_glOwner.capture();
+
     // Create depth texture
     glGenTextures(1, &m_depthTexture);
     glBindTexture(GL_TEXTURE_2D, m_depthTexture);
@@ -78,8 +82,10 @@ void ShadowMap::resize(int width, int height)
 
     this->unbind();
 
-    glDeleteFramebuffers(1, &m_fbo);
-    glDeleteTextures(1, &m_depthTexture);
+    m_glOwner.release([fbo = m_fbo, texture = m_depthTexture]() {
+        glDeleteFramebuffers(1, &fbo);
+        glDeleteTextures(1, &texture);
+    });
 
     // glBindTexture(GL_TEXTURE_2D, m_depthTexture);
     // glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, width, height, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);

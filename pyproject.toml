@@ -2,7 +2,7 @@
 # C++23 compiler: "pip install ." from the repository root.
 
 [build-system]
-requires = ["scikit-build-core>=0.11", "nanobind>=3.1"]
+requires = ["scikit-build-core>=0.11", "nanobind>=3.1", "nanobind-backend>=1.0", "numpy"] # the last two for the type hints
 build-backend = "scikit_build_core.build"
 
 [project]
@@ -26,7 +26,7 @@ build-dir = "build/python/{wheel_tag}"
 wheel.py-api = "cp310"        # one wheel per platform (nanobind split mode)
 wheel.packages = ["python/ivf2"]
 install.components = ["python"]
-build.targets = ["_ivf2"]
+build.targets = ["_ivf2", "_ivf2_stub"]
 
 # "2.0.0-beta.3" becomes 2.0.0b3 (PEP 440)
 [tool.scikit-build.metadata.version]

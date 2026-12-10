@@ -18,7 +18,7 @@ InstancedMeshNode::InstancedMeshNode(MeshNodePtr source) : m_source(source)
 InstancedMeshNode::~InstancedMeshNode()
 {
     if (m_instanceBuffer != 0)
-        glDeleteBuffers(1, &m_instanceBuffer);
+        m_glOwner.release([id = m_instanceBuffer]() { glDeleteBuffers(1, &id); });
 }
 
 std::shared_ptr<InstancedMeshNode> InstancedMeshNode::create(MeshNodePtr source)
@@ -111,7 +111,10 @@ glm::vec4 InstancedMeshNode::instanceData(size_t index) const
 void InstancedMeshNode::uploadInstances()
 {
     if (m_instanceBuffer == 0)
+    {
         glGenBuffers(1, &m_instanceBuffer);
+        m_glOwner.capture();
+    }
 
     glBindBuffer(GL_ARRAY_BUFFER, m_instanceBuffer);
 
@@ -142,6 +145,12 @@ void InstancedMeshNode::doDraw()
     if (!m_source || m_instances.empty())
         return;
 
+    if (m_instanceBuffer != 0 && !m_glOwner.isCurrent()) // drawn in another window before
+    {
+        m_glOwner.release([id = m_instanceBuffer]() { glDeleteBuffers(1, &id); });
+        m_instanceBuffer = 0;
+        m_bufferCapacity = 0;
+    }
     if (m_dirty || m_instanceBuffer == 0)
         uploadInstances();
 

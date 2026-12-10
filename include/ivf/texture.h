@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <string_view>
 
+#include <ivf/gl_owner.h>
 #include <ivf/glbase.h>
 #include <ivf/field.h>
 #include <ivf/result.h>
@@ -24,6 +25,7 @@ namespace ivf {
 class Texture : public GLBase {
 private:
     GLuint m_id;       ///< OpenGL texture object ID.
+    GlOwner m_glOwner; ///< Context of the OpenGL objects.
     GLint m_wrapT;     ///< Texture wrapping mode for T coordinate.
     GLint m_wrapS;     ///< Texture wrapping mode for S coordinate.
     GLint m_minFilter; ///< Minification filter.

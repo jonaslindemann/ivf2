@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ivf/gl_owner.h>
 #include <ivf/glbase.h>
 #include <vector>
 
@@ -20,6 +21,7 @@ class ShadowMap : public GLBase {
 private:
     GLuint m_fbo{0};              ///< Framebuffer object for shadow rendering.
     GLuint m_depthTexture{0};     ///< Depth texture for storing shadow map.
+    GlOwner m_glOwner;            ///< Context of the OpenGL objects.
     int m_width{1024};            ///< Width of the shadow map (default 1024).
     int m_height{1024};           ///< Height of the shadow map (default 1024).
     glm::mat4 m_lightSpaceMatrix; ///< Light space transformation matrix.

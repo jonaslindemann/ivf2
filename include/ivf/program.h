@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ivf/gl_owner.h>
 #include <ivf/glbase.h>
 #include <ivf/shader.h>
 
@@ -31,6 +32,7 @@ protected:
     std::string m_name;                             ///< Name of the program (for identification).
     std::vector<std::shared_ptr<Shader>> m_shaders; ///< Attached shaders.
     GLuint m_id;                                    ///< OpenGL program object ID.
+    GlOwner m_glOwner; ///< Context of the OpenGL objects.
     bool m_enabled;                                 ///< Whether the program is currently enabled.
     std::string m_infoLog;                          ///< Linker output of the last link().
 

@@ -15,18 +15,30 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   `show()`, `hide()` and `isHidden()`.
 - `ivf::setResourcePath()`, `resourcePath()` and `findResource()` (`ivf/resources.h`): a directory
   where fonts and shader files are found when they are not in the working directory.
+- `GLFWSceneWindow::prepare()` creates the default shaders, light, font and helpers of a window
+  before its first frame, so lights, textures and effects can be set up without a subclass.
+- `ivf::GlOwner` (`ivf/gl_owner.h`) remembers the render context of OpenGL objects and frees them
+  there.
+- Inspector properties for `Disk`, and the sweep angle of `CappedCylinder`.
 
 ### Changed
 
 - `GLFWApplication` and `GLFWWindow` throw `std::runtime_error` when GLFW, the window or its
   OpenGL context cannot be created, instead of ending the process with `exit()`; a failed window
   no longer terminates GLFW for the other windows.
+- `GLFWSceneWindow` writes changed lights to the shaders before each frame;
+  `LightManager::apply()` is no longer needed after changing them in a scene window.
 
 ### Fixed
 
 - `TextNode` can be created before the window's shaders and font are loaded, or without OpenGL
   at all, like other nodes (it crashed); it takes the current font when it is first measured or
   drawn if none was loaded when it was created.
+- Textures, cube maps, environments, programs, shadow maps, skyboxes, billboards, particle systems
+  and instanced meshes released while another window is current no longer delete that window's
+  OpenGL objects, and can be released after their window is closed. Skyboxes, billboards,
+  particle systems and instanced meshes can be drawn in another window afterwards.
+- Changing the size of a `Cube` in the scene inspector changes the cube.
 
 ## [2.0.0-beta.3] - 2026-12-09
 

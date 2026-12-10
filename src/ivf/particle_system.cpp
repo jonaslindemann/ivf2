@@ -105,10 +105,20 @@ ParticleSystem::ParticleSystem(int maxParticles)
 
 ParticleSystem::~ParticleSystem()
 {
-    if (m_vao) { glDeleteVertexArrays(1, &m_vao); }
-    if (m_quadVBO) { glDeleteBuffers(1, &m_quadVBO); }
-    if (m_instanceVBO) { glDeleteBuffers(1, &m_instanceVBO); }
-    if (m_program) { glDeleteProgram(m_program); }
+    this->releaseGPU();
+}
+
+void ParticleSystem::releaseGPU()
+{
+    if (!m_gpuReady)
+        return;
+    m_glOwner.release([vao = m_vao, quad = m_quadVBO, instances = m_instanceVBO, program = m_program]() {
+        glDeleteVertexArrays(1, &vao);
+        glDeleteBuffers(1, &quad);
+        glDeleteBuffers(1, &instances);
+        glDeleteProgram(program);
+    });
+    m_gpuReady = false;
 }
 
 std::shared_ptr<ParticleSystem> ParticleSystem::create(int maxParticles)
@@ -144,6 +154,7 @@ void ParticleSystem::initGPU()
     GLuint vert = compileShader(GL_VERTEX_SHADER,   k_particleVert);
     GLuint frag = compileShader(GL_FRAGMENT_SHADER, k_particleFrag);
     m_program = glCreateProgram();
+    m_glOwner.capture();
     glAttachShader(m_program, vert);
     glAttachShader(m_program, frag);
     glLinkProgram(m_program);
@@ -302,6 +313,8 @@ void ParticleSystem::doSetup()
 
 void ParticleSystem::doDraw()
 {
+    if (!m_glOwner.isCurrent()) // drawn in another window before
+        this->releaseGPU();
     if (!m_gpuReady) initGPU();
 
     // Advance simulation

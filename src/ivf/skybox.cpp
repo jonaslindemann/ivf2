@@ -52,8 +52,18 @@ Skybox::Skybox(CubemapPtr cubemap)
 
 Skybox::~Skybox()
 {
-    if (m_vao)     glDeleteVertexArrays(1, &m_vao);
-    if (m_program) glDeleteProgram(m_program);
+    this->releaseGPU();
+}
+
+void Skybox::releaseGPU()
+{
+    if (!m_gpuReady)
+        return;
+    m_glOwner.release([vao = m_vao, program = m_program]() {
+        glDeleteVertexArrays(1, &vao);
+        glDeleteProgram(program);
+    });
+    m_gpuReady = false;
 }
 
 std::shared_ptr<Skybox> Skybox::create(CubemapPtr cubemap)
@@ -85,6 +95,7 @@ void Skybox::initGPU()
 
     glGenVertexArrays(1, &m_vao);
 
+    m_glOwner.capture();
     m_gpuReady = true;
 }
 
@@ -96,6 +107,8 @@ void Skybox::doSetup()
 void Skybox::doDraw()
 {
     if (!m_cubemap) return;
+    if (!m_glOwner.isCurrent()) // drawn in another window before
+        this->releaseGPU();
     if (!m_gpuReady) initGPU();
 
     auto& xfm = *RenderContext::currentOrFallback()->transforms();

@@ -4,12 +4,17 @@
 // interpreter exit (atexit, while Python still works) it destroys the OpenGL context of every
 // window that still exists and then GLFW; Python objects left over afterwards hold no GL state.
 
-#include "bindings.h"
+#include "light_fields.h"
 
-#include <nanobind/stl/shared_ptr.h>
-#include <nanobind/stl/string.h>
+#include <nanobind/stl/vector.h>
 #include <nanobind/trampoline.h>
 
+#include <ivf/composite_node.h>
+#include <ivf/effect.h>
+#include <ivf/light_manager.h>
+#include <ivf/render_context.h>
+#include <ivf/tone_mapping.h>
+#include <ivfui/camera_manipulator.h>
 #include <ivfui/glfw_application.h>
 #include <ivfui/glfw_scene_window.h>
 
@@ -18,7 +23,7 @@
 #include <exception>
 #include <vector>
 
-using namespace nb::literals;
+using namespace ivfpy;
 
 namespace {
 
@@ -133,28 +138,238 @@ void shutdown()
     state.app.reset();
 }
 
+using Window = ivfui::GLFWSceneWindow;
+
+// The window with its OpenGL context current; an error if it was closed
+Window &open(Window &window)
+{
+    if (!window.ref())
+        throw std::runtime_error("The window is closed");
+    window.makeCurrent();
+    return window;
+}
+
+ivf::LightManager &lights(Window &window)
+{
+    return *open(window).renderContext()->lights();
+}
+
+// The camera belongs to its window, which it keeps alive. Python's garbage collector must see
+// that: a window in a script refers to the script's variables, the camera among them.
+struct Camera {
+    nb::object window;
+    ivfui::CameraManipulator &get() const { return *open(nb::cast<Window &>(window)).cameraManipulator(); }
+};
+
+int traverseCamera(PyObject *self, visitproc visit, void *arg)
+{
+    Py_VISIT(Py_TYPE(self));
+    if (nb::inst_ready(self))
+        Py_VISIT(nb::inst_ptr<Camera>(self)->window.ptr());
+    return 0;
+}
+
+int clearCamera(PyObject *self)
+{
+    nb::inst_ptr<Camera>(self)->window.reset();
+    return 0;
+}
+
+PyType_Slot cameraSlots[] = {{Py_tp_traverse, reinterpret_cast<void *>(traverseCamera)},
+                             {Py_tp_clear, reinterpret_cast<void *>(clearCamera)},
+                             {0, nullptr}};
+
+void bindCamera(nb::module_ &m)
+{
+    nb::class_<Camera>(m, "Camera", nb::type_slots(cameraSlots), "The camera of a window, moved with the mouse.")
+        .def_prop_rw(
+            "position", [](const Camera &self) { return self.get().cameraPosition(); },
+            [](Camera &self, glm::vec3 position) { self.get().setCameraPosition(position); })
+        .def_prop_rw(
+            "target", [](const Camera &self) { return self.get().cameraTarget(); },
+            [](Camera &self, glm::vec3 target) { self.get().setCameraTarget(target); },
+            "The point the camera looks at and turns around.")
+        .def_prop_rw(
+            "fov", [](const Camera &self) { return self.get().fov(); },
+            [](Camera &self, double degrees) { self.get().setFov(degrees); }, "Vertical field of view in degrees.")
+        .def_prop_rw(
+            "near", [](const Camera &self) { return self.get().nearZ(); },
+            [](Camera &self, double distance) { self.get().setNearZ(distance); }, "Distance of the near plane.")
+        .def_prop_rw(
+            "far", [](const Camera &self) { return self.get().farZ(); },
+            [](Camera &self, double distance) { self.get().setFarZ(distance); }, "Distance of the far plane.")
+        .def("save", [](Camera &self) { self.get().saveState(); }, "Keep this view for reset().")
+        .def("reset", [](Camera &self) { self.get().reset(); }, "Return to the view of save(), or the first one.");
+}
+
+// add_..._light(): the light's properties as keywords
+template <typename L, typename Cls, typename... F>
+void defAddLight(Cls &cls, const char *name, std::shared_ptr<L> (ivf::LightManager::*add)(),
+                 const std::tuple<F...> &fields, const char *doc)
+{
+    std::apply(
+        [&](const F &...f) {
+            cls.def(
+                name,
+                [add, f...](Window &self, std::optional<typename F::Value>... values) {
+                    auto &manager = lights(self);
+                    auto light = (manager.*add)();
+                    (applyField(*light, f, values), ...);
+                    if (light->castsShadows())
+                        manager.setUseShadows(true);
+                    return light;
+                },
+                nb::kw_only(), (nb::arg(f.keyword()) = nb::none())..., doc);
+        },
+        fields);
+}
+
+template <typename Cls> void bindWindowLights(Cls &cls)
+{
+    defAddLight<ivf::DirectionalLight>(cls, "add_directional_light", &ivf::LightManager::addDirectionalLight,
+                                       std::tuple_cat(lightFields<ivf::DirectionalLight>(), directionalLightFields()),
+                                       "Add light from far away. New windows have one; see clear_lights().");
+    defAddLight<ivf::PointLight>(cls, "add_point_light", &ivf::LightManager::addPointLight,
+                                 std::tuple_cat(lightFields<ivf::PointLight>(), pointLightFields()),
+                                 "Add light around a position.");
+    defAddLight<ivf::SpotLight>(cls, "add_spot_light", &ivf::LightManager::addSpotLight,
+                                std::tuple_cat(lightFields<ivf::SpotLight>(), spotLightFields()),
+                                "Add a cone of light.");
+    cls.def_prop_ro(
+           "lights",
+           [](Window &self) {
+               auto &manager = lights(self);
+               std::vector<std::shared_ptr<ivf::Light>> all;
+               for (size_t i = 0; i < manager.dirLightCount(); ++i)
+                   all.push_back(manager.directionalLight(static_cast<int>(i)));
+               for (size_t i = 0; i < manager.pointLightCount(); ++i)
+                   all.push_back(manager.pointLight(static_cast<int>(i)));
+               for (size_t i = 0; i < manager.spotLightCount(); ++i)
+                   all.push_back(manager.spotLight(static_cast<int>(i)));
+               return all;
+           },
+           "All lights of the window, as a new list.")
+        .def(
+            "clear_lights",
+            [](Window &self) {
+                open(self).disableHeadlight();
+                lights(self).clearLights();
+            },
+            "Remove all lights, also the one a new window has.")
+        .def_prop_rw(
+            "shadows", [](Window &self) { return lights(self).useShadows(); },
+            [](Window &self, bool use) { lights(self).setUseShadows(use); },
+            "Whether lights with cast_shadows do so; adding one turns it on.")
+        .def_prop_rw(
+            "headlight", [](Window &self) { return open(self).cameraManipulator()->headlight() != nullptr; },
+            [](Window &self, bool on) {
+                open(self);
+                if (on)
+                    self.enableHeadlight();
+                else
+                    self.disableHeadlight();
+            },
+            "Whether the first directional light shines from the camera.");
+}
+
+template <typename Cls> void bindWindowImage(Cls &cls)
+{
+    cls.def_prop_rw(
+           "clear_color", [](Window &self) { return self.clearColor(); },
+           [](Window &self, const Color &color) { self.setClearColor(color); }, "The background.")
+        .def_prop_rw(
+            "tone_mapping", [](Window &self) { return self.toneMapping(); },
+            [](Window &self, const EnumArg<ivf::ToneMapping> &mode) {
+                self.setToneMapping(enumValue<ivf::ToneMapping>(mode));
+            },
+            "How bright colors are brought into the range of the screen.")
+        .def_prop_rw("exposure", &Window::exposure, &Window::setExposure)
+        .def_prop_rw("gamma", &Window::gamma, &Window::setGamma)
+        .def_prop_rw("fxaa", &Window::fxaa, &Window::setFxaa, "Smooth edges after drawing.")
+        .def_prop_rw("msaa_samples", &Window::msaaSamples, &Window::setMsaaSamples)
+        .def_prop_rw("render_to_texture", &Window::renderToTexture, &Window::setRenderToTexture,
+                     "Draw to an image first. Effects, tone mapping and FXAA turn it on.")
+        .def(
+            "add_effect",
+            [](Window &self, std::shared_ptr<ivf::Effect> effect) {
+                open(self);
+                effect->load(); // also again: the program belongs to this window
+                if (!effect->program())
+                    throw IvfError(ivf::Error{ivf::ErrorCode::CompileFailed,
+                                              "The shader of the effect did not compile; the log has the compiler's "
+                                              "messages"});
+                self.setRenderToTexture(true);
+                self.addEffect(effect);
+            },
+            "effect"_a, "Run an effect after the others. An effect belongs to one window.")
+        .def_prop_ro(
+            "effects",
+            [](Window &self) {
+                std::vector<std::shared_ptr<ivf::Effect>> all;
+                for (int i = 0; i < self.effectCount(); ++i)
+                    all.push_back(self.effect(i));
+                return all;
+            },
+            "The effects in their order, as a new list.")
+        .def("clear_effects", [](Window &self) { open(self).clearEffects(); });
+}
+
 } // namespace
 
 void bindWindow(nb::module_ &m)
 {
-    nb::class_<ivfui::GLFWSceneWindow, PySceneWindow>(m, "SceneWindow", nb::is_weak_referenceable())
+    using T = ivf::ToneMapping;
+    nb::enum_<T>(m, "ToneMapping")
+        .value("NONE", T::None)
+        .value("REINHARD", T::Reinhard)
+        .value("ACES", T::Aces)
+        .value("AGX", T::AgX);
+
+    bindCamera(m);
+
+    nb::class_<Window, PySceneWindow> cls(
+        m, "SceneWindow", nb::is_weak_referenceable(),
+        "A window with a scene, lights and a camera moved with the mouse.\n\n"
+        "It stays hidden until run(). Change it right after creating it, or in on_setup() of a subclass.");
+    cls
         // Not nb::init: it would create a plain GLFWSceneWindow unless the class is subclassed in Python
         .def(
             "__init__",
-            [](ivfui::GLFWSceneWindow *self, int width, int height, const std::string &title) {
+            [](Window *self, int width, int height, const std::string &title) {
                 auto &state = application();
                 if (!state.app)
                     state.app = ivfui::GLFWApplication::create(); // GLFW must exist before a window
                 HiddenScope hidden;
-                new (static_cast<void *>(self)) PySceneWindow(width, height, title);
+                auto *window = new (static_cast<void *>(self)) PySceneWindow(width, height, title);
+                if (!window->prepare())
+                {
+                    window->~PySceneWindow(); // Python does not know it yet
+                    throw std::runtime_error("The default shaders did not compile; the log has the compiler's messages");
+                }
             },
             "width"_a = 1024, "height"_a = 768, "title"_a = "ivf2")
-        .def_prop_ro("scene", [](ivfui::GLFWSceneWindow &self) { return self.scene(); })
-        .def("add", [](ivfui::GLFWSceneWindow &self, ivf::NodePtr node) { self.add(node); }, "node"_a)
+        .def_prop_ro("scene", [](Window &self) { return self.scene(); })
+        .def_prop_ro("width", &Window::width)
+        .def_prop_ro("height", &Window::height)
+        .def("add", [](Window &self, ivf::NodePtr node) { self.add(node); }, "node"_a, "Add a node to the scene.")
+        .def("remove", [](Window &self, ivf::NodePtr node) { self.remove(node); }, "node"_a)
+        .def("clear", &Window::clear, "Remove all nodes but the axis and grid.")
+        .def_prop_ro("camera", [](nb::handle_t<Window> self) { return Camera{nb::borrow(self)}; })
+        .def(
+            "zoom_to_extent", [](Window &self) { open(self).zoomToExtent(); }, "Move the camera to show the whole scene.")
+        .def_prop_rw(
+            "axis_visible", [](Window &self) { return self.axisVisible(); },
+            [](Window &self, bool visible) { self.setAxisVisible(visible); })
+        .def_prop_rw(
+            "grid_visible", [](Window &self) { return self.gridVisible(); },
+            [](Window &self, bool visible) { self.setGridVisible(visible); })
+        .def(
+            "make_current", [](Window &self) { open(self); },
+            "Textures, environments and shaders made from now on belong to this window.")
         .def("close", &ivfui::GLFWSceneWindow::close)
         // Overridden in subclasses; they must exist here for nanobind to look them up
-        .def("on_setup", [](ivfui::GLFWSceneWindow &) {}, "Create the scene; called once before the first frame.")
-        .def("on_update", [](ivfui::GLFWSceneWindow &, double) {}, "dt"_a, "Called before each frame.")
+        .def("on_setup", [](Window &) {}, "Create the scene; called once before the first frame.")
+        .def("on_update", [](Window &, double) {}, "dt"_a, "Called before each frame.")
         .def(
             "run",
             [](std::shared_ptr<ivfui::GLFWSceneWindow> self) {
@@ -175,7 +390,7 @@ void bindWindow(nb::module_ &m)
             })
         .def(
             "render",
-            [](ivfui::GLFWSceneWindow &self, bool ui) {
+            [](Window &self, bool ui) {
                 ivf::Result<ivfui::FrameImage> result;
                 {
                     nb::gil_scoped_release release;
@@ -189,6 +404,9 @@ void bindWindow(nb::module_ &m)
                     {static_cast<size_t>(image->height), static_cast<size_t>(image->width), size_t(3)}, owner);
             },
             nb::kw_only(), "ui"_a = false, "Draw a frame and return it as an array (height, width, 3) of uint8.");
+
+    bindWindowLights(cls);
+    bindWindowImage(cls);
 
     m.def("_shutdown", &shutdown);
 }

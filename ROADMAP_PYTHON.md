@@ -7,7 +7,8 @@ Written December 2026, after 2.0.0-beta.3, from a read of the ivf2 tree and of t
 documentation. Phase 0 tested the assumptions marked *(to verify)* there; its findings are
 in its *Done:* note.
 
-**Status (December 2026):** phase 0 is done (see its *Done:* note; windows on macOS are untested).
+**Status (December 2026):** phase 0 and the scene part of phase 1 are done (see their *Done:* notes; windows on
+macOS are untested). Next: windows and events (1.3).
 Phase 1 is next. Decisions 1, 3, 4, 5 and 7 are taken; the work follows the proposals of the
 others (see the end).
 
@@ -238,6 +239,31 @@ binding of their own; `set_property()` calls `notifyPropertyChanged()`.
 
 **Done when** Python versions of `hello_ivf`, `primitives1`, `textures1`, `gltf1` and `picking1`
 run from a wheel, and the pytest suite passes on three platforms.
+
+*Done:* the scene part (December 2026), everything in 1.1 and 1.2 but picking, and logging from 1.3:
+
+- **In the library:** `GLFWSceneWindow::prepare()` creates what a window needs before `onSetup()`;
+  `SceneWindow(...)` calls it, so lights, textures and effects work in the next line.
+  `ivf::GlOwner` frees OpenGL objects in their own context: Python releases them whenever it likes,
+  also after the window is closed. Changed lights reach the shaders without
+  `LightManager::apply()`.
+- **Fields** (`bindings.h`): a property and the constructor keyword of the same name come from one
+  declaration, for materials, effects and lights. `node_args.h` has the keywords of all nodes.
+- **Lights** are made by the window: `add_directional_light(direction=..., cast_shadows=True)`,
+  `add_point_light()`, `add_spot_light()`, `lights`, `clear_lights()`. `window.camera` is a small
+  object of the bindings that keeps the window alive in a way Python's garbage collector can
+  see; otherwise a script with a global window and camera ended with leaks.
+- **Textures** from files (`Texture(path)`) or arrays (`Texture.from_array()`). Resources that need
+  OpenGL raise `RuntimeError` without a window and belong to the window that is current
+  (`make_current()`).
+- **Errors** have a `code` such as `"FILE_NOT_FOUND"` (text instead of an enum); a missing file is a
+  `MissingFileError`, which is both `ivf2.Error` and `FileNotFoundError`.
+- **Rotation:** `euler_angles` in degrees, or `quaternion` as (x, y, z, w) like SciPy.
+- **Type hints:** `_ivf2.pyi` is generated during the build; the package has `py.typed`.
+- **Tests:** `test_scene.py` and `test_classes.py` need no OpenGL; `test_window.py` also runs the
+  scripts in `python/examples` (`hello`, `primitives1`, `textures1`, `mesh1`, `gltf1`).
+
+Not bound: `EdgeDetectionEffect`, an empty class in C++.
 
 ## Phase 2 — Interaction, animation, UI
 

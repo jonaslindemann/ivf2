@@ -17,11 +17,13 @@ using namespace ivf;
 Cubemap::Cubemap()
 {
     glGenTextures(1, &m_id);
+    m_glOwner.capture();
 }
 
 Cubemap::~Cubemap()
 {
-    if (m_id) glDeleteTextures(1, &m_id);
+    if (m_id)
+        m_glOwner.release([id = m_id]() { glDeleteTextures(1, &id); });
 }
 
 std::shared_ptr<Cubemap> Cubemap::create()

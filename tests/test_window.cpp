@@ -4,8 +4,12 @@
 #include "test_main.h"
 
 #include <ivf/config.h>
+#include <ivf/environment_map.h>
 #include <ivf/gl.h>
+#include <ivf/instanced_mesh_node.h>
 #include <ivf/nodes.h>
+#include <ivf/skybox.h>
+#include <ivf/tint_effect.h>
 #include <ivfui/glfw_application.h>
 #include <ivfui/glfw_scene_window.h>
 
@@ -163,6 +167,91 @@ IVF_TEST(failures_of_render_to_image)
     auto destroyed = makeWindow();
     destroyed->destroy();
     IVF_CHECK(!destroyed->renderToImage().has_value());
+}
+
+IVF_TEST(prepare_allows_setup_without_a_subclass)
+{
+    auto window = makeWindow();
+    IVF_CHECK(window->prepare());
+    auto *lights = window->renderContext()->lights();
+    IVF_CHECK(lights->dirLightCount() == 1);
+    const auto nodes = window->scene()->count();
+
+    // What is set up before the first frame stays, and nothing is created twice
+    lights->clearLights();
+    auto bloom = ivf::TintEffect::create();
+    bloom->load();
+    window->setRenderToTexture(true);
+    window->addEffect(bloom);
+    IVF_CHECK(window->prepare());
+    IVF_CHECK(window->renderToImage().has_value());
+    IVF_CHECK(lights->dirLightCount() == 0);
+    IVF_CHECK(window->effectCount() == 1);
+    IVF_CHECK(window->scene()->count() == nodes + 1); // the sphere of onSetup()
+}
+
+IVF_TEST(gl_objects_outlive_their_window)
+{
+    auto window = makeWindow();
+    IVF_CHECK(window->prepare());
+    const unsigned char red[] = {255, 0, 0};
+    auto texture = ivf::Texture::create();
+    texture->setImage(1, 1, 3, red);
+    auto tint = ivf::TintEffect::create();
+    tint->load();
+    auto environment = ivf::EnvironmentMap::create();
+    ivf::SkySettings settings;
+    settings.width = 64;
+    IVF_CHECK(environment->loadSky(settings).has_value());
+    auto skybox = ivf::Skybox::create(environment->cubemap());
+    auto instanced = ivf::InstancedMeshNode::create(ivf::Cube::create());
+    instanced->addInstance(glm::mat4(1.0f));
+    window->add(skybox);
+    window->add(instanced);
+    IVF_CHECK(window->renderToImage().has_value());
+
+    // Another window has its own objects with the same names: they must survive
+    auto other = makeWindow();
+    IVF_CHECK(other->prepare());
+    auto otherTexture = ivf::Texture::create();
+    otherTexture->setImage(1, 1, 3, red);
+    const auto name = otherTexture->id();
+    texture.reset(); // freed when the first window is current again
+    environment.reset();
+    IVF_CHECK(glIsTexture(name) == GL_TRUE);
+
+    // The same instances in the second window
+    other->add(instanced);
+    IVF_CHECK(other->renderToImage().has_value());
+
+    window->destroy();
+    window.reset();
+    tint.reset();
+    skybox.reset();
+    instanced.reset();
+    other->makeCurrent();
+    IVF_CHECK(glIsTexture(name) == GL_TRUE);
+    IVF_CHECK(other->renderToImage().has_value());
+}
+
+IVF_TEST(changed_lights_need_no_apply)
+{
+    auto window = makeWindow();
+    const auto lit = window->renderToImage();
+    auto *lights = window->renderContext()->lights();
+    lights->clearLights();
+    const auto dark = window->renderToImage();
+    auto light = lights->addPointLight();
+    light->setPosition(glm::vec3(0.0f, 0.0f, 5.0f));
+    const auto point = window->renderToImage();
+    IVF_CHECK(lit && dark && point);
+    if (!lit || !dark || !point)
+        return;
+    const auto red = [](const ivfui::FrameImage &image) {
+        return int(image.pixels[(size_t(image.height / 2) * image.width + image.width / 2) * 3]);
+    };
+    IVF_CHECK(red(*lit) > red(*dark) + 50);
+    IVF_CHECK(red(*point) > red(*dark) + 50);
 }
 
 int main()

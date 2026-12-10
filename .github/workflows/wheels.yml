@@ -131,7 +131,7 @@ jobs:
       # From another directory, so the installed package is tested and not the source tree
       - name: Test without OpenGL
         working-directory: ${{ runner.temp }}
-        run: python -m pytest "$GITHUB_WORKSPACE/python/tests/test_scene.py" -v
+        run: python -m pytest "$GITHUB_WORKSPACE/python/tests/test_scene.py" "$GITHUB_WORKSPACE/python/tests/test_classes.py" -v
 
       - name: Test with OpenGL (Linux)
         if: runner.os == 'Linux'

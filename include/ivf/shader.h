@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ivf/gl_owner.h>
 #include <ivf/glbase.h>
 #include <ivf/glsl_es.h>
 
@@ -23,6 +24,7 @@ protected:
     std::string m_filename;   ///< Filename of the shader source (if loaded from file).
     std::string m_shaderCode; ///< Shader source code.
     GLuint m_id;              ///< OpenGL shader object ID.
+    GlOwner m_glOwner; ///< Context of the OpenGL objects.
     std::string m_infoLog;    ///< Compiler output of the last compile().
     std::vector<UniformDefault> m_uniformDefaults; ///< Uniform initialisers removed for GLSL ES.
 

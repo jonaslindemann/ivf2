@@ -75,7 +75,10 @@ protected:
     /**
      * @brief Internal setup method for initializing the disk geometry.
      */
-    virtual void doSetup();
+    virtual void doSetup() override;
+
+    virtual void setupProperties() override;
+    virtual void onPropertyChanged(const std::string &name) override;
 };
 
 /**

@@ -17,6 +17,7 @@
  * for cylindrical billboards (e.g. trees) that only rotate around Y.
  */
 
+#include <ivf/gl_owner.h>
 #include <ivf/node.h>
 #include <ivf/texture.h>
 #include <glm/glm.hpp>
@@ -52,9 +53,11 @@ private:
     TexturePtr m_texture;
 
     GLuint m_vao{0}, m_vbo{0}, m_program{0};
+    GlOwner m_glOwner; ///< Context of the OpenGL objects.
     bool   m_gpuReady{false};
 
     void initGPU();
+    void releaseGPU();
 };
 
 using BillboardPtr = std::shared_ptr<Billboard>;

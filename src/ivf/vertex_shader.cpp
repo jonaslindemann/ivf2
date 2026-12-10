@@ -15,7 +15,7 @@ VertexShader::VertexShader(const std::string &filename) : Shader(filename)
 VertexShader::~VertexShader()
 {
     if (m_id != static_cast<GLuint>(-1))
-        glDeleteShader(m_id);
+        m_glOwner.release([id = m_id]() { glDeleteShader(id); });
 }
 
 std::shared_ptr<VertexShader> ivf::VertexShader::create(const std::string &filename)
@@ -28,11 +28,12 @@ bool VertexShader::compile()
     // Delete existing shader if any
 
     if (m_id != static_cast<GLuint>(-1))
-        glDeleteShader(m_id);
+        m_glOwner.release([id = m_id]() { glDeleteShader(id); });
 
     // Create new shader from source
 
     m_id = glCreateShader(GL_VERTEX_SHADER);
+    m_glOwner.capture();
     const std::string code = this->compileSource(); // GLSL ES on OpenGL ES
     const char *source = code.c_str();
     glShaderSource(m_id, 1, &source, 0);

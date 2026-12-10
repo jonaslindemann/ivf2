@@ -11,11 +11,17 @@ find_package(nanobind CONFIG REQUIRED)
 
 # Split mode: one binary for Python 3.10 and later, the rest is in the package nanobind-backend
 nanobind_add_module(_ivf2 BACKEND_MODULE nanobind_backend NB_DOMAIN ivf2
-    src/module.cpp src/core.cpp src/window.cpp)
+    src/module.cpp src/support.cpp src/materials.cpp src/nodes.cpp src/primitives.cpp
+    src/models.cpp src/lights.cpp src/effects.cpp src/window.cpp)
 target_link_libraries(_ivf2 PRIVATE ivf2::ivfui ivf2::ivf)
 target_include_directories(_ivf2 PRIVATE src)
 ivf2_apply_compiler_settings(_ivf2)
 set_target_properties(_ivf2 PROPERTIES FOLDER "python")
+
+# Type hints for editors and type checkers, written by importing the module
+nanobind_add_stub(_ivf2_stub MODULE _ivf2 OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/_ivf2.pyi"
+                  PYTHON_PATH $<TARGET_FILE_DIR:_ivf2> DEPENDS _ivf2)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/_ivf2.pyi" DESTINATION ivf2 COMPONENT python)
 
 install(TARGETS _ivf2 LIBRARY DESTINATION ivf2 COMPONENT python)
 install(DIRECTORY "${IVF2_RUNTIME_DATA_DIR}/fonts" DESTINATION ivf2/data COMPONENT python)

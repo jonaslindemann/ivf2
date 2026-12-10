@@ -36,3 +36,18 @@ void Disk::doSetup()
     this->createFromMeshData(geometry::disk(m_radius, m_innerRadius, m_slices, m_rings, m_start, m_sweep)); // also sets the bounding box
 }
 
+void Disk::setupProperties()
+{
+    MeshNode::setupProperties();
+    addProperty("Outer radius", &m_radius, "Geometry");
+    addProperty("Inner radius", &m_innerRadius, "Geometry");
+    addProperty("Slices", &m_slices, "Geometry");
+    addProperty("Rings", &m_rings, "Geometry");
+    addProperty("Start angle", &m_start, "Geometry");
+    addProperty("Sweep angle", &m_sweep, "Geometry");
+}
+
+void Disk::onPropertyChanged(const std::string & /*name*/)
+{
+    this->refresh();
+}

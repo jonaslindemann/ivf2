@@ -30,11 +30,12 @@ Texture::Texture()
       m_useLocalBlendMode(false), m_blendMode(TextureBlendMode::Normal), m_blendFactor(1.0)
 {
     glGenTextures(1, &m_id);
+    m_glOwner.capture();
 }
 
 Texture::~Texture()
 {
-    glDeleteTextures(1, &m_id);
+    m_glOwner.release([id = m_id]() { glDeleteTextures(1, &id); });
 }
 
 std::shared_ptr<Texture> Texture::create()

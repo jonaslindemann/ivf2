@@ -67,9 +67,19 @@ Billboard::Billboard(float width, float height)
 
 Billboard::~Billboard()
 {
-    if (m_vao)     glDeleteVertexArrays(1, &m_vao);
-    if (m_vbo)     glDeleteBuffers(1, &m_vbo);
-    if (m_program) glDeleteProgram(m_program);
+    this->releaseGPU();
+}
+
+void Billboard::releaseGPU()
+{
+    if (!m_gpuReady)
+        return;
+    m_glOwner.release([vao = m_vao, vbo = m_vbo, program = m_program]() {
+        glDeleteVertexArrays(1, &vao);
+        glDeleteBuffers(1, &vbo);
+        glDeleteProgram(program);
+    });
+    m_gpuReady = false;
 }
 
 std::shared_ptr<Billboard> Billboard::create(float width, float height)
@@ -99,6 +109,7 @@ void Billboard::initGPU()
     GLuint vert = compile(GL_VERTEX_SHADER,   k_billVert);
     GLuint frag = compile(GL_FRAGMENT_SHADER, k_billFrag);
     m_program = glCreateProgram();
+    m_glOwner.capture();
     glAttachShader(m_program, vert);
     glAttachShader(m_program, frag);
     glLinkProgram(m_program);
@@ -130,6 +141,8 @@ void Billboard::doSetup()
 
 void Billboard::doDraw()
 {
+    if (!m_glOwner.isCurrent()) // drawn in another window before
+        this->releaseGPU();
     if (!m_gpuReady) initGPU();
 
     auto& xfm = *RenderContext::currentOrFallback()->transforms();

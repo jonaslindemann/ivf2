@@ -5,6 +5,7 @@
  * @brief Draws many copies of a mesh in a single draw call using GPU instancing.
  */
 
+#include <ivf/gl_owner.h>
 #include <ivf/instancing.h>
 #include <ivf/mesh_node.h>
 #include <ivf/transform_node.h>
@@ -53,6 +54,7 @@ private:
     std::vector<InstanceAttributes> m_instances;
 
     GLuint m_instanceBuffer{0};
+    GlOwner m_glOwner; ///< Context of the OpenGL objects.
     size_t m_bufferCapacity{0}; ///< Allocated size of the instance buffer, in instances.
     bool m_dirty{true};
 

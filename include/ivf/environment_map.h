@@ -6,6 +6,7 @@
  */
 
 #include <ivf/cubemap.h>
+#include <ivf/gl_owner.h>
 #include <ivf/glbase.h>
 #include <ivf/result.h>
 
@@ -143,6 +144,7 @@ private:
     CubemapPtr m_irradiance;
     CubemapPtr m_prefiltered;
     GLuint m_brdfLut{0};
+    GlOwner m_glOwner; ///< Context of the OpenGL objects.
     bool m_valid{false};
     int m_cubemapSize{512};
 

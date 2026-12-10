@@ -12,6 +12,7 @@
  * @endcode
  */
 
+#include <ivf/gl_owner.h>
 #include <ivf/glbase.h>
 #include <ivf/result.h>
 #include <glm/glm.hpp>
@@ -88,6 +89,7 @@ public:
 
 private:
     GLuint m_id{0};
+    GlOwner m_glOwner; ///< Context of the OpenGL objects.
     int m_size{0};   ///< See size().
     int m_levels{1}; ///< See levels().
 

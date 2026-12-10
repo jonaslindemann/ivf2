@@ -88,6 +88,7 @@ private:
     double m_boxCurrentX{0}, m_boxCurrentY{0};
     static constexpr double k_boxSelectMinDrag = 5.0; ///< Min pixels to initiate box select.
 
+    bool m_prepared{false};           ///< prepare() has run.
     bool m_renderToTexture{false};    ///< Render to texture enabled.
 
     // HDR output step (see setToneMapping())
@@ -188,6 +189,21 @@ public:
      * @param node Shared pointer to the node to add.
      */
     void add(ivf::NodePtr node);
+
+    /**
+     * @brief Create what the window needs before the application's setup: default shaders,
+     * font and light, the offscreen image, axis, grid and the built-in panels.
+     *
+     * Runs by itself before onSetup(). Call it to use lights(), effects, textures or the axis
+     * and grid functions right after creating the window, without a subclass:
+     * @code
+     * auto window = GLFWSceneWindow::create(800, 600, "Scene");
+     * window->prepare();
+     * window->renderContext()->lights()->addPointLight();
+     * @endcode
+     * @return false if the default shaders did not compile (logged). Further calls do nothing.
+     */
+    bool prepare();
 
     /**
      * @brief Remove a node from the scene.

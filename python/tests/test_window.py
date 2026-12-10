@@ -54,6 +54,16 @@ def test_text_finds_the_font_in_the_package(tmp_path):
     """)
 
 
+def test_text_before_the_first_frame():
+    check("""
+        import ivf2
+        empty = ivf2.SceneWindow(160, 120, "a").render()
+        window = ivf2.SceneWindow(160, 120, "b")
+        window.add(ivf2.TextNode("ivf2"))
+        assert (window.render() != empty).any()
+    """)
+
+
 def test_run_and_callbacks():
     out = check("""
         import ivf2

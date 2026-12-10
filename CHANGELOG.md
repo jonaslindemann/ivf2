@@ -22,6 +22,12 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   OpenGL context cannot be created, instead of ending the process with `exit()`; a failed window
   no longer terminates GLFW for the other windows.
 
+### Fixed
+
+- `TextNode` can be created before the window's shaders and font are loaded, or without OpenGL
+  at all, like other nodes (it crashed); it takes the current font when it is first measured or
+  drawn if none was loaded when it was created.
+
 ## [2.0.0-beta.3] - 2026-12-09
 
 The third beta adds MIDI control (`ivf2::ivfmidi`): controllers mapped to properties,

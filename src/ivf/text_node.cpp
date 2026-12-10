@@ -19,21 +19,12 @@ TextNode::TextNode()
       m_scale(1.0), m_textAlignX(TextAlignX::LEFT), m_textAlignY(TextAlignY::BOTTOM), m_textWidth(-1.0),
       m_textHeight(-1.0), m_VAO(0), m_vertexVBO(0), m_texVBO(0)
 {
-    m_textRenderingId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("textRendering");
-    m_useFixedTextColorId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("useFixedTextColor");
-    m_textColorId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("textColor");
-    m_useTextureId = RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformLoc("useTexture");
-
     this->setUseMaterial(true);
     this->setUseTexture(false);
 
-    m_vertexAttrId = RenderContext::currentOrFallback()->shaders()->currentProgram()->attribId("aPos");
-    m_texAttrId = RenderContext::currentOrFallback()->shaders()->currentProgram()->attribId("aTex");
-    m_normalAttrId = RenderContext::currentOrFallback()->shaders()->currentProgram()->attribId("aNormal");
-    m_colorAttrId = RenderContext::currentOrFallback()->shaders()->currentProgram()->attribId("aColor");
-
+    // The font that is current now, if there is one; otherwise the one current at first use.
+    // Buffers are created when the node is first drawn, so text can be built without OpenGL.
     this->updateCharMap();
-    this->prepareBuffers();
     this->setName("TextNode");
 }
 
@@ -68,6 +59,7 @@ void ivf::TextNode::setResolution(int pixels)
     if (pixels <= 0 || pixels == m_maxPixels)
         return;
     m_maxPixels = pixels;
+    m_glyphs = nullptr;
     updateCharMap();
     updateTextSize();
 }
@@ -145,37 +137,36 @@ void ivf::TextNode::updateTextSize()
 
 float ivf::TextNode::textWidth()
 {
+    updateCharMap();
     updateTextSize();
     return m_textWidth;
 }
 
 float ivf::TextNode::textHeight()
 {
+    updateCharMap();
     updateTextSize();
     return m_textHeight;
 }
 
 void ivf::TextNode::updateCharMap()
 {
-    m_textWidth = 0.0;
-    m_textHeight = 0.0;
-
 #if IVF2_HAS_FREETYPE
-    auto *fonts = RenderContext::currentOrFallback()->fonts();
-    if (fonts->currentFace() == nullptr)
-    {
-        logWarning("No font loaded - call FontManager::loadFace() before creating text", "TextNode");
-        m_glyphs = nullptr;
+    if (m_glyphs != nullptr)
         return;
-    }
-    m_glyphs = fonts->glyphs(m_maxPixels);
-#else
-    logWarning("ivf2 was built without FreeType (IVF2_WITH_FREETYPE=OFF) - text is not rendered", "TextNode");
+    auto *context = RenderContext::current();
+    if (context == nullptr || context->fonts()->currentFace() == nullptr)
+        return; // tried again when the text is measured or drawn
+    m_glyphs = context->fonts()->glyphs(m_maxPixels);
+    updateTextSize();
 #endif
 }
 
 void ivf::TextNode::prepareBuffers()
 {
+    // Fixed by ShaderManager for every program
+    constexpr GLuint vertexAttrId = 0, colorAttrId = 1, texAttrId = 2, normalAttrId = 3;
+
     // configure VAO/VBO for texture quads
     // -----------------------------------
 
@@ -209,26 +200,26 @@ void ivf::TextNode::prepareBuffers()
 
     glBindBuffer(GL_ARRAY_BUFFER, m_vertexVBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(float) * 6 * 3, 0, GL_DYNAMIC_DRAW);
-    glVertexAttribPointer(m_vertexAttrId, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), 0);
-    glEnableVertexAttribArray(m_vertexAttrId);
+    glVertexAttribPointer(vertexAttrId, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), 0);
+    glEnableVertexAttribArray(vertexAttrId);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
 
     glBindBuffer(GL_ARRAY_BUFFER, m_texVBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(float) * 6 * 2, texCoords, GL_STATIC_DRAW);
-    glEnableVertexAttribArray(m_texAttrId);
-    glVertexAttribPointer(m_texAttrId, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), 0);
+    glEnableVertexAttribArray(texAttrId);
+    glVertexAttribPointer(texAttrId, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), 0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
 
     glBindBuffer(GL_ARRAY_BUFFER, m_colorVBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(float) * 6 * 4, colors, GL_STATIC_DRAW);
-    glVertexAttribPointer(m_colorAttrId, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(float), 0);
-    glEnableVertexAttribArray(m_colorAttrId);
+    glVertexAttribPointer(colorAttrId, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(float), 0);
+    glEnableVertexAttribArray(colorAttrId);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
 
     glBindBuffer(GL_ARRAY_BUFFER, m_normalVBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(float) * 6 * 3, normals, GL_STATIC_DRAW);
-    glEnableVertexAttribArray(m_normalAttrId);
-    glVertexAttribPointer(m_normalAttrId, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), 0);
+    glEnableVertexAttribArray(normalAttrId);
+    glVertexAttribPointer(normalAttrId, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), 0);
 
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
@@ -236,11 +227,31 @@ void ivf::TextNode::prepareBuffers()
 
 void ivf::TextNode::doDraw()
 {
+    updateCharMap();
+    if (m_glyphs == nullptr)
+    {
+        if (!m_warnedNoFont)
+        {
+            m_warnedNoFont = true;
+#if IVF2_HAS_FREETYPE
+            logWarning("No font loaded - call FontManager::loadFace() to show text", "TextNode");
+#else
+            logWarning("ivf2 was built without FreeType (IVF2_WITH_FREETYPE=OFF) - text is not rendered", "TextNode");
+#endif
+        }
+        return;
+    }
+    if (m_VAO == 0)
+        prepareBuffers();
 
-    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool(m_textRenderingId, m_textRendering);
-    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool(m_useFixedTextColorId, m_useFixedTextColor);
-    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformVec3(m_textColorId, m_textColor);
-    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool(m_useTextureId, true);
+    // Locations are cached by the program
+    auto program = RenderContext::currentOrFallback()->shaders()->currentProgram();
+    const auto textRenderingId = program->uniformLoc("textRendering");
+    const auto useTextureId = program->uniformLoc("useTexture");
+    program->uniformBool(textRenderingId, m_textRendering);
+    program->uniformBool(program->uniformLoc("useFixedTextColor"), m_useFixedTextColor);
+    program->uniformVec3(program->uniformLoc("textColor"), m_textColor);
+    program->uniformBool(useTextureId, true);
 
     GL_ERR(glActiveTexture(GL_TEXTURE0));
 
@@ -313,8 +324,8 @@ void ivf::TextNode::doDraw()
         GL_ERR(glBindVertexArray(0));
     }
 
-    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool(m_textRenderingId, false);
-    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool(m_useTextureId, false);
+    program->uniformBool(textRenderingId, false);
+    program->uniformBool(useTextureId, false);
     glDisable(GL_BLEND);
 }
 

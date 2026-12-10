@@ -3,6 +3,7 @@
 
 #include "test_main.h"
 
+#include <ivf/config.h>
 #include <ivf/gl.h>
 #include <ivf/nodes.h>
 #include <ivfui/glfw_application.h>
@@ -112,6 +113,23 @@ IVF_TEST(image_has_the_top_row_first)
             ++(i < half ? upper : lower);
     IVF_CHECK(upper > 0);
     IVF_CHECK(upper > 10 * lower);
+}
+
+IVF_TEST(text_created_before_the_first_frame)
+{
+    auto empty = makeWindow()->renderToImage();
+
+    auto window = makeWindow(); // no shaders and no font yet
+    auto text = ivf::TextNode::create();
+    text->setText("ivf2");
+    text->setPos(glm::vec3(0.0f, 1.5f, 0.0f));
+    window->add(text);
+    auto image = window->renderToImage();
+    IVF_CHECK(empty.has_value() && image.has_value());
+#if IVF2_HAS_FREETYPE
+    IVF_CHECK(empty && image && empty->pixels != image->pixels);
+    IVF_CHECK(text->textWidth() > 0.0f);
+#endif
 }
 
 IVF_TEST(failures_of_render_to_image)

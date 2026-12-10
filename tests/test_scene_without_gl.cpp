@@ -10,6 +10,7 @@
 #include <ivf/mesh_node.h>
 #include <ivf/render_context.h>
 #include <ivf/sphere.h>
+#include <ivf/text_node.h>
 
 using namespace ivf;
 
@@ -77,6 +78,15 @@ IVF_TEST(scene_graph_is_built_without_gl)
     IVF_CHECK(scene->count() == 10);
 
     RenderContext::clearCurrent();
+}
+
+IVF_TEST(text_can_be_created_without_gl)
+{
+    auto text = TextNode::create();
+    text->setText("not measured or drawn yet");
+    text->setResolution(64);
+    IVF_CHECK(text->text() == "not measured or drawn yet");
+    IVF_CHECK(text->textWidth() == 0.0f); // no font
 }
 
 IVF_TEST(delete_later_runs_when_the_context_is_made_current)

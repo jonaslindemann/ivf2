@@ -45,16 +45,6 @@ private:
     std::string m_text;                        ///< Text string to render.
     const GlyphMap *m_glyphs{nullptr};         ///< Glyphs (owned by the FontManager).
 
-    GLuint m_vertexAttrId; ///< Vertex attribute location.
-    GLuint m_texAttrId;    ///< Texture coordinate attribute location.
-    GLuint m_normalAttrId; ///< Normal attribute location.
-    GLuint m_colorAttrId;  ///< Color attribute location.
-
-    GLuint m_textRenderingId;     ///< Shader uniform for text rendering.
-    GLuint m_useFixedTextColorId; ///< Shader uniform for fixed text color.
-    GLuint m_textColorId;         ///< Shader uniform for text color.
-    GLuint m_useTextureId;        ///< Shader uniform for texture usage.
-
     bool m_textRendering;     ///< Whether text rendering is enabled.
     bool m_useFixedTextColor; ///< Whether to use a fixed text color.
     glm::vec3 m_textColor;    ///< Text color.
@@ -68,15 +58,17 @@ private:
     float m_textWidth;  ///< Computed width of the rendered text.
     float m_textHeight; ///< Computed height of the rendered text.
 
-    GLuint m_VAO;       ///< Vertex array object.
-    GLuint m_vertexVBO; ///< Vertex buffer object for vertices.
-    GLuint m_texVBO;    ///< Vertex buffer object for texture coordinates.
-    GLuint m_normalVBO; ///< Vertex buffer object for normals.
-    GLuint m_colorVBO;  ///< Vertex buffer object for colors.
-    GLuint m_indexVBO;  ///< Index buffer object.
+    GLuint m_VAO{0};       ///< Vertex array object (0 until first drawn).
+    GLuint m_vertexVBO{0}; ///< Vertex buffer object for vertices.
+    GLuint m_texVBO{0};    ///< Vertex buffer object for texture coordinates.
+    GLuint m_normalVBO{0}; ///< Vertex buffer object for normals.
+    GLuint m_colorVBO{0};  ///< Vertex buffer object for colors.
+    GLuint m_indexVBO{0};  ///< Index buffer object.
+
+    bool m_warnedNoFont{false}; ///< The missing font has been logged.
 
     /**
-     * @brief Update the character map (glyph textures and metrics).
+     * @brief Get the glyphs of the current font, if there is one and they are not set yet.
      */
     void updateCharMap();
 

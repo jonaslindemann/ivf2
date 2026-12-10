@@ -5,9 +5,9 @@
 // window that still exists and then GLFW; Python objects left over afterwards hold no GL state.
 
 #include "light_fields.h"
+#include "scene_window.h"
 
 #include <nanobind/stl/vector.h>
-#include <nanobind/trampoline.h>
 
 #include <ivf/composite_node.h>
 #include <ivf/effect.h>
@@ -15,25 +15,14 @@
 #include <ivf/render_context.h>
 #include <ivf/tone_mapping.h>
 #include <ivfui/camera_manipulator.h>
-#include <ivfui/glfw_application.h>
-#include <ivfui/glfw_scene_window.h>
 
 #include <algorithm>
 #include <cstring>
-#include <exception>
 #include <vector>
 
 using namespace ivfpy;
 
-namespace {
-
-class PySceneWindow;
-
-struct Application {
-    std::shared_ptr<ivfui::GLFWApplication> app;
-    std::vector<PySceneWindow *> windows; // all that exist, also those not shown yet
-    std::exception_ptr pending;           // from a Python callback, raised when the frame is over
-};
+namespace ivfpy {
 
 Application &application()
 {
@@ -41,59 +30,16 @@ Application &application()
     return instance;
 }
 
-// Windows start hidden: run() shows them, render() draws them without
-struct HiddenScope {
-    bool before = ivfui::GLFWWindow::createHidden();
-    HiddenScope() { ivfui::GLFWWindow::setCreateHidden(true); }
-    ~HiddenScope() { ivfui::GLFWWindow::setCreateHidden(before); }
-};
+PySceneWindow::PySceneWindow(int width, int height, const std::string &title)
+    : ivfui::GLFWSceneWindow(width, height, title)
+{
+    application().windows.push_back(this);
+}
 
-// Every Python window is one of these, also without a Python subclass (see "__init__" below)
-class PySceneWindow : public ivfui::GLFWSceneWindow {
-public:
-    nb::detail::trampoline nb_trampoline{this};
-    bool added{false}; // known to the application
-
-    PySceneWindow(int width, int height, const std::string &title)
-        : ivfui::GLFWSceneWindow(width, height, title)
-    {
-        application().windows.push_back(this);
-    }
-
-    ~PySceneWindow() override { std::erase(application().windows, this); }
-
-    int onSetup() override
-    {
-        call("on_setup", [](nb::handle method) { method(); });
-        return application().pending ? -1 : 0;
-    }
-
-    void onUpdate() override
-    {
-        const double dt = frameTime();
-        call("on_update", [dt](nb::handle method) { method(dt); });
-    }
-
-private:
-    // Call the method if a Python subclass defines it. GLFW's callbacks are C code, so a Python
-    // exception must not pass through: it is kept until the frame is over.
-    template <typename F> void call(const char *name, F &&f)
-    {
-        if (application().pending)
-            return;
-        nb::detail::ticket ticket(nb_trampoline, name, nb::detail::str_hash(name), false);
-        if (!ticket.key.is_valid())
-            return;
-        try
-        {
-            f(nb_trampoline.base().attr(ticket.key));
-        }
-        catch (...)
-        {
-            application().pending = std::current_exception();
-        }
-    }
-};
+PySceneWindow::~PySceneWindow()
+{
+    std::erase(application().windows, this);
+}
 
 void raisePending()
 {
@@ -101,11 +47,73 @@ void raisePending()
         std::rethrow_exception(std::exchange(application().pending, nullptr));
 }
 
+Window &open(Window &window)
+{
+    if (!window.ref())
+        throw std::runtime_error("The window is closed");
+    window.makeCurrent();
+    return window;
+}
+
+} // namespace ivfpy
+
+namespace {
+
+// Windows start hidden: run() and show() show them, render() draws them without
+struct HiddenScope {
+    bool before = ivfui::GLFWWindow::createHidden();
+    HiddenScope() { ivfui::GLFWWindow::setCreateHidden(true); }
+    ~HiddenScope() { ivfui::GLFWWindow::setCreateHidden(before); }
+};
+
+PySceneWindow &python(Window &window)
+{
+    return static_cast<PySceneWindow &>(window);
+}
+
+// A window does not come back once it is closed: free its context, and let go of its callbacks
+// and of the window itself
+void destroyClosed()
+{
+    std::vector<nb::object> closed; // freeing a window changes the list of windows
+    for (auto *window : application().windows)
+        if (window->added && window->isClosing())
+            closed.push_back(nb::borrow(window->nb_trampoline.base()));
+    for (const auto &object : closed)
+    {
+        const auto window = nb::cast<std::shared_ptr<Window>>(object);
+        window->destroy();
+        python(*window).clearHandlers();
+        python(*window).added = false;
+        application().app->removeWindow(window);
+    }
+}
+
+// Known to the application and visible; drawn by run()
+void show(const std::shared_ptr<Window> &window)
+{
+    open(*window);
+    if (window->isClosing())
+        throw std::runtime_error("The window is closed");
+    if (auto &added = python(*window).added; !added)
+    {
+        application().app->addWindow(window);
+        added = true;
+    }
+    window->show();
+}
+
 void run()
 {
     auto &state = application();
-    if (!state.app)
-        return;
+    struct Running {
+        Running() { application().running = true; }
+        ~Running()
+        {
+            application().running = false;
+            destroyClosed();
+        }
+    } running;
     for (bool open = true; open;)
     {
         {
@@ -116,37 +124,22 @@ void run()
                 state.app->pollEvents();
         }
         raisePending();
+        destroyClosed(); // now, not when the last window is closed: it would stay on the screen
         if (PyErr_CheckSignals() != 0) // Ctrl+C
             throw nb::python_error();
     }
-}
-
-// A window does not come back once it is closed: free its context
-void destroyClosed()
-{
-    for (auto *window : application().windows)
-        if (window->added && window->isClosing())
-            window->destroy();
 }
 
 void shutdown()
 {
     auto &state = application();
     for (auto *window : state.windows)
+    {
         window->destroy();
+        window->clearHandlers();
+    }
     state.pending = nullptr;
     state.app.reset();
-}
-
-using Window = ivfui::GLFWSceneWindow;
-
-// The window with its OpenGL context current; an error if it was closed
-Window &open(Window &window)
-{
-    if (!window.ref())
-        throw std::runtime_error("The window is closed");
-    window.makeCurrent();
-    return window;
 }
 
 ivf::LightManager &lights(Window &window)
@@ -174,6 +167,28 @@ int clearCamera(PyObject *self)
     nb::inst_ptr<Camera>(self)->window.reset();
     return 0;
 }
+
+// Functions added with the decorators usually refer to the window, or to the script it is in
+int traverseWindow(PyObject *self, visitproc visit, void *arg)
+{
+    Py_VISIT(Py_TYPE(self));
+    if (nb::inst_ready(self))
+        for (const auto &functions : python(*nb::inst_ptr<Window>(self)).handlers)
+            for (const auto &function : functions)
+                Py_VISIT(function.ptr());
+    return 0;
+}
+
+int clearWindow(PyObject *self)
+{
+    if (nb::inst_ready(self))
+        python(*nb::inst_ptr<Window>(self)).clearHandlers();
+    return 0;
+}
+
+PyType_Slot windowSlots[] = {{Py_tp_traverse, reinterpret_cast<void *>(traverseWindow)},
+                             {Py_tp_clear, reinterpret_cast<void *>(clearWindow)},
+                             {0, nullptr}};
 
 PyType_Slot cameraSlots[] = {{Py_tp_traverse, reinterpret_cast<void *>(traverseCamera)},
                              {Py_tp_clear, reinterpret_cast<void *>(clearCamera)},
@@ -326,11 +341,16 @@ void bindWindow(nb::module_ &m)
         .value("AGX", T::AgX);
 
     bindCamera(m);
+    bindEvents(m);
 
     nb::class_<Window, PySceneWindow> cls(
-        m, "SceneWindow", nb::is_weak_referenceable(),
+        m, "SceneWindow", nb::is_weak_referenceable(), nb::type_slots(windowSlots),
         "A window with a scene, lights and a camera moved with the mouse.\n\n"
-        "It stays hidden until run(). Change it right after creating it, or in on_setup() of a subclass.");
+        "It stays hidden until run() or show(). The on_...() methods say what happens in it: override\n"
+        "them in a subclass, or use them as decorators on a window:\n\n"
+        "    @window.on_update\n"
+        "    def move(dt): ...\n\n"
+        "A class that overrides a method cannot also use it as a decorator.");
     cls
         // Not nb::init: it would create a plain GLFWSceneWindow unless the class is subclassed in Python
         .def(
@@ -366,28 +386,27 @@ void bindWindow(nb::module_ &m)
         .def(
             "make_current", [](Window &self) { open(self); },
             "Textures, environments and shaders made from now on belong to this window.")
-        .def("close", &ivfui::GLFWSceneWindow::close)
-        // Overridden in subclasses; they must exist here for nanobind to look them up
-        .def("on_setup", [](Window &) {}, "Create the scene; called once before the first frame.")
-        .def("on_update", [](Window &, double) {}, "dt"_a, "Called before each frame.")
+        .def(
+            "close",
+            [](Window &self) {
+                if (self.ref())
+                    self.close();
+                raisePending(); // of on_close()
+            },
+            "Close the window; the frame being drawn is finished.")
+        .def(
+            "show", [](const std::shared_ptr<Window> &self) { show(self); },
+            "Open the window without waiting: run() of any window draws all that are open.")
         .def(
             "run",
-            [](std::shared_ptr<ivfui::GLFWSceneWindow> self) {
-                auto *window = static_cast<PySceneWindow *>(self.get());
-                if (!window->ref())
-                    throw std::runtime_error("The window is closed");
-                if (!window->added)
-                {
-                    application().app->addWindow(self);
-                    window->added = true;
-                }
-                window->show();
+            [](std::shared_ptr<Window> self) {
+                if (application().running)
+                    throw std::runtime_error("The windows are running already; show() opens another one");
+                show(self);
                 self.reset();
-                struct Cleanup {
-                    ~Cleanup() { destroyClosed(); }
-                } cleanup;
                 run();
-            })
+            },
+            "Open the window and draw all open windows until they are closed.")
         .def(
             "render",
             [](Window &self, bool ui) {
@@ -405,6 +424,7 @@ void bindWindow(nb::module_ &m)
             },
             nb::kw_only(), "ui"_a = false, "Draw a frame and return it as an array (height, width, 3) of uint8.");
 
+    bindWindowEvents(cls);
     bindWindowLights(cls);
     bindWindowImage(cls);
 

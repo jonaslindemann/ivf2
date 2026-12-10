@@ -78,6 +78,12 @@ private:
 
 public:
     /**
+     * @brief Write the view and projection matrices to the current render context. update() does
+     *        it in each frame; needed only to use the camera before the first one.
+     */
+    void applyMatrices();
+
+    /**
      * @brief Construct a CameraManipulator for the given GLFW window.
      * @param window Pointer to the GLFW window.
      */

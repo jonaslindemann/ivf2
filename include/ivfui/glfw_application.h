@@ -57,6 +57,12 @@ public:
     void addWindow(GLFWWindowPtr window);
 
     /**
+     * @brief Let go of a window, for example one that was closed, so that it can be freed. It
+     *        gets no more frames or events. Not to be called from a window's callbacks.
+     */
+    void removeWindow(const GLFWWindowPtr &window);
+
+    /**
      * @brief Run the main application loop until all windows are closed.
      *
      * In a browser (Emscripten) the page drives the frames: loop() hands frame() to the
@@ -130,6 +136,9 @@ public:
      * @return GLFWWindowPtr Shared pointer to the GLFWWindow.
      */
     GLFWWindowPtr get(GLFWwindow *window);
+
+    /** @brief Forget one window, also when it is destroyed already. */
+    void removeWindow(const GLFWWindowPtr &window);
 
     /**
      * @brief Forget all windows (called by ~GLFWApplication before glfwTerminate()).

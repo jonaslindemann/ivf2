@@ -12,7 +12,7 @@ find_package(nanobind CONFIG REQUIRED)
 # Split mode: one binary for Python 3.10 and later, the rest is in the package nanobind-backend
 nanobind_add_module(_ivf2 BACKEND_MODULE nanobind_backend NB_DOMAIN ivf2
     src/module.cpp src/support.cpp src/materials.cpp src/nodes.cpp src/primitives.cpp
-    src/models.cpp src/lights.cpp src/effects.cpp src/window.cpp)
+    src/models.cpp src/lights.cpp src/effects.cpp src/window.cpp src/events.cpp src/events.cpp)
 target_link_libraries(_ivf2 PRIVATE ivf2::ivfui ivf2::ivf)
 target_include_directories(_ivf2 PRIVATE src)
 ivf2_apply_compiler_settings(_ivf2)

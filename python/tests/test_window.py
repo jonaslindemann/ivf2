@@ -424,6 +424,328 @@ def test_shader_material_and_logging():
     """)
 
 
+# --- Events and picking ---------------------------------------------------------------------------
+
+
+def test_decorators_and_overrides():
+    check("""
+        import ivf2
+        calls = []
+        class Window(ivf2.SceneWindow):
+            def on_setup(self):
+                super().on_setup()
+                calls.append("setup")
+            def on_key(self, event):
+                super().on_key(event)
+                calls.append(("method", event.key.name))
+        window = Window(160, 120, "events")
+
+        @window.on_update
+        def update(dt):
+            calls.append("update")
+            if calls.count("update") == 3:
+                window.close()
+        assert callable(update) and update.__name__ == "update"  # the function is kept
+
+        @window.on_update
+        def second(dt):
+            calls.append("second")
+
+        @window.on_resize
+        def resize(width, height):
+            calls.append((width, height))
+
+        @window.on_close
+        def closed():
+            calls.append("close")
+
+        window._key(ivf2.Key.K)
+        window.run()
+        assert calls == [("method", "K"), "setup", (160, 120), *["update", "second"] * 2, "update", "close",
+                         "second"], calls
+    """)
+
+
+def test_keys():
+    check("""
+        import ivf2
+        window = ivf2.SceneWindow(160, 120, "keys")
+        seen = []
+        window.on_key(lambda event: seen.append(event))
+        window.on_key_release(lambda event: seen.append(event.key))
+        window._key(ivf2.Key.UP, 0)  # pressed elsewhere
+        window._key(ivf2.Key.UP, 1, 0x01 | 0x02)
+        window._key(ivf2.Key.UP, 2)
+        window._key(ivf2.Key.UP, 0)
+        press, repeat, release = seen
+        assert press.key is ivf2.Key.UP and release is ivf2.Key.UP
+        assert (press.shift, press.control, press.alt, press.super) == (True, True, False, False)
+        assert repeat.repeat and not press.repeat
+        assert "UP" in repr(press)
+        assert ivf2.Key.DIGIT_7.value == ord("7") and ivf2.Key.Z.value == ord("Z") and ivf2.Key.F12.value == 301
+    """)
+
+
+def test_mouse():
+    check("""
+        import ivf2
+        window = ivf2.SceneWindow(160, 120, "mouse")
+        seen = []
+        for name in ("mouse_press", "mouse_release", "mouse_move", "mouse_drag", "click", "double_click", "scroll"):
+            getattr(window, "on_" + name)(lambda event, name=name: seen.append((name, event)))
+        names = lambda: [name for name, _ in seen]
+        left = ivf2.MouseButton.LEFT
+
+        window._mouse_move(80, 60)
+        move = seen[0][1]
+        assert names() == ["mouse_move"] and (move.x, move.y) == (80, 60) and move.button is None
+        assert window.mouse_position == (80, 60)
+
+        # A click: as good as no movement
+        seen.clear()
+        window._mouse_button(left, 1, 0x02)
+        window._mouse_move(81, 61)
+        window._mouse_button(left, 0)
+        assert names() == ["mouse_press", "mouse_move", "mouse_drag", "mouse_release", "click"], names()
+        assert seen[0][1].button is left and seen[0][1].control
+        assert (seen[2][1].dx, seen[2][1].dy, seen[2][1].button) == (1, 1, left)
+
+        # The second one soon after it
+        seen.clear()
+        window._mouse_button(left, 1)
+        window._mouse_button(left, 0)
+        assert names() == ["mouse_press", "double_click", "mouse_release", "click"], names()
+
+        # Dragging is no click, even back to the start
+        seen.clear()
+        window._mouse_button(ivf2.MouseButton.RIGHT, 1)
+        window._mouse_move(120, 60)
+        window._mouse_move(81, 61)
+        window._mouse_button(ivf2.MouseButton.RIGHT, 0)
+        assert "click" not in names() and names().count("mouse_drag") == 2
+
+        seen.clear()
+        window._scroll(0, -1)
+        assert names() == ["scroll"] and seen[0][1].dy == -1
+        window._mouse_move(500, 60)
+        assert window.mouse_position is None
+    """)
+
+
+def test_picking():
+    check("""
+        import ivf2, numpy as np
+        window = ivf2.SceneWindow(160, 120, "picking")
+        window.axis_visible = window.grid_visible = True
+        assert window.pick(80, 60) is None
+        front = ivf2.Box((0.5, 0.5, 0.5), name="front", position=(0, 0, 2))
+        back = ivf2.Box((1, 1, 0.5))
+        group = ivf2.CompositeNode()
+        group.add(front)
+        window.add(group)
+        window.add(back)
+        window.camera.position = (0, 0, 10)
+        window.camera.target = (0, 0, 0)
+        hit = window.pick(80, 60)
+        assert hit.node is front and hit.exact and hit.triangle is not None
+        np.testing.assert_allclose(hit.position, (0, 0, 2.5), atol=1e-3)
+        np.testing.assert_allclose(hit.normal, (0, 0, 1), atol=1e-5)
+        assert abs(hit.distance - (7.5 - window.camera.near)) < 1e-3 and "Box" in repr(hit)
+        assert window.pick(80, 60, skip=front).node is back
+        assert window.pick(80, 60, skip=group).node is back
+        assert window.pick(80, 60, skip=[group, back]) is None
+        assert window.pick(80, 60, max_distance=1) is None
+        assert window.pick(1, 1) is None
+        window.render()
+        front.position = (50, 0, 0)  # not drawn there yet
+        assert window.pick(80, 60).node is back
+
+        clicked = []
+        window.on_click(lambda event: clicked.append(event))
+        window._mouse_move(80, 60)
+        window._mouse_button(ivf2.MouseButton.LEFT, 1)
+        window._mouse_button(ivf2.MouseButton.LEFT, 0)
+        event, = clicked
+        assert event.hit.node is back and event.hit.node is back
+    """)
+
+
+@pytest.mark.parametrize("style", ["decorator", "override"])
+def test_hover(style):
+    check(f"""
+        import gc, ivf2
+        events = []
+        if {style!r} == "override":
+            class Window(ivf2.SceneWindow):
+                def on_enter_node(self, node):
+                    events.append(("enter", node.name))
+                def on_leave_node(self, node):
+                    events.append(("leave", node.name))
+            window = Window(160, 120, "hover")
+        else:
+            window = ivf2.SceneWindow(160, 120, "hover")
+            window.on_enter_node(lambda node: events.append(("enter", node.name)))
+            window.on_leave_node(lambda node: events.append(("leave", node.name)))
+        window.add(ivf2.Cube(name="cube"))
+        window.render()
+        window._mouse_move(80, 60)
+        window.render()
+        assert events == [("enter", "cube")], events
+        window.scene.clear()  # freed while the mouse is over it
+        gc.collect()
+        window.add(ivf2.Sphere(name="sphere"))
+        window._mouse_move(81, 60)
+        window.render()
+        assert events[1:] == [("leave", "cube"), ("enter", "sphere")], events
+        window._mouse_move(1, 1)
+        window.render()
+        assert events[-1] == ("leave", "sphere"), events
+    """)
+
+
+def test_exceptions_in_events():
+    check("""
+        import ivf2
+        window = ivf2.SceneWindow(160, 120, "errors")
+        calls = []
+
+        @window.on_key
+        def fail(event):
+            raise KeyError("from on_key")
+
+        @window.on_key
+        def after(event):
+            calls.append(event)
+
+        for _ in range(2):  # the window goes on working
+            try:
+                window._key(ivf2.Key.K)
+            except KeyError as error:
+                assert "from on_key" in str(error)
+            else:
+                raise AssertionError("no exception")
+        assert calls == []
+
+        @window.on_close
+        def closing():
+            raise ValueError("from on_close")
+        try:
+            window.close()
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("no exception")
+    """)
+
+
+def test_changes_in_callbacks():
+    check("""
+        import ivf2
+        window = ivf2.SceneWindow(160, 120, "first")
+        cubes = [ivf2.Cube() for _ in range(3)]
+        for cube in cubes:
+            window.add(cube)
+        frames = []
+        others = []
+
+        @window.on_update
+        def update(dt):
+            frames.append(dt)
+            if cubes:
+                window.remove(cubes.pop())
+            if len(frames) == 2:  # a second window, opened and drawn while the first draws a frame
+                other = ivf2.SceneWindow(100, 100, "second")
+                other.add(ivf2.Sphere())
+                assert other.render().any()
+                other.on_update(lambda dt: others.append(dt))
+                other.show()
+                others.append(other)
+            if len(frames) == 4:
+                try:
+                    window.run()
+                except RuntimeError as error:
+                    assert "running" in str(error)
+                else:
+                    raise AssertionError("ran twice")
+                window.close()
+            window.on_key(lambda event: None)
+
+        @window.on_close
+        def close():
+            others[0].close()
+
+        window.run()
+        assert len(frames) == 4 and len(others) >= 3, (frames, others)
+
+        # A closed window goes at once, the other one stays
+        first, second = ivf2.SceneWindow(100, 100, "first"), ivf2.SceneWindow(100, 100, "second")
+        first.on_update(lambda dt: first.close())
+        frames.clear()
+
+        @second.on_update
+        def still_open(dt):
+            frames.append(dt)
+            if len(frames) == 3:
+                try:
+                    first.lights
+                except RuntimeError as error:
+                    assert "closed" in str(error)
+                else:
+                    raise AssertionError("still there")
+                second.close()
+        first.show()
+        second.run()
+        assert len(frames) == 3
+    """)
+
+
+def test_closed_windows_are_freed():
+    check("""
+        import gc, weakref, ivf2
+        references = []
+        def use():
+            window = ivf2.SceneWindow(160, 120, "freed")
+            node = ivf2.Cube()
+            window.add(node)
+            events = []
+
+            @window.on_update
+            def update(dt):
+                window.close()
+            window.on_mouse_move(events.append)
+            window._mouse_move(80, 60)
+            references.extend([weakref.ref(window), weakref.ref(update)])
+            window.run()
+            return events[0]
+        event = use()
+        gc.collect()
+        assert [reference() for reference in references] == [None, None]
+        try:
+            event.hit
+        except RuntimeError as error:
+            assert "gone" in str(error)
+
+        # Also without being run: the cycle window, function, window is seen by the collector
+        window = ivf2.SceneWindow(160, 120, "cycle")
+        window.on_click(lambda event, window=window: window.close())
+        reference = weakref.ref(window)
+        del window
+        gc.collect()
+        assert reference() is None
+    """)
+
+
+def test_show():
+    check(
+        """
+        import ivf2
+        ivf2.show(ivf2.Cube(), ivf2.Sphere(position=(3, 0, 0)), title="shown", width=160, height=120)
+        assert "show" in ivf2.__all__
+        """,
+        IVF2_EXIT_AFTER_FRAMES="3",
+    )
+
+
 EXAMPLES = pathlib.Path(__file__).parents[1] / "examples"
 
 

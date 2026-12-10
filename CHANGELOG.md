@@ -19,6 +19,8 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   before its first frame, so lights, textures and effects can be set up without a subclass.
 - `ivf::GlOwner` (`ivf/gl_owner.h`) remembers the render context of OpenGL objects and frees them
   there.
+- `GLFWApplication::removeWindow()` lets go of a closed window, so that it can be freed while the
+  application goes on; `CameraManipulator::applyMatrices()`.
 - Inspector properties for `Disk`, and the sweep angle of `CappedCylinder`.
 
 ### Changed
@@ -28,6 +30,9 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   no longer terminates GLFW for the other windows.
 - `GLFWSceneWindow` writes changed lights to the shaders before each frame;
   `LightManager::apply()` is no longer needed after changing them in a scene window.
+- `GLFWSceneWindow::pick()` tests the scene as it is now instead of the items of the last frame,
+  also before the first one, and leaves out the window's own axis, grid and 3D cursor.
+- `onLeaveNode()` is also called when selection is turned off while the mouse is over a node.
 
 ### Fixed
 
@@ -38,6 +43,10 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   and instanced meshes released while another window is current no longer delete that window's
   OpenGL objects, and can be released after their window is closed. Skyboxes, billboards,
   particle systems and instanced meshes can be drawn in another window afterwards.
+- Removing a node from the scene while the mouse is over it, or changing the scene before `pick()`,
+  no longer leaves the window with pointers to freed nodes.
+- Nodes added after `onSetup()` can be selected with the selection buffer (`SelectionMethod::Buffer`).
+- Windows can be added to the application from the callbacks of another window.
 - Changing the size of a `Cube` in the scene inspector changes the cube.
 
 ## [2.0.0-beta.3] - 2026-12-09

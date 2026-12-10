@@ -14,8 +14,11 @@
 #include <ivfui/glfw_scene_window.h>
 
 #include <stdexcept>
+#include <string>
 
 namespace {
+
+std::shared_ptr<ivfui::GLFWApplication> g_app;
 
 // A red sphere (unlit colours would do, but this is what applications draw)
 class SphereWindow : public ivfui::GLFWSceneWindow {
@@ -254,9 +257,122 @@ IVF_TEST(changed_lights_need_no_apply)
     IVF_CHECK(red(*point) > red(*dark) + 50);
 }
 
+namespace {
+
+// A hidden window has no mouse: this one is told where it is
+class MouseWindow : public SphereWindow {
+public:
+    using SphereWindow::SphereWindow;
+    int entered{0}, left{0};
+    std::string leftName;
+
+    void onEnterNode(ivf::Node *) override { ++entered; }
+    void onLeaveNode(ivf::Node *node) override
+    {
+        ++left;
+        leftName = node->name(); // the node must still exist
+    }
+    void moveTo(double x, double y) { doMousePosition(x, y); }
+    void click(ivf::InputAction action) { doMouseButton(ivf::MouseButton::Left, action, ivf::Modifiers(0)); }
+
+protected:
+    bool cursorOverWindow() override { return true; }
+};
+
+} // namespace
+
+IVF_TEST(picking_follows_the_scene)
+{
+    auto window = makeWindow();
+    IVF_CHECK(window->prepare());
+    const auto middle = [&] { return window->pick(80, 60); };
+    IVF_CHECK(!middle());
+
+    // Before the first frame
+    auto cube = ivf::Cube::create();
+    window->add(cube);
+    auto hit = middle();
+    IVF_CHECK(hit.node == cube.get());
+    const float distance = glm::length(window->cameraManipulator()->cameraPosition()) - hit.distance;
+    IVF_CHECK(distance > 0.4f && distance < 1.8f);
+
+    // Removed, freed and moved nodes since the last frame
+    IVF_CHECK(window->renderToImage().has_value());
+    window->scene()->clear(); // the sphere of onSetup(), too
+    cube.reset();
+    IVF_CHECK(!middle());
+    auto sphere = ivf::Sphere::create(0.5);
+    window->add(sphere);
+    IVF_CHECK(middle().node == sphere.get());
+    sphere->setPos(glm::vec3(50.0f, 0.0f, 0.0f));
+    IVF_CHECK(!middle());
+
+    // The window's own helpers are no part of the scene
+    window->clear();
+    window->enableAxis();
+    window->enableGrid();
+    window->enableCursor();
+    IVF_CHECK(!middle());
+}
+
+IVF_TEST(hovered_node_can_be_removed)
+{
+    for (const auto method : {ivfui::SelectionMethod::Ray, ivfui::SelectionMethod::Buffer})
+    {
+        auto window = std::make_shared<MouseWindow>(160, 120, "test_window");
+        window->setSelectionMethod(method);
+        window->setSelectionEnabled(true);
+        IVF_CHECK(window->renderToImage().has_value());
+        window->scene()->clear();
+        auto cube = ivf::Cube::create();
+        cube->setName("cube");
+        window->add(cube);
+        window->moveTo(80, 60);
+        window->entered = window->left = 0;
+        IVF_CHECK(window->renderToImage().has_value());
+        IVF_CHECK(window->entered == 1);
+
+        window->remove(cube);
+        cube.reset();
+        window->moveTo(81, 60);
+        IVF_CHECK(window->renderToImage().has_value());
+        IVF_CHECK(window->left >= 1 && window->leftName == "cube");
+        window->click(ivf::InputAction::Press);
+        window->click(ivf::InputAction::Release);
+
+        // Turning selection off ends the hover state
+        cube = ivf::Cube::create();
+        cube->setName("second");
+        window->add(cube);
+        window->moveTo(80, 60);
+        IVF_CHECK(window->renderToImage().has_value());
+        IVF_CHECK(window->entered == 2);
+        window->setSelectionEnabled(false);
+        IVF_CHECK(window->renderToImage().has_value());
+        IVF_CHECK(window->leftName == "second");
+    }
+}
+
+IVF_TEST(removed_windows_are_freed)
+{
+    auto &app = g_app;
+    auto window = makeWindow();
+    const std::weak_ptr<SphereWindow> weak = window;
+    app->addWindow(window);
+    IVF_CHECK(app->frame());
+    window->close();
+    IVF_CHECK(!app->frame());
+    window->destroy();
+    app->removeWindow(window);
+    window.reset();
+    IVF_CHECK(weak.expired());
+}
+
 int main()
 {
-    auto app = ivfui::GLFWApplication::create();
+    g_app = ivfui::GLFWApplication::create();
     ivfui::GLFWWindow::setCreateHidden(true);
-    return ivftest::runAll();
+    const int result = ivftest::runAll();
+    g_app.reset(); // before the statics it uses are gone
+    return result;
 }

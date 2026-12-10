@@ -133,7 +133,7 @@ A `RayHit` holds the `node` (the drawn node, as in hover events), the `mesh`, th
 | `includeTransparent` | true | Pick transparent objects |
 | `boundsFallback` | true | Nodes without triangles (lines, points, custom nodes) are hit at their bounding box (`hit.exact` is false) |
 
-Background objects (a sky) and overlays are never picked. Picking tests the items of the last drawn frame in the transform they were drawn with, so instanced copies, animated nodes, and deformed or skinned meshes (glTF characters) are hit where they appear on screen.
+Background objects (a sky) and overlays are never picked. Nor are the window's own axis, grid and 3D cursor. Picking tests the scene as it is when `pick()` is called, so instanced copies, animated nodes, and deformed or skinned meshes (glTF characters) are hit where they appear on screen.
 
 Rays work outside windows too: `ivf::pick(queue, ray)` tests any `RenderQueue`, `pickAll()` returns every hit sorted by distance, and `cameraRay(x, y)` or `ivf::rayFromScreen()` make camera rays. A `Ray` can start anywhere, for example straight down from above to find the ground under an object.
 

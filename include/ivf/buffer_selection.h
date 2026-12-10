@@ -114,8 +114,8 @@ public:
 
     /**
      * @brief Rebuild the node-ID map from the current scene graph.
-     * Call this after adding or removing nodes from the scene, without
-     * recreating the GPU framebuffer.
+     * The map holds raw pointers: call this before drawing ids when nodes may have been added
+     * or removed (GLFWSceneWindow does it each time it draws the selection buffer).
      */
     void refresh();
 

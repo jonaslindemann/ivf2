@@ -7,9 +7,8 @@ Written December 2026, after 2.0.0-beta.3, from a read of the ivf2 tree and of t
 documentation. Phase 0 tested the assumptions marked *(to verify)* there; its findings are
 in its *Done:* note.
 
-**Status (December 2026):** phase 0 and the scene part of phase 1 are done (see their *Done:* notes; windows on
-macOS are untested). Next: windows and events (1.3).
-Phase 1 is next. Decisions 1, 3, 4, 5 and 7 are taken; the work follows the proposals of the
+**Status (December 2026):** phases 0 and 1 are done (see their *Done:* notes; windows on macOS are
+untested). Next: phase 2. Decisions 1, 3, 4, 5 and 7 are taken; the work follows the proposals of the
 others (see the end).
 
 ## Goals and constraints
@@ -260,6 +259,28 @@ run from a wheel, and the pytest suite passes on three platforms.
   `MissingFileError`, which is both `ivf2.Error` and `FileNotFoundError`.
 - **Rotation:** `euler_angles` in degrees, or `quaternion` as (x, y, z, w) like SciPy.
 - **Type hints:** `_ivf2.pyi` is generated during the build; the package has `py.typed`.
+
+*Done:* windows and events (December 2026), the rest of phase 1 (`on_ui` comes with ImGui in phase 2):
+
+- **One name for both styles:** `on_key()` and the others are methods to override; called with a
+  function, the base method keeps it, which makes it a decorator (`@window.on_key`). A class that
+  overrides a method cannot use the decorator of the same name; `super().on_key(event)` does nothing.
+- **Events** (`events.cpp`): setup, update, resize, close, key and its release, mouse press, release,
+  move, drag, click, double click, scroll, entering and leaving a node. Objects with named values
+  (`event.key`, `event.control`, `event.x`) instead of long argument lists. A click is a press and
+  release in one place, because dragging moves the camera. Input meant for panels is left out.
+- **Picking:** `window.pick(x, y, skip=...)` and `event.hit` return a `Hit` or `None`. `event.hit` is
+  looked up when asked for.
+- **In the library:** picking, hovering and the selection buffer used pointers from earlier frames;
+  Python removes nodes whenever it likes, so they follow the scene now (see the changelog).
+- **Lifetime:** functions added with decorators are visible to Python's garbage collector. A closed
+  window disappears, drops them and is let go by the application. Its scene stays readable.
+- **Several windows:** `window.show()` opens one without waiting; `run()` draws all that are open.
+- **Exceptions** from events end `run()` like those of `on_update()`. Keeping the window open in
+  interactive use belongs to the notebook phase.
+- `ivf2.show(node, ...)`, and the example `picking1`.
+- **Tests** send input through private methods (`_key()`, `_mouse_move()`, ...), since hidden windows
+  get none.
 - **Tests:** `test_scene.py` and `test_classes.py` need no OpenGL; `test_window.py` also runs the
   scripts in `python/examples` (`hello`, `primitives1`, `textures1`, `mesh1`, `gltf1`).
 

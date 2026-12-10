@@ -24,10 +24,17 @@ using namespace ivfui;
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <utility>
 #include <vector>
 #include <glm/gtx/intersect.hpp>
 
 using namespace ivf;
+
+// The node as a shared pointer, so that it stays while callbacks change the scene
+static ivf::NodePtr sharedNode(ivf::Node *node)
+{
+    return node != nullptr ? node->weak_from_this().lock() : nullptr;
+}
 
 // Recursively update behaviors on all nodes in the scene graph.
 static void updateSceneBehaviors(ivf::CompositeNode* composite, float dt)
@@ -46,7 +53,7 @@ GLFWSceneWindow::GLFWSceneWindow(int width, int height, const std::string &title
     : GLFWWindow(width, height, title, monitor, shared), m_scene(nullptr), m_camManip(nullptr), m_uiWindows(),
       m_bufferSelection(nullptr), m_frameBuffer(nullptr), m_postProcessor(nullptr), m_mainMenu(nullptr),
       m_sceneControlPanel(nullptr), m_cameraWindow(nullptr), m_effectInspector(nullptr), m_sceneInspector(nullptr),
-      m_clearColor(0.07f, 0.13f, 0.17f, 1.0f), m_selectionEnabled(false), m_lastNode(nullptr), m_currentNode(nullptr),
+      m_clearColor(0.07f, 0.13f, 0.17f, 1.0f), m_selectionEnabled(false),
       m_renderToTexture(false), m_selectionRendering(false), m_showAxis(false), m_showGrid(false), m_showMainMenu(false),
       m_axis(nullptr), m_grid(nullptr), m_cursor(nullptr), m_gridSnapValue(0.1f), m_snapToGrid(false),
       m_lockPosXZ(false), m_currentIntersectionPoint(0.0f, 0.0f, 0.0f), m_inputDialog(nullptr), m_effects()
@@ -369,6 +376,7 @@ void ivfui::GLFWSceneWindow::renderSelection(bool collectFresh)
     renderContext()->shaders()->applyProgram("basic");
     if (collectFresh)
         collectScene();
+    m_bufferSelection->refresh(); // nodes come and go after setup
     m_selectionRenderer->execute(m_queue, cameraFrustum());
     m_renderStats.selection = m_selectionRenderer->stats();
 }
@@ -885,6 +893,7 @@ bool ivfui::GLFWSceneWindow::prepare()
     if (!this->renderContext()->setupDefaults())
         return false;
     m_prepared = true;
+    m_camManip->applyMatrices(); // pick() and cameraRay() work before the first frame
 
     m_axis = ivf::Axis::create();
     m_grid = ivf::Grid::create();
@@ -1168,10 +1177,6 @@ const std::vector<SceneWindowExtensionPtr> &GLFWSceneWindow::extensions() const
 
 void GLFWSceneWindow::doPostSetup()
 {
-    // Rebuild the selection node map after onSetup() has added all nodes.
-    // initialize() ran before onSetup(), so user nodes were not yet in the scene.
-    if (m_selectionEnabled)
-        m_bufferSelection->refresh();
     GLFWWindow::doPostSetup();
 }
 
@@ -1304,6 +1309,17 @@ bool ivfui::GLFWSceneWindow::cursorOverWindow()
     return mouseX() >= 0 && mouseY() >= 0 && mouseX() < w && mouseY() < h;
 }
 
+void ivfui::GLFWSceneWindow::hoverNode(ivf::NodePtr node)
+{
+    // The callbacks may remove nodes or change the selection settings: the local pointers keep
+    // the nodes, and m_lastNode is up to date before they run
+    const auto left = std::exchange(m_lastNode, node);
+    if (left)
+        this->doLeaveNode(left.get());
+    if (node)
+        this->doEnterNode(node.get());
+}
+
 void ivfui::GLFWSceneWindow::updateSelection()
 {
     // Render the selection buffer only when the result can have changed: after input
@@ -1330,32 +1346,14 @@ void ivfui::GLFWSceneWindow::updateSelection()
     if (!cursorOverWindow())
         m_currentNode = nullptr;
     else if (useBuffer)
-        m_currentNode = m_bufferSelection->nodeAtPixel(mouseX(), mouseY());
+        m_currentNode = sharedNode(m_bufferSelection->nodeAtPixel(mouseX(), mouseY()));
     else
-        m_currentNode = pick(mouseX(), mouseY()).node;
+        m_currentNode = sharedNode(pick(mouseX(), mouseY()).node);
 
-    if (m_currentNode != nullptr)
-    {
-        if (m_currentNode != m_lastNode)
-        {
-            if (m_lastNode != nullptr)
-                this->doLeaveNode(m_lastNode);
-            this->doEnterNode(m_currentNode);
-            m_lastNode = m_currentNode;
-        }
-        else
-        {
-            this->doOverNode(m_currentNode);
-        }
-    }
+    if (m_currentNode && m_currentNode == m_lastNode)
+        this->doOverNode(m_currentNode.get());
     else
-    {
-        if (m_lastNode != nullptr)
-        {
-            this->doLeaveNode(m_lastNode);
-            m_lastNode = nullptr;
-        }
-    }
+        hoverNode(m_currentNode);
 
     if (useBuffer)
     {
@@ -1386,7 +1384,22 @@ ivf::Ray ivfui::GLFWSceneWindow::cameraRay(double x, double y)
 
 ivf::RayHit ivfui::GLFWSceneWindow::pick(double x, double y, const ivf::PickOptions &options)
 {
-    return ivf::pick(m_queue, cameraRay(x, y), options);
+    // Not m_queue: its items point to nodes and meshes that may be gone since the last frame
+    ivf::RenderQueue queue;
+    ivf::CollectState state;
+    state.world = renderContext()->transforms()->modelMatrix();
+    m_scene->collect(queue, state);
+
+    // The window's own helpers are not part of the application's scene; their lines would be
+    // hit anywhere in their bounding box, and the 3D cursor is always under the mouse
+    ivf::PickOptions sceneOnly = options;
+    sceneOnly.skip = [this, &options](const ivf::DrawItem &item) {
+        for (auto node = sharedNode(item.node); node; node = node->parent())
+            if (node == m_axis || node == m_grid || node == m_cursor)
+                return true;
+        return options.skip && options.skip(item);
+    };
+    return ivf::pick(queue, cameraRay(x, y), sceneOnly);
 }
 
 void ivfui::GLFWSceneWindow::doDrawComplete()
@@ -1394,7 +1407,10 @@ void ivfui::GLFWSceneWindow::doDrawComplete()
     if (m_selectionEnabled)
         updateSelection();
     else
+    {
         m_currentNode = nullptr;
+        hoverNode(nullptr);
+    }
 
     GLFWWindow::doDrawComplete();
 }
@@ -1650,20 +1666,20 @@ void ivfui::GLFWSceneWindow::doMouseButton(ivf::MouseButton button, ivf::InputAc
     // scene may have changed since: pick the node under the cursor again for the click.
     if (action == ivf::InputAction::Press && m_selectionEnabled && m_selectionMethod == SelectionMethod::Ray)
     {
-        m_currentNode = cursorOverWindow() ? pick(mouseX(), mouseY()).node : nullptr;
+        m_currentNode = cursorOverWindow() ? sharedNode(pick(mouseX(), mouseY()).node) : nullptr;
     }
     else if (action == ivf::InputAction::Press && m_selectionEnabled)
     {
         m_selectionRendering = true;
         m_bufferSelection->begin();
         this->renderSelection(true);
-        m_currentNode = cursorOverWindow() ? m_bufferSelection->nodeAtPixel(mouseX(), mouseY()) : nullptr;
+        m_currentNode = cursorOverWindow() ? sharedNode(m_bufferSelection->nodeAtPixel(mouseX(), mouseY())) : nullptr;
         m_bufferSelection->end();
         m_selectionRendering = false;
     }
 
-    if (action == ivf::InputAction::Press && m_currentNode)
-        m_currentNode->notifyClick(m_currentNode, button);
+    if (const auto node = m_currentNode; node && action == ivf::InputAction::Press)
+        node->notifyClick(node.get(), button);
 
     if (m_boxSelectEnabled && button == ivf::MouseButton::Left) {
         if (action == ivf::InputAction::Press) {

@@ -188,12 +188,21 @@ int GLFWApplication::loop()
 #endif
 }
 
+void GLFWApplication::removeWindow(const GLFWWindowPtr &window)
+{
+    const auto keep = window; // may be a reference into m_windows
+    std::erase(m_windows, keep);
+    GLFWWindowTracker::instance()->removeWindow(keep);
+}
+
 bool GLFWApplication::frame()
 {
     bool hasOpenWindows = false;
 
-    for (auto &window : m_windows)
+    // By index and with a copy: callbacks may add windows
+    for (size_t i = 0; i < m_windows.size(); ++i)
     {
+        const auto window = m_windows[i];
         if (window->lastError() != 0)
             m_error = window->lastError();
 
@@ -225,6 +234,11 @@ void GLFWApplication::pollEvents()
 void GLFWApplication::hint(int hint, int value)
 {
     glfwWindowHint(hint, value);
+}
+
+void GLFWWindowTracker::removeWindow(const GLFWWindowPtr &window)
+{
+    std::erase_if(m_windowMap, [&](const auto &entry) { return entry.second == window; });
 }
 
 void GLFWWindowTracker::addWindow(GLFWWindowPtr window)

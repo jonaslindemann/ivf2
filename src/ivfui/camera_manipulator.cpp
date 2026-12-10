@@ -58,6 +58,23 @@ void ivfui::CameraManipulator::updateLookAt()
     xfmMgr->enableModelMatrix();
 }
 
+void ivfui::CameraManipulator::applyMatrices()
+{
+    // Not updateProjectMatrix(): update() has to see the new size to set the viewport
+    int width = 0, height = 0;
+    glfwGetFramebufferSize(m_window, &width, &height);
+    if (width > 0 && height > 0)
+    {
+        auto *xfmMgr = RenderContext::currentOrFallback()->transforms();
+        xfmMgr->enableProjectionMatrix();
+        xfmMgr->identity();
+        xfmMgr->perspective(static_cast<float>(m_fov), static_cast<float>(width) / static_cast<float>(height),
+                            static_cast<float>(m_nearZ), static_cast<float>(m_farZ));
+        xfmMgr->enableModelMatrix();
+    }
+    updateLookAt();
+}
+
 void CameraManipulator::update()
 {
     TransformManager *xfmMgr = RenderContext::currentOrFallback()->transforms();

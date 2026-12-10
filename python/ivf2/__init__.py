@@ -11,8 +11,18 @@ from . import _ivf2
 from ._ivf2 import *  # noqa: F403
 
 __all__ = [name for name in dir(_ivf2) if not name.startswith("_")]  # noqa: PLE0605
+__all__ += ["show"]
 
 _logger = _logging.getLogger("ivf2")
+
+
+def show(*nodes: _ivf2.Node, title: str = "ivf2", width: int = 1024, height: int = 768) -> None:
+    """Show nodes in a window, with the camera moved to see all of them, until it is closed."""
+    window = _ivf2.SceneWindow(width, height, title)
+    for node in nodes:
+        window.add(node)
+    window.zoom_to_extent()
+    window.run()
 
 
 def _log(level, message, context):

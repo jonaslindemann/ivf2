@@ -78,8 +78,9 @@ private:
 
     bool m_selectionEnabled{false}; ///< Selection mode enabled.
     SelectionMethod m_selectionMethod{SelectionMethod::Buffer}; ///< See setSelectionMethod().
-    ivf::Node *m_lastNode;          ///< Last node under the cursor.
-    ivf::Node *m_currentNode;       ///< Current node under the cursor.
+    // Shared: a node can be removed from the scene while the mouse is over it
+    ivf::NodePtr m_lastNode;    ///< The node that got onEnterNode() and not yet onLeaveNode().
+    ivf::NodePtr m_currentNode; ///< Node under the cursor.
 
     // Box selection
     bool m_boxSelectEnabled{false};
@@ -146,7 +147,7 @@ private:
     glm::mat4 m_selectionView{0.0f}; ///< View matrix of the last selection render.
     glm::mat4 m_selectionProj{0.0f}; ///< Projection matrix of the last selection render.
     void updateSelection();
-    bool cursorOverWindow();
+    void hoverNode(ivf::NodePtr node); ///< Send leave and enter events; nullptr for no node.
     void initializeSelectionBuffer();
 
     void collectScene();
@@ -248,7 +249,13 @@ public:
 
     /**
      * @brief The nearest node and surface point under window position (@p x, @p y), by ray
-     *        casting the items of the last drawn frame (see ivf::pick()).
+     *        casting the scene as it is now (see ivf::pick()).
+     *
+     * The window's axis, grid and 3D cursor are not hit.
+     *
+     * Collects the scene for each call, so nodes can be changed or removed between calls; for
+     * many rays at once collect a RenderQueue and use ivf::pick(). The node and mesh of the
+     * hit are raw pointers: keep `hit.node->shared_from_this()` to use them later.
      *
      * Works whether or not selection is enabled, e.g. to place objects where the user
      * clicks: `if (auto hit = pick(mouseX(), mouseY())) marker->setPos(hit.position);`
@@ -727,7 +734,8 @@ public:
     virtual void onOverNode(ivf::Node *node);
 
     /**
-     * @brief Called when the mouse leaves a node (override for custom behavior).
+     * @brief Called when the mouse leaves a node (override for custom behavior), also for a
+     *        node removed from the scene meanwhile, and when selection is turned off.
      * @param node Pointer to the node left.
      */
     virtual void onLeaveNode(ivf::Node *node);
@@ -755,6 +763,11 @@ public:
     virtual void onBoxSelect(std::vector<ivf::Node*> nodes);
 
 protected:
+    /**
+     * @brief True if the mouse is over the window's content; nothing is hovered or clicked otherwise.
+     */
+    virtual bool cursorOverWindow();
+
     /**
      * @brief Internal handler for mouse entering a node.
      * @param node Pointer to the node entered.

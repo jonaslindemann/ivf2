@@ -43,7 +43,6 @@ void BufferSelection::refresh()
     MapVisitor mapVisitor;
     m_scene->accept(&mapVisitor);
     m_nodeMap = mapVisitor.takeMap();
-    logInfofc("BufferSelection", "BufferSelection::refresh: {} nodes in scene", m_nodeMap.size());
 }
 
 void BufferSelection::clear()

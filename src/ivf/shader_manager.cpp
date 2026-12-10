@@ -10,6 +10,7 @@
 #include <ivf/post_shaders.h>
 #include <ivf/vertex_shader.h>
 #include <ivf/logger.h>
+#include <ivf/resources.h>
 
 #include <filesystem>
 #include <glm/glm.hpp>
@@ -120,7 +121,8 @@ Result<ProgramPtr> ShaderManager::compileProgramFromFiles(const std::string &ver
 {
     logDebug("Loading shader program '" + name + "' from " + vertexFile + " and " + fragmentFile, "ShaderManager");
 
-    auto readShader = [&](Shader &shader, const std::string &file) -> Result<void> {
+    auto readShader = [&](Shader &shader, const std::string &filename) -> Result<void> {
+        const std::string file = findResource(filename);
         std::error_code ec;
         if (!std::filesystem::exists(file, ec))
             return makeError(ErrorCode::FileNotFound, "Shader program '" + name + "': file '" + file + "' not found",

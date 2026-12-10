@@ -5,6 +5,7 @@
 #include <glad/glad.h>
 
 #include <iostream>
+#include <stdexcept>
 
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
@@ -109,8 +110,12 @@ GLFWApplication::GLFWApplication()
 
     if (!glfwInit())
     {
-        logError("Failed to initialize GLFW", "GLFWApplication");
-        exit(EXIT_FAILURE);
+        const char *description = nullptr;
+        glfwGetError(&description);
+        const std::string message = std::string("Failed to initialize GLFW") +
+                                    (description ? std::string(": ") + description : std::string());
+        logError(message, "GLFWApplication");
+        throw std::runtime_error(message);
     }
 }
 

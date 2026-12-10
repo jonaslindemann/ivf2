@@ -45,6 +45,8 @@ public:
     /**
      * @brief Factory method to create a shared pointer to a GLFWApplication instance.
      * @return std::shared_ptr<GLFWApplication> New GLFWApplication instance.
+     * @throws std::runtime_error if GLFW cannot be initialised (e.g. no display). The reason is
+     *         also logged.
      */
     [[nodiscard]] static std::shared_ptr<GLFWApplication> create();
 

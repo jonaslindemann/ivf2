@@ -22,6 +22,14 @@ target_link_libraries(image_compare PRIVATE ivf2::ivf)
 ivf2_apply_compiler_settings(image_compare)
 set_target_properties(image_compare PROPERTIES FOLDER "tests")
 
+# Windows, hidden windows and renderToImage(): needs OpenGL, so it runs with the visual tests
+add_executable(test_window ../test_window.cpp ../test_main.h)
+target_link_libraries(test_window PRIVATE ivf2::ivfui)
+ivf2_apply_compiler_settings(test_window)
+set_target_properties(test_window PROPERTIES FOLDER "tests")
+add_test(NAME test_window COMMAND test_window WORKING_DIRECTORY $<TARGET_FILE_DIR:test_window>)
+set_tests_properties(test_window PROPERTIES LABELS visual TIMEOUT 300)
+
 # ivf2_add_visual_test(<example> [FRAMES n] [TIMESTEP seconds])
 # FRAMES frames are drawn (default 30) and time advances TIMESTEP per frame (default 1/30 s).
 function(ivf2_add_visual_test example)

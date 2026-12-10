@@ -13,6 +13,7 @@
 #include <string_view>
 #include <filesystem>
 #include <iostream>
+#include <stdexcept>
 
 // ivf::Key, ivf::MouseButton, ivf::InputAction and ivf::Modifiers use GLFW's values, so the
 // callbacks convert with a cast.
@@ -63,6 +64,8 @@ bool debugContextRequested()
 #endif
 }
 
+bool g_createHidden = false; // GLFWWindow::setCreateHidden()
+
 int g_windowCount = 0; // numbers IVF2_SCREENSHOT files when there are several windows
 
 } // namespace
@@ -95,7 +98,7 @@ GLFWWindow::GLFWWindow(int width, int height, const std::string &title, GLFWmoni
     glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, debugContext ? GLFW_TRUE : GLFW_FALSE);
 
     // Automation for scripted runs and CI (see class documentation)
-    m_hidden = envFlag("IVF2_HIDE_WINDOWS");
+    m_hidden = g_createHidden || envFlag("IVF2_HIDE_WINDOWS");
     if (const char *frames = envValue("IVF2_EXIT_AFTER_FRAMES"))
         m_autoExitFrames = std::max(0, std::atoi(frames));
     if (const char *shot = envValue("IVF2_SCREENSHOT"))
@@ -139,8 +142,12 @@ GLFWWindow::GLFWWindow(int width, int height, const std::string &title, GLFWmoni
 
     if (!m_window)
     {
-        glfwTerminate();
-        exit(EXIT_FAILURE);
+        const char *description = nullptr;
+        glfwGetError(&description);
+        const std::string message = "Could not create the window '" + title + "'" +
+                                    (description ? std::string(": ") + description : std::string());
+        ivf::logError(message, "GLFWWindow");
+        throw std::runtime_error(message);
     }
 
     this->makeCurrent();
@@ -148,7 +155,14 @@ GLFWWindow::GLFWWindow(int width, int height, const std::string &title, GLFWmoni
     // Every GL context gets its own ivf RenderContext, which also loads the GL functions.
     m_renderContext = ivf::RenderContext::create(reinterpret_cast<ivf::GLLoadProc>(glfwGetProcAddress));
     if (!m_renderContext)
-        exit(EXIT_FAILURE);
+    {
+        // The destructor does not run for a constructor that throws
+        glfwDestroyWindow(m_window);
+        m_window = nullptr;
+        const std::string message = "Could not load the OpenGL functions for the window '" + title + "'";
+        ivf::logError(message, "GLFWWindow");
+        throw std::runtime_error(message);
+    }
     m_renderContext->makeCurrent();
 
     // Route driver messages (errors, undefined behaviour, performance hints) to the Logger.
@@ -351,6 +365,38 @@ void GLFWWindow::maximize()
         glfwMaximizeWindow(m_window);
 }
 
+void GLFWWindow::setCreateHidden(bool hidden)
+{
+    g_createHidden = hidden;
+}
+
+bool GLFWWindow::createHidden()
+{
+    return g_createHidden;
+}
+
+void GLFWWindow::show()
+{
+    // Unattended runs (IVF2_HIDE_WINDOWS) keep their windows hidden
+    if (!m_window || envFlag("IVF2_HIDE_WINDOWS"))
+        return;
+    m_hidden = false;
+    glfwShowWindow(m_window);
+}
+
+void GLFWWindow::hide()
+{
+    if (!m_window)
+        return;
+    m_hidden = true;
+    glfwHideWindow(m_window);
+}
+
+bool GLFWWindow::isHidden() const
+{
+    return m_hidden;
+}
+
 void GLFWWindow::enable()
 {
     const std::lock_guard<std::mutex> lock(m_mutex);
@@ -373,6 +419,14 @@ void GLFWWindow::draw()
     // Make sure only a single thread is drawing
 
     const std::lock_guard<std::mutex> lock(m_mutex);
+
+    // Known to renderToImage(), which draws a frame itself (reset on every way out)
+
+    struct DrawingScope {
+        bool &drawing;
+        explicit DrawingScope(bool &flag) : drawing(flag) { drawing = true; }
+        ~DrawingScope() { drawing = false; }
+    } drawingScope(m_drawing);
 
     // Make this window the current context
 
@@ -1100,6 +1154,24 @@ std::vector<unsigned char> GLFWWindow::readFramePixels(int &width, int &height)
 
 void GLFWWindow::captureFrames(bool uiDrawn)
 {
+    if (m_imageRequest && m_imageIncludeUi == uiDrawn)
+    {
+        int imageWidth = 0, imageHeight = 0;
+        const auto bottomUp = readFramePixels(imageWidth, imageHeight);
+        if (!bottomUp.empty())
+        {
+            // OpenGL's first row is the bottom one, images start at the top
+            const size_t stride = size_t(imageWidth) * 3;
+            m_imageRequest->width = imageWidth;
+            m_imageRequest->height = imageHeight;
+            m_imageRequest->pixels.resize(bottomUp.size());
+            for (size_t row = 0; row < size_t(imageHeight); ++row)
+                std::copy_n(bottomUp.data() + (size_t(imageHeight) - 1 - row) * stride, stride,
+                            m_imageRequest->pixels.data() + row * stride);
+        }
+        m_imageRequest = nullptr;
+    }
+
     const bool screenshot = !m_screenshotPath.empty() && m_screenshotIncludeUi == uiDrawn;
 
     // Number of sequence frames this rendered frame stands for
@@ -1149,6 +1221,42 @@ void GLFWWindow::saveScreenshot(const std::string &path, bool includeUi)
 {
     m_screenshotPath = path;
     m_screenshotIncludeUi = includeUi;
+}
+
+ivf::Result<FrameImage> GLFWWindow::renderToImage(bool includeUi)
+{
+    if (!m_window)
+        return ivf::makeError(ivf::ErrorCode::InvalidArgument, "renderToImage(): the window is destroyed", "GLFWWindow");
+    if (m_drawing)
+        return ivf::makeError(ivf::ErrorCode::InvalidArgument,
+                              "renderToImage() cannot be called while the window draws (from onUpdate(), onDraw(), "
+                              "onSetup(), ...); use saveScreenshot() there",
+                              "GLFWWindow");
+
+    this->makeCurrent();
+    if (m_startupScreen && m_startupScreen->ready())
+        this->endStartupHold();
+
+    FrameImage image;
+    m_imageRequest = &image;
+    m_imageIncludeUi = includeUi;
+    try
+    {
+        this->draw();
+    }
+    catch (...) // from the application's event functions
+    {
+        m_imageRequest = nullptr;
+        throw;
+    }
+    m_imageRequest = nullptr;
+
+    if (image.pixels.empty())
+        return ivf::makeError(ivf::ErrorCode::Unknown,
+                              m_lastError != 0 ? "renderToImage(): the window's setup failed"
+                                               : "renderToImage(): no frame was drawn (empty window)",
+                              "GLFWWindow");
+    return image;
 }
 
 void GLFWWindow::startRecording(const std::string &directory, int fps, int startFrame, bool includeUi)

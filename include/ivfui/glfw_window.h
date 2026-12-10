@@ -18,12 +18,20 @@
 
 #include <ivf/input.h>
 #include <ivf/render_context.h>
+#include <ivf/result.h>
 
 #include <ivfui/frame_writer.h>
 #include <ivfui/startup_screen.h>
 #include <ivfui/ui_manager.h>
 
 namespace ivfui {
+
+/** @brief Pixels of a rendered frame, see GLFWWindow::renderToImage(). */
+struct FrameImage {
+    int width{0};                      ///< Width in (framebuffer) pixels.
+    int height{0};                     ///< Height in pixels.
+    std::vector<unsigned char> pixels; ///< RGB, 3 bytes per pixel, top row first, no padding.
+};
 
 /**
  * @class GLFWWindow
@@ -154,6 +162,9 @@ private:
     std::string m_screenshotPath;
     bool        m_screenshotIncludeUi{false};
     std::unique_ptr<FrameWriter> m_frameWriter;
+    bool        m_drawing{false};            ///< draw() runs.
+    FrameImage *m_imageRequest{nullptr};     ///< Filled by the next captured frame (renderToImage()).
+    bool        m_imageIncludeUi{false};
 
     std::vector<unsigned char> readFramePixels(int &width, int &height);
     void captureFrames(bool uiDrawn);
@@ -175,6 +186,8 @@ public:
      * @param title Window title.
      * @param monitor Optional monitor for fullscreen mode.
      * @param shared Optional shared OpenGL context.
+     * @throws std::runtime_error if the window or its OpenGL context cannot be created (no
+     *         display, OpenGL too old, ...). The reason is also logged.
      */
     GLFWWindow(int width, int height, const std::string &title, GLFWmonitor *monitor = nullptr,
                GLFWwindow *shared = nullptr);
@@ -253,6 +266,26 @@ public:
      * @brief Maximize the window.
      */
     void maximize();
+
+    /**
+     * @brief Create windows hidden from now on, like IVF2_HIDE_WINDOWS=1.
+     *
+     * For rendering images without showing a window (renderToImage()); show() makes a hidden
+     * window visible.
+     */
+    static void setCreateHidden(bool hidden);
+
+    /** @brief True if windows are created hidden, see setCreateHidden(). */
+    [[nodiscard]] static bool createHidden();
+
+    /** @brief Show a hidden window (not with IVF2_HIDE_WINDOWS=1). */
+    void show();
+
+    /** @brief Hide the window; it can still be drawn. */
+    void hide();
+
+    /** @brief True if the window was created hidden or hidden with hide(). */
+    [[nodiscard]] bool isHidden() const;
 
     /**
      * @brief Enable the window (allow rendering and events).
@@ -454,6 +487,25 @@ public:
      * @param includeUi Include the ImGui interface in the screenshot.
      */
     void saveScreenshot(const std::string& path, bool includeUi = false);
+
+    /**
+     * @brief Draw a frame now and return its pixels.
+     *
+     * Runs a complete frame (setup if it has not run yet, onUpdate(), drawing), also for a
+     * hidden window (setCreateHidden()) and without GLFWApplication::loop():
+     * @code
+     * ivfui::GLFWWindow::setCreateHidden(true);
+     * auto window = MyWindow::create(800, 600, "Figure");
+     * auto image = window->renderToImage();
+     * if (image)
+     *     usePixels(image->pixels, image->width, image->height);
+     * @endcode
+     * Call it between frames, not from the window's own event functions (that is an error; use
+     * saveScreenshot() there).
+     * @param includeUi Include the ImGui interface.
+     * @return The image, or an Error if nothing was drawn (setup failed, window destroyed).
+     */
+    [[nodiscard]] ivf::Result<FrameImage> renderToImage(bool includeUi = false);
 
     /**
      * @brief Start capturing PNG frames in real time, e.g. to record an interactive session.

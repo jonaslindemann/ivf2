@@ -3,6 +3,7 @@
 
 #include <ivf/config.h>
 #include <ivf/logger.h>
+#include <ivf/resources.h>
 #include <filesystem>
 
 #if IVF2_HAS_FREETYPE
@@ -46,10 +47,12 @@ Result<void> FontManager::loadFace(const std::string &filename, const std::strin
         return makeError(ErrorCode::NotSupported, "Could not load font '" + filename + "': FreeType is not initialised",
                          "FontManager");
 
+    const std::string path = findResource(filename);
+
     FT_Face face;
-    if (FT_New_Face(m_freetype, filename.c_str(), 0, &face))
+    if (FT_New_Face(m_freetype, path.c_str(), 0, &face))
     {
-        if (!std::filesystem::exists(std::filesystem::path(filename)))
+        if (!std::filesystem::exists(std::filesystem::path(path)))
             return makeError(ErrorCode::FileNotFound, "Could not load font '" + filename + "': file not found",
                              "FontManager");
         return makeError(ErrorCode::UnsupportedFormat, "Could not load font '" + filename + "': not a usable font file",
@@ -66,7 +69,7 @@ Result<void> FontManager::loadFace(const std::string &filename, const std::strin
         m_faces[name] = face;
 
     m_currentFace = face;
-    logInfo("Loaded font: " + filename + " as " + name, "FontManager");
+    logInfo("Loaded font: " + path + " as " + name, "FontManager");
     return {};
 }
 

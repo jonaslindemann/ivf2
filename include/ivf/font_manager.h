@@ -62,7 +62,7 @@ public:
 
     /**
      * @brief Load a font face from file and store it with a given name.
-     * @param filename Path to the font file.
+     * @param filename Path to the font file; also looked for below ivf::resourcePath().
      * @param name Name to associate with the loaded font face.
      * @return Success, or an Error (FileNotFound, UnsupportedFormat, NotSupported). Errors are also logged.
      */

@@ -8,6 +8,20 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 
 ## [Unreleased]
 
+### Added
+
+- `GLFWWindow::renderToImage()` draws a frame and returns its pixels (`FrameImage`: RGB, top row
+  first), also without the application loop and for hidden windows; `setCreateHidden()`,
+  `show()`, `hide()` and `isHidden()`.
+- `ivf::setResourcePath()`, `resourcePath()` and `findResource()` (`ivf/resources.h`): a directory
+  where fonts and shader files are found when they are not in the working directory.
+
+### Changed
+
+- `GLFWApplication` and `GLFWWindow` throw `std::runtime_error` when GLFW, the window or its
+  OpenGL context cannot be created, instead of ending the process with `exit()`; a failed window
+  no longer terminates GLFW for the other windows.
+
 ## [2.0.0-beta.3] - 2026-12-09
 
 The third beta adds MIDI control (`ivf2::ivfmidi`): controllers mapped to properties,

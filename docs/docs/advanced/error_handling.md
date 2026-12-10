@@ -54,7 +54,7 @@ struct Error {
 
 - **Expected failures return a `Result`.** Missing or unreadable files, unsupported formats, compile and link errors, features not available in this build.
 - **Errors are also logged.** A failure is visible in the log even when the caller does not check the result, so existing code that ignores failures still reports them.
-- **Exceptions are for programming errors only**, such as passing a required pointer as `nullptr`.
+- **Exceptions are for programming errors only**, such as passing a required pointer as `nullptr`. One exception to this: `GLFWApplication` and `GLFWWindow` (and classes derived from it) throw `std::runtime_error` when GLFW, the window or its OpenGL context cannot be created, because a constructor cannot return a `Result`. The reason is logged as well, so programs that do not catch it still say why they ended.
 
 In your own code, `ivf::makeError()` logs and returns an error in one step:
 

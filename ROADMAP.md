@@ -151,8 +151,8 @@ Decisions that still shape the code:
 ### Phase 3 - Differentiators (remaining)
 
 2. **Python bindings** (nanobind) for the scene graph, primitives, materials and windowing;
-   wheels on PyPI. Opens the library to scientists, students and Jupyter users. Possibly
-   postponed behind 3.9.
+   wheels on PyPI. Opens the library to scientists, students and Jupyter users. Plan and
+   decisions in `ROADMAP_PYTHON.md`.
 4. **Headless and offline rendering:** rendering without a visible window (EGL/OSMesa), video
    export through an ffmpeg pipe from `FrameWriter`, deterministic time stepping; for
    figures, CI and music videos.

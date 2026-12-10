@@ -24,6 +24,8 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 - Inspector properties for `Disk`, and the sweep angle of `CappedCylinder`.
 - `BehaviorHost::behaviors()`, `ParticleSystem::particles()` (the live particles, to read or change)
   and getters for the settings of `ParticleSystem` and `FlowField`.
+- `ivfvis::Glyphs::setVectors()` draws vectors known only at their positions, without a field; getters
+  for the remaining settings of `Glyphs`, `Streamlines`, `SlicePlane`, `Axes3D` and `ColorBar`.
 
 ### Changed
 

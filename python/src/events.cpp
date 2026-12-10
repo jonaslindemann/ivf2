@@ -469,6 +469,10 @@ void bindEvents(nb::module_ &m)
             [](const Hit &self) { return self.ray.triangle < 0 ? std::nullopt : std::optional(self.ray.triangle); },
             "Index of the triangle, or None if only the bounding box was hit (lines, text).")
         .def_prop_ro(
+            "point",
+            [](const Hit &self) { return self.ray.point < 0 ? std::nullopt : std::optional(self.ray.point); },
+            "Index of the point of an ivf2.vis.PointCloud, otherwise None.")
+        .def_prop_ro(
             "barycentric", [](const Hit &self) { return self.ray.barycentric; },
             "Weights of the second and third corner of the triangle.")
         .def_prop_ro("exact", [](const Hit &self) { return self.ray.exact; }, "False for a bounding box.")

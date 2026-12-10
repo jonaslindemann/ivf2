@@ -7,8 +7,8 @@ Written December 2026, after 2.0.0-beta.3, from a read of the ivf2 tree and of t
 documentation. Phase 0 tested the assumptions marked *(to verify)* there; its findings are
 in its *Done:* note.
 
-**Status (December 2026):** phases 0, 1 and 2 are done (see their *Done:* notes; windows on macOS are
-untested). Next: phase 3. Decisions 1, 3, 4, 5 and 7 are taken; the work follows the proposals of the
+**Status (December 2026):** phases 0 to 3 are done (see their *Done:* notes; windows on macOS are
+untested). Next: phase 4. Decisions 1, 3, 4, 5 and 7 are taken; the work follows the proposals of the
 others (see the end).
 
 ## Goals and constraints
@@ -354,6 +354,32 @@ Scalar fields and vector fields given as Python functions are evaluated on array
 
 **Done when** Python versions of `vis_scalar1`, `vis_vectors1`, `vis_points1` and `vis_volume1`
 exist, and updating a 64³ grid every frame keeps the display's frame rate on an ordinary laptop.
+
+*Done:* (December 2026)
+
+- **`ivf2.vis`** (`vis_data.cpp`, `vis_views.cpp`) is a submodule with its own type hints, like
+  `ivf2.ui`.
+- **Arrays:** `grid["t"] = array` converts and reorders straight into the C++ memory and reuses it, so
+  there is no `grid.update()`. Any type, order or masked array works (masked values are NaN). A name
+  is either scalars or vectors. `indexing="ij"` belongs to the grid, not to each call. Grids are
+  placed with `origin` and `spacing`, or with `bounds`.
+- **Functions** get all points `(n, 3)` in one call: `grid["t"] = f`, `VectorField(f, bounds=...)`,
+  `color_vertices(mesh, f)`. A vector field made from a function is sampled once on a grid
+  (`resolution`): tracing lines would call Python for every step, and a function kept by C++ would be
+  invisible to the garbage collector.
+- **No separate shortcuts:** the constructors take arrays, `vis.Isosurface(array, 0.5)`, and
+  `scalars` is only needed if a grid has several arrays.
+- **Colormaps:** the name of a colormap gives one with the range of the data, a `Colormap` is used as
+  it is and can be shared. Names and objects of Matplotlib work if it is installed.
+- **Setters do nothing for the value they have**, so `surface.value = ui.slider(..., surface.value)` in
+  each frame costs nothing until the slider moves. After changing data, call `view.update()`.
+- **`Glyphs(positions=p, vectors=v)`** needs no field; that is new in C++, too (`setVectors()`).
+- `Hit.point` is the point of a `PointCloud`; `read_csv()` returns a dictionary of columns,
+  `read_vtk()` a grid, points and triangles. `.npy` files are read with NumPy.
+- **Speed:** assigning a 64³ array takes 0.07 ms from float64. With drawing and reading the image, a
+  frame that updates such a grid took 13 ms for an isosurface of 25 000 triangles, 9 ms for a slice and
+  6 ms for a volume on the development machine (not a laptop).
+- Not bound: the 2D plots with ImPlot.
 
 ## Phase 4 — Notebooks and figures
 

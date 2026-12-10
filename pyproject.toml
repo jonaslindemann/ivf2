@@ -26,7 +26,7 @@ build-dir = "build/python/{wheel_tag}"
 wheel.py-api = "cp310"        # one wheel per platform (nanobind split mode)
 wheel.packages = ["python/ivf2"]
 install.components = ["python"]
-build.targets = ["_ivf2", "_ivf2_stub", "_ivf2_ui_stub"]
+build.targets = ["_ivf2", "_ivf2_stub", "_ivf2_ui_stub", "_ivf2_vis_stub"]
 
 # "2.0.0-beta.3" becomes 2.0.0b3 (PEP 440)
 [tool.scikit-build.metadata.version]
@@ -41,6 +41,7 @@ IVF2_BUILD_TESTS = "OFF"
 IVF2_BUILD_MUSIC = "OFF"
 IVF2_BUILD_MIDI = "OFF"
 IVF2_WITH_MIDI = "OFF"         # RtMidi needs libasound on Linux
+IVF2_BUILD_VIS = "ON"
 IVF2_INSTALL = "OFF"
 
 [tool.pytest.ini_options]

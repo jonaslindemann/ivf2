@@ -9,6 +9,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <stdexcept>
+#include <string>
 
 using namespace ivfvis;
 
@@ -112,6 +114,11 @@ std::shared_ptr<Glyphs> Glyphs::create(VectorFieldPtr field)
 void Glyphs::setField(VectorFieldPtr field)
 {
     m_field = std::move(field);
+    if (!m_vectors.empty()) // the positions belong to them
+    {
+        m_vectors.clear();
+        m_ownPositions = false;
+    }
     rebuild();
 }
 
@@ -124,12 +131,25 @@ void Glyphs::setSampleGrid(const glm::ivec3 &counts)
 {
     m_sampleGrid = glm::max(counts, glm::ivec3(1));
     m_ownPositions = false;
+    m_vectors.clear();
     rebuild();
 }
 
 void Glyphs::setPositions(std::vector<glm::vec3> positions)
 {
     m_positions = std::move(positions);
+    m_ownPositions = true;
+    m_vectors.clear();
+    rebuild();
+}
+
+void Glyphs::setVectors(std::vector<glm::vec3> positions, std::vector<glm::vec3> vectors)
+{
+    if (positions.size() != vectors.size())
+        throw std::invalid_argument("Glyphs::setVectors(): " + std::to_string(vectors.size()) + " vectors for " +
+                                    std::to_string(positions.size()) + " positions");
+    m_positions = std::move(positions);
+    m_vectors = std::move(vectors);
     m_ownPositions = true;
     rebuild();
 }
@@ -278,10 +298,11 @@ void Glyphs::rebuild()
     std::vector<glm::vec3> lines;
     Builder builder{data, m_vertexMagnitude};
 
-    for (std::size_t s = 0; m_field && s < m_positions.size(); ++s)
+    const bool ownVectors = !m_vectors.empty();
+    for (std::size_t s = 0; (ownVectors || m_field) && s < m_positions.size(); ++s)
     {
         const glm::vec3 p = m_positions[s];
-        const glm::vec3 v = m_field->sample(p);
+        const glm::vec3 v = ownVectors ? m_vectors[s] : m_field->sample(p);
         const float magnitude = glm::length(v);
         if (!(magnitude > 0.0f) || magnitude < m_minMagnitude || !std::isfinite(magnitude))
             continue;

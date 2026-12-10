@@ -9,7 +9,7 @@ the user guide have the details, and the git history of this file has the full d
 
 Latest release: **2.0.0-beta.3** (9 December 2026; MIDI control). Procedural generation (3.9,
 `ROADMAP_PROCEDURAL.md`) is done apart from GPU compute versions. MIDI control (3.10,
-`ROADMAP_MIDI.md`): phases 1-2 (the `ivfmidi` library, panel, learn, example), 2b (MIDI in every scene window), 3 (`LiveControls` on ivfmidi) and 4 (feedback, snapshots) are done. Next: the Python bindings (3.2; phases 0 to 2 of `ROADMAP_PYTHON.md` done, next `ivf2.vis`),
+`ROADMAP_MIDI.md`): phases 1-2 (the `ivfmidi` library, panel, learn, example), 2b (MIDI in every scene window), 3 (`LiveControls` on ivfmidi) and 4 (feedback, snapshots) are done. Next: the Python bindings (3.2; phases 0 to 3 of `ROADMAP_PYTHON.md` done, next notebooks and figures),
 aimed at beta.4.
 2.0.0 when the beta has been used for a while.
 

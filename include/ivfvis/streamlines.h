@@ -113,6 +113,7 @@ public:
 
     /** @brief Corners around a tube (default 8). */
     void setTubeSides(int sides);
+    [[nodiscard]] int tubeSides() const { return m_tubeSides; }
 
     /** @brief Colour by field strength (nullptr: setColor() for lines, the material for tubes). */
     void setColormap(ColormapPtr colormap);
@@ -120,6 +121,7 @@ public:
 
     /** @brief Colour of lines without a colormap (default white). */
     void setColor(const glm::vec3 &color);
+    [[nodiscard]] glm::vec3 color() const { return m_color; }
 
     /** @brief The traced lines. */
     [[nodiscard]] const std::vector<Streamline> &lines() const;

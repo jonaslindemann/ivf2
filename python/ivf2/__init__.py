@@ -10,8 +10,8 @@ import pathlib as _pathlib
 from . import _ivf2
 from ._ivf2 import *  # noqa: F403
 
-del ui, B  # noqa: F821  _ivf2.ui has no type hints, and B is only for those
-from . import ui  # noqa: E402
+del ui, vis, B  # noqa: F821  _ivf2.ui and _ivf2.vis have no type hints, and B is only for those
+from . import ui, vis  # noqa: E402
 
 __all__ = [name for name in dir(_ivf2) if not name.startswith("_") and name != "B"]  # noqa: PLE0605
 __all__ += ["show"]

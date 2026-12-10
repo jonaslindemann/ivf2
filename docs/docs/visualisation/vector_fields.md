@@ -27,6 +27,7 @@ add(arrows);
 |--------|---------|-------------|
 | `setSampleGrid(counts)` | 10 x 10 x 10 | Glyphs on a regular grid over the field's bounds |
 | `setPositions(points)` | - | Glyphs at your own positions (a plane, a surface, measurement points) |
+| `setVectors(points, vectors)` | - | Vectors known only at these points, without a field |
 | `setShape(shape)` | `Arrow` | `GlyphShape::Arrow`, `Cone` or `Line` (unlit, cheapest) |
 | `setScaling(mode)` | `Magnitude` | `GlyphScaling::Magnitude`: length = scale x \|v\|. `Constant`: all glyphs `scale` long, colour shows the strength |
 | `setScale(s)` | 1 | Length factor or length |

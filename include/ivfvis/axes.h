@@ -69,9 +69,11 @@ public:
 
     /** @brief Colour of the edges and tick marks (default light grey). */
     void setColor(const glm::vec3 &color);
+    [[nodiscard]] glm::vec3 color() const { return m_color; }
 
     /** @brief Colour of the grid lines (default dark grey). */
     void setGridColor(const glm::vec3 &color);
+    [[nodiscard]] glm::vec3 gridColor() const { return m_gridColor; }
 
     /** @brief Colour of the labels and titles (default white). */
     void setTextColor(const glm::vec3 &color);

@@ -36,6 +36,7 @@ using namespace nb::literals;
 void requireOpenGL(const char *what);
 
 void bindParticles(nb::module_ &m);
+void bindVis(nb::module_ &m);
 
 // --- Enums -------------------------------------------------------------------------------------
 
@@ -122,6 +123,11 @@ Field<C, Arg, Get, Set> field(const char *name, Get get, Set set, const char *do
         name, [](Class &self) { return self.getter(); },                                                               \
         [](Class &self, const ::ivfpy::EnumArg<Enum> &value) { self.setter(::ivfpy::enumValue<Enum>(value)); })
 
+template <typename T> struct IsOptional : std::false_type {};
+template <typename T> struct IsOptional<std::optional<T>> : std::true_type {};
+// The type of a keyword: None means "not given"
+template <typename T> using Keyword = std::conditional_t<IsOptional<T>::value, T, std::optional<T>>;
+
 template <typename T> struct IsSharedPtr : std::false_type {};
 template <typename T> struct IsSharedPtr<std::shared_ptr<T>> : std::true_type {};
 
@@ -137,15 +143,21 @@ template <typename Cls, typename... F> void defProperties(Cls &cls, const std::t
                     set(self, value.value_or(nullptr));
                 },
                 "value"_a.none(), doc);
+        else if constexpr (IsOptional<typename Fd::Value>::value)
+            cls.def_prop_rw(f.name, f.get, f.set, "value"_a.none(), doc);
         else
             cls.def_prop_rw(f.name, f.get, f.set, doc);
     };
     std::apply([&one](const auto &...f) { (one(f), ...); }, fields);
 }
 
-template <typename C, typename F> void applyField(C &object, const F &f, const std::optional<typename F::Value> &value)
+template <typename C, typename F> void applyField(C &object, const F &f, const Keyword<typename F::Value> &value)
 {
-    if (value)
+    if (!value)
+        return;
+    if constexpr (IsOptional<typename F::Value>::value)
+        f.set(object, value);
+    else
         f.set(object, *value);
 }
 
@@ -158,7 +170,7 @@ void defConstructor(Cls &cls, Make make, const std::tuple<F...> &fields)
     else
         std::apply(
             [&](const F &...f) {
-                cls.def(nb::new_([make, f...](std::optional<typename F::Value>... values) {
+                cls.def(nb::new_([make, f...](Keyword<typename F::Value>... values) {
                             auto object = make();
                             (applyField(*object, f, values), ...);
                             return object;

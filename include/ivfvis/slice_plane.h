@@ -84,6 +84,7 @@ public:
 
     /** @brief Colour of the contour lines (default black). */
     void setContourColor(const glm::vec3 &color);
+    [[nodiscard]] glm::vec3 contourColor() const { return m_contourColor; }
 
     /** @brief Rebuild the slice (after changing the grid's values). */
     void update();

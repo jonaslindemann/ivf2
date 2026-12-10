@@ -74,4 +74,27 @@ mesh.update_vertices(new_positions)
 image = window.render()  # (height, width, 3), without showing the window
 ```
 
+`ivf2.vis` shows data. Arrays on a grid have the shape `(nz, ny, nx)`, or `(nx, ny, nz)` with
+`indexing="ij"`:
+
+```python
+import numpy as np
+from ivf2 import vis
+
+grid = vis.UniformGrid.from_array(temperature, "temperature", spacing=0.1)
+grid["distance"] = lambda points: np.linalg.norm(points, axis=1)  # all points (n, 3) at once
+
+surface = vis.Isosurface(grid, 20.0, scalars="temperature", color_by="distance", colormap="magma")
+window.add(surface)
+window.add(vis.SlicePlane(grid, scalars="temperature", axis="y"))
+window.add(vis.Axes3D(grid))
+window.add(vis.ColorBar(surface.colormap, title="distance"))
+
+grid["temperature"] = new_temperature
+surface.update()
+```
+
+There are also `PointCloud`, `Volume`, `Glyphs` and `Streamlines`, and `read_vtk()` and `read_csv()`
+for files. Colormaps of Matplotlib work if it is installed.
+
 More in [python/examples](https://github.com/jonaslindemann/ivf2/tree/main/python/examples).

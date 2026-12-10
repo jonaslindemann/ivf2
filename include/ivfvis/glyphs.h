@@ -68,9 +68,17 @@ public:
 
     /** @brief Sample on a regular grid of @p counts points over the field's bounds (default 10^3). */
     void setSampleGrid(const glm::ivec3 &counts);
+    [[nodiscard]] glm::ivec3 sampleGrid() const { return m_sampleGrid; }
 
     /** @brief Sample at these positions instead of a grid. */
     void setPositions(std::vector<glm::vec3> positions);
+
+    /**
+     * @brief Draw vectors known only at their positions (measurements, nodes of a mesh) instead of
+     * sampling the field, until setField() or setPositions() is called.
+     * @throws std::invalid_argument if there is not one vector per position.
+     */
+    void setVectors(std::vector<glm::vec3> positions, std::vector<glm::vec3> vectors);
 
     /** @brief The sample positions in use. */
     [[nodiscard]] const std::vector<glm::vec3> &positions() const;
@@ -94,6 +102,7 @@ public:
 
     /** @brief Leave out vectors shorter than this (default 0: only zero vectors). */
     void setMinMagnitude(float magnitude);
+    [[nodiscard]] float minMagnitude() const { return m_minMagnitude; }
 
     /** @brief Colour by vector length through @p colormap (nullptr: the material's colour). */
     void setColormap(ColormapPtr colormap);
@@ -127,6 +136,7 @@ private:
     glm::ivec3 m_sampleGrid{10, 10, 10};
     bool m_ownPositions{false};
     std::vector<glm::vec3> m_positions;
+    std::vector<glm::vec3> m_vectors; ///< One per position (setVectors()), or empty: the field is sampled.
     GlyphShape m_shape{GlyphShape::Arrow};
     GlyphScaling m_scaling{GlyphScaling::Magnitude};
     float m_scale{1.0f};

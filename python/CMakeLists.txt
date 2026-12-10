@@ -13,8 +13,9 @@ find_package(nanobind CONFIG REQUIRED)
 nanobind_add_module(_ivf2 BACKEND_MODULE nanobind_backend NB_DOMAIN ivf2
     src/module.cpp src/support.cpp src/materials.cpp src/nodes.cpp src/primitives.cpp
     src/models.cpp src/lights.cpp src/effects.cpp src/window.cpp src/events.cpp
-    src/behaviors.cpp src/ui.cpp src/animation.cpp src/particles.cpp)
-target_link_libraries(_ivf2 PRIVATE ivf2::ivfui ivf2::ivf)
+    src/behaviors.cpp src/ui.cpp src/animation.cpp src/particles.cpp
+    src/vis_data.cpp src/vis_views.cpp)
+target_link_libraries(_ivf2 PRIVATE ivf2::ivfui ivf2::ivfvis ivf2::ivf)
 target_include_directories(_ivf2 PRIVATE src)
 ivf2_apply_compiler_settings(_ivf2)
 set_target_properties(_ivf2 PROPERTIES FOLDER "python")
@@ -24,7 +25,14 @@ nanobind_add_stub(_ivf2_stub MODULE _ivf2 OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/_i
                   PYTHON_PATH $<TARGET_FILE_DIR:_ivf2> DEPENDS _ivf2)
 nanobind_add_stub(_ivf2_ui_stub MODULE _ivf2.ui OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ui.pyi"
                   PYTHON_PATH $<TARGET_FILE_DIR:_ivf2> DEPENDS _ivf2)
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/_ivf2.pyi" "${CMAKE_CURRENT_BINARY_DIR}/ui.pyi" DESTINATION ivf2 COMPONENT python)
+nanobind_add_stub(_ivf2_vis_stub MODULE _ivf2.vis OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/vis.pyi"
+                  PYTHON_PATH $<TARGET_FILE_DIR:_ivf2> DEPENDS _ivf2)
+# Its base classes are in the extension module, which is inside the package
+add_custom_command(TARGET _ivf2_vis_stub POST_BUILD
+                   COMMAND ${CMAKE_COMMAND} "-DSTUB=${CMAKE_CURRENT_BINARY_DIR}/vis.pyi"
+                           -P "${CMAKE_CURRENT_SOURCE_DIR}/relative_import.cmake" VERBATIM)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/_ivf2.pyi" "${CMAKE_CURRENT_BINARY_DIR}/ui.pyi"
+              "${CMAKE_CURRENT_BINARY_DIR}/vis.pyi" DESTINATION ivf2 COMPONENT python)
 
 install(TARGETS _ivf2 LIBRARY DESTINATION ivf2 COMPONENT python)
 install(DIRECTORY "${IVF2_RUNTIME_DATA_DIR}/fonts" DESTINATION ivf2/data COMPONENT python)

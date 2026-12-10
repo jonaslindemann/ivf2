@@ -542,6 +542,24 @@ IVF_TEST(glyph_and_streamline_nodes)
     glyphs->setMinMagnitude(1.5f); // only the 8 corners
     IVF_CHECK(glyphs->glyphCount() == 8);
 
+    // Vectors without a field, and back to the field
+    glyphs->setMinMagnitude(0.0f);
+    glyphs->setVectors({{0, 0, 0}, {1, 0, 0}, {2, 0, 0}}, {{0, 1, 0}, {0, 0, 0}, {0, 3, 0}});
+    IVF_CHECK(glyphs->glyphCount() == 2);
+    IVF_CHECK(near(glyphs->glyphPosition(1), {2, 0, 0}) && near(glyphs->glyphVector(1), {0, 3, 0}));
+    bool refused = false;
+    try
+    {
+        glyphs->setVectors({{0, 0, 0}}, {});
+    }
+    catch (const std::invalid_argument &)
+    {
+        refused = true;
+    }
+    IVF_CHECK(refused && glyphs->glyphCount() == 2);
+    glyphs->setField(field);
+    IVF_CHECK(glyphs->glyphCount() == 26);
+
     // Streamlines as tubes: a ring of sides per point
     auto uniform = VectorField::fromFunction([](const glm::vec3 &) { return glm::vec3(0.0f, 0.0f, 1.0f); },
                                              ivf::BoundingBox({-1, -1, -1}, {1, 1, 1}));

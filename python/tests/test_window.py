@@ -1095,6 +1095,80 @@ def test_no_settings_file(tmp_path):
     assert not list(tmp_path.iterdir())
 
 
+def test_views_of_data():
+    check("""
+        import ivf2, numpy as np
+        from ivf2 import vis
+        window = ivf2.SceneWindow(160, 120, "test")
+        empty = window.render()
+        grid = vis.UniformGrid((16, 16, 16), bounds=((-1, -1, -1), (1, 1, 1)))
+        grid["r"] = lambda p: np.linalg.norm(p, axis=1)
+        grid["v"] = lambda p: np.column_stack([p[:, 1], -p[:, 0], 0 * p[:, 2]])
+        window.camera.position = (0, 0, 4)
+        window.camera.target = (0, 0, 0)
+        colors = vis.Colormap("viridis", range=(0, 1.5))
+        for view in (
+            vis.PointCloud(grid.positions.reshape(-1, 3), scalars=grid["r"].ravel(), colormap=colors),
+            vis.Isosurface(grid, 0.8, scalars="r", color_by="r", colormap=colors),
+            vis.SlicePlane(grid, scalars="r", colormap=colors, contours=4),
+            vis.Volume(grid, scalars="r", colormap=colors),
+            vis.Glyphs(grid, colormap=colors),
+            vis.Streamlines(grid, [(0.5, 0, 0), (0.8, 0, 0)], colormap=colors),
+            vis.Axes3D(grid),
+            vis.ColorBar(colors),
+        ):
+            window.add(view)
+            image = window.render()
+            assert (image != empty).any(), view
+            if not isinstance(view, vis.Axes3D):  # follows its colormap
+                colors.reversed = True
+                assert (window.render() != image).any(), view
+                colors.reversed = False
+            window.remove(view)
+        assert (window.render() == empty).all()
+    """)
+
+
+def test_changed_data_is_drawn():
+    check("""
+        import ivf2, numpy as np
+        from ivf2 import vis
+        window = ivf2.SceneWindow(160, 120, "test")
+        window.camera.position = (0, 0, 30)
+        window.camera.target = (0, 0, 0)
+        z, y, x = np.mgrid[-8:8, -8:8, -8:8].astype(float)
+        grid = vis.UniformGrid.from_array(x, "t", origin=(-8, -8, -8))
+        colors = vis.Colormap(range=(-8, 8))
+        for view in (vis.SlicePlane(grid, colormap=colors), vis.Volume(grid, colormap=colors)):
+            grid["t"] = x
+            view.update()
+            window.add(view)
+            before = window.render()
+            grid["t"] = y
+            view.update()
+            assert (window.render() != before).any(), view
+            window.remove(view)
+    """)
+
+
+def test_picking_a_point():
+    check("""
+        import ivf2
+        from ivf2 import vis
+        window = ivf2.SceneWindow(160, 120, "test")
+        cloud = vis.PointCloud([(-1, 0, 0), (0, 0, 0), (1, 0, 0)], point_size=0.5)
+        window.add(cloud)
+        window.camera.position = (0, 0, 5)
+        window.camera.target = (0, 0, 0)
+        window.render()
+        hit = window.pick(80, 60)
+        assert hit.node is cloud and hit.point == 1, hit
+        window.add(ivf2.Cube())
+        window.render()
+        assert window.pick(80, 60).point is None
+    """)
+
+
 EXAMPLES = pathlib.Path(__file__).parents[1] / "examples"
 
 

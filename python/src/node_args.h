@@ -51,7 +51,7 @@ template <typename T> std::shared_ptr<T> withArgs(std::shared_ptr<T> node, const
     if (args.eulerAngles)
         node->setEulerAngles(*args.eulerAngles);
     if (args.scale)
-        node->setScale(scaleValue(*args.scale));
+        static_cast<ivf::TransformNode &>(*node).setScale(scaleValue(*args.scale)); // Glyphs has its own setScale()
     if (args.material)
         setMaterial(*node, args.material);
     if (args.texture)
@@ -70,9 +70,10 @@ template <typename T> std::shared_ptr<T> withArgs(std::shared_ptr<T> node, const
     {                                                                                                                  \
         position, eulerAngles, scale, material, texture, name                                                          \
     }
-#define IVFPY_NODE_KEYWORDS                                                                                            \
-    nb::kw_only(), "position"_a = nb::none(), "euler_angles"_a = nb::none(), "scale"_a = nb::none(),                   \
-                   "material"_a = nb::none(), "texture"_a = nb::none(), "name"_a = nb::none()
+#define IVFPY_NODE_KEYWORDS nb::kw_only(), IVFPY_NODE_NAMES
+#define IVFPY_NODE_NAMES                                                                                               \
+    "position"_a = nb::none(), "euler_angles"_a = nb::none(), "scale"_a = nb::none(),                                  \
+        "material"_a = nb::none(), "texture"_a = nb::none(), "name"_a = nb::none()
 
 // The constructor of a node: the arguments of make, then the keywords of every node
 template <typename Cls, typename T, typename... Args, typename... Names>

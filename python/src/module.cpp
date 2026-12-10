@@ -82,5 +82,6 @@ NB_MODULE(_ivf2, m)
     bindEffects(m);
     bindAnimation(m);
     ivfpy::bindParticles(m);
+    ivfpy::bindVis(m);
     bindWindow(m);
 }

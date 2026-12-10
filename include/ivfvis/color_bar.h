@@ -80,6 +80,7 @@ public:
 
     /** @brief Use these tick values instead of automatic ones; empty to go back to automatic. */
     void setTicks(std::vector<double> ticks);
+    [[nodiscard]] const std::vector<double> &ticks() const { return m_ticks; }
 
     /** @brief Height of the label text in pixels (default 14; the title is 2 pixels larger). */
     void setTextSize(int pixels);

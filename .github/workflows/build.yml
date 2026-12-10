@@ -79,7 +79,8 @@ jobs:
           ]
           JSON
           # "Linux (minimal)" keeps the fallback code paths (all optional dependencies off) compiling.
-          # Visual tests render the examples with Mesa llvmpipe under Xvfb.
+          # Visual tests render the examples with Mesa llvmpipe under Xvfb (-noreset: otherwise it
+          # resets whenever no test is connected, and refuses one starting at that moment).
 
           if [ "$EVENT" = "push" ] && [ "$REF" = "refs/heads/main" ]; then
             echo "Push to main: quick build (Linux GCC only, no visual tests)"
@@ -237,8 +238,8 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: 1
         run: |
-          xvfb-run -a -s "-screen 0 1920x1080x24" glxinfo -B | grep -E "OpenGL (renderer|core profile version)"
-          xvfb-run -a -s "-screen 0 1920x1080x24" ctest --preset ${{ matrix.build-preset }} -L visual -j 2
+          xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" glxinfo -B | grep -E "OpenGL (renderer|core profile version)"
+          xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" ctest --preset ${{ matrix.build-preset }} -L visual -j 2
 
       - name: Upload visual test images
         if: always() && matrix.visual-tests

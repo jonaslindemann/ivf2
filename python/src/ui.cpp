@@ -80,7 +80,7 @@ void PySceneWindow::onDrawUi()
     frame.window = this;
     frame.context = ImGui::GetCurrentContext();
     auto *outer = std::exchange(g_frame, &frame); // this window may be drawn in another one's on_ui()
-    emit(Event::Ui);
+    emitUi();
     if (!frame.open.empty())
     {
         makeCurrent();

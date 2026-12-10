@@ -107,6 +107,7 @@ private:
     template <typename Call> void guarded(Call call);
     template <typename... Args> void emit(Event event, const Args &...args);
     void emitMouse(Event event, ivf::MouseButton button, ivf::Modifiers mods, double dx = 0.0, double dy = 0.0);
+    void emitUi(); // for ui.cpp: emit() is known only in events.cpp
     bool overrides(Event event);
     void watchNodes();
 

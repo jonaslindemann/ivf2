@@ -155,6 +155,11 @@ template <typename... Args> void PySceneWindow::emit(Event event, const Args &..
     });
 }
 
+void PySceneWindow::emitUi()
+{
+    emit(Event::Ui);
+}
+
 bool PySceneWindow::overrides(Event event)
 {
     const char *name = eventNames[static_cast<size_t>(event)];

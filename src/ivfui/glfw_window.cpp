@@ -329,6 +329,22 @@ int GLFWWindow::height()
         return -1;
 }
 
+void GLFWWindow::setSize(int width, int height)
+{
+    if (!m_window || width <= 0 || height <= 0)
+        return;
+    glfwSetWindowSize(m_window, width, height);
+    // The size callback is installed only for windows of the application, and comes later on some
+    // systems: resize the render targets now. Before setup, setup itself does it.
+    if (!m_runSetup)
+    {
+        int windowWidth = 0, windowHeight = 0;
+        glfwGetWindowSize(m_window, &windowWidth, &windowHeight);
+        this->makeCurrent();
+        this->doResize(windowWidth, windowHeight);
+    }
+}
+
 void GLFWWindow::getSize(int &width, int &height)
 {
     if (m_window)

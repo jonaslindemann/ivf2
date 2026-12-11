@@ -801,7 +801,12 @@ void bindAnnotations(nb::module_ &m)
         },
         barFields());
     defProperties(bar, barFields());
-    bar.def_prop_rw("colormap", &Bar::colormap, &Bar::setColormap);
+    bar.def_prop_rw(
+        "colormap", &Bar::colormap,
+        [](Bar &self, const ColormapArg &colormap) {
+            self.setColormap(colormapFor(colormap, self.colormap() ? self.colormap()->range() : vis::ValueRange()));
+        },
+        "A Colormap, or the name of one: it keeps the range of the colormap shown before.");
 }
 
 } // namespace

@@ -74,6 +74,20 @@ mesh.update_vertices(new_positions)
 image = window.render()  # (height, width, 3), without showing the window
 ```
 
+Figures and films need no visible window. Sizes are pixels; `samples` smooths edges:
+
+```python
+window.save("figure.png", 1600, 1000, samples=8)  # PNG without Pillow, other formats with it
+for image in window.frames(60, fps=30):           # a fixed time step of 1/30 s
+    ...
+window.export_frames("frames", 60, fps=30)        # frames/frame_00000.png, ...
+```
+
+An image is limited to what fits on the display. In a Jupyter notebook a window as the last
+expression of a cell shows its picture, and `window.show()` opens it beside the notebook: it is drawn
+and answers the mouse between cells, without `run()` (`%gui ivf2` does the same in IPython). On a
+Linux server without a display, start Jupyter or the script with `xvfb-run -a`; EGL is planned.
+
 `ivf2.vis` shows data. Arrays on a grid have the shape `(nz, ny, nx)`, or `(nx, ny, nz)` with
 `indexing="ij"`:
 

@@ -9,7 +9,7 @@ the user guide have the details, and the git history of this file has the full d
 
 Latest release: **2.0.0-beta.3** (9 December 2026; MIDI control). Procedural generation (3.9,
 `ROADMAP_PROCEDURAL.md`) is done apart from GPU compute versions. MIDI control (3.10,
-`ROADMAP_MIDI.md`): phases 1-2 (the `ivfmidi` library, panel, learn, example), 2b (MIDI in every scene window), 3 (`LiveControls` on ivfmidi) and 4 (feedback, snapshots) are done. Next: the Python bindings (3.2; phases 0 to 3 of `ROADMAP_PYTHON.md` done, next notebooks and figures),
+`ROADMAP_MIDI.md`): phases 1-2 (the `ivfmidi` library, panel, learn, example), 2b (MIDI in every scene window), 3 (`LiveControls` on ivfmidi) and 4 (feedback, snapshots) are done. Next: the Python bindings (3.2; phases 0 to 4 of `ROADMAP_PYTHON.md` done, next the release on PyPI),
 aimed at beta.4.
 2.0.0 when the beta has been used for a while.
 
@@ -152,10 +152,12 @@ Decisions that still shape the code:
 
 2. **Python bindings** (nanobind) for the scene graph, primitives, materials and windowing;
    wheels on PyPI. Opens the library to scientists, students and Jupyter users. Plan and
-   decisions in `ROADMAP_PYTHON.md`; phases 0 (groundwork, prototype wheels), 1 (scene, windows, events, picking) and 2 (behaviors, animation, panels) are done.
+   decisions in `ROADMAP_PYTHON.md`; phases 0 (groundwork, prototype wheels), 1 (scene, windows, events, picking), 2 (behaviors, animation, panels), 3 (`ivf2.vis`) and 4 (notebooks and figures) are done.
 4. **Headless and offline rendering:** rendering without a visible window (EGL/OSMesa), video
    export through an ffmpeg pipe from `FrameWriter`, deterministic time stepping; for
-   figures, CI and music videos.
+   figures, CI and music videos. Images larger than the display: the passes draw into the window's
+   default framebuffer (`glBindFramebuffer(..., 0)` in the post processor, shadow maps and
+   selection), so `renderToImage()` and Python's `render()` are limited to the size of a window.
 5. **Text and 2D overlay:** SDF/MSDF fonts for crisp scalable text; a 2D drawing layer (thick
    lines, shapes, images) for HUDs and creative coding.
 6. **GPU compute:** compute-shader particles and fields where GL 4.3 is available, transform

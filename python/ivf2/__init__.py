@@ -7,6 +7,9 @@ import atexit as _atexit
 import logging as _logging
 import pathlib as _pathlib
 
+import numpy as _np
+import numpy.typing  # noqa: F401  for _np.typing
+
 from . import _ivf2
 from ._ivf2 import *  # noqa: F403
 
@@ -14,7 +17,7 @@ del ui, vis, B  # noqa: F821  _ivf2.ui and _ivf2.vis have no type hints, and B i
 from . import ui, vis  # noqa: E402
 
 __all__ = [name for name in dir(_ivf2) if not name.startswith("_") and name != "B"]  # noqa: PLE0605
-__all__ += ["show"]
+__all__ += ["show", "png"]
 
 _logger = _logging.getLogger("ivf2")
 
@@ -26,6 +29,14 @@ def show(*nodes: _ivf2.Node, title: str = "ivf2", width: int = 1024, height: int
         window.add(node)
     window.zoom_to_extent()
     window.run()
+
+
+def png(image: _np.typing.ArrayLike) -> bytes:
+    """An image (height, width, 3) of uint8, as render() returns it, as the bytes of a PNG file."""
+    array = _np.ascontiguousarray(image, dtype=_np.uint8)
+    if array.ndim != 3 or array.shape[2] != 3:
+        raise ValueError(f"An image has the shape (height, width, 3), not {array.shape}")
+    return _figures.png(array)
 
 
 def _log(level, message, context):
@@ -43,3 +54,7 @@ _ivf2._set_resource_path(str(_pathlib.Path(__file__).parent / "data"))
 _ivf2._set_console_output(False)
 _ivf2._set_log_function(_log)
 _atexit.register(_shutdown)
+
+from . import _figures, _notebook  # noqa: E402
+
+_notebook.register()

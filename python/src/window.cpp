@@ -8,7 +8,10 @@
 #include "light_fields.h"
 #include "scene_window.h"
 
+#include <nanobind/stl/pair.h>
 #include <nanobind/stl/vector.h>
+
+#include <GLFW/glfw3.h>
 
 #include <imgui.h>
 
@@ -20,7 +23,9 @@
 #include <ivfui/camera_manipulator.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
+#include <functional>
 #include <vector>
 
 using namespace ivfpy;
@@ -108,9 +113,37 @@ void show(const std::shared_ptr<Window> &window)
     window->show();
 }
 
-void run()
+// One frame of all open windows, and their input; false when none is open
+bool step()
+{
+    bool open = false;
+    {
+        // Other Python threads run while a frame is drawn; callbacks take the GIL again
+        nb::gil_scoped_release release;
+        open = application().app->frame();
+        if (open)
+            application().app->pollEvents();
+    }
+    raisePending();
+    destroyClosed(); // now, not when the last window is closed: it would stay on the screen
+    return open;
+}
+
+// For event loops of others (IPython): one frame, unless run() draws them already
+bool drawOpenWindows()
 {
     auto &state = application();
+    if (state.running || !state.app)
+        return false;
+    state.running = true; // a callback must not call run()
+    struct Done {
+        ~Done() { application().running = false; }
+    } done;
+    return step();
+}
+
+void run()
+{
     struct Running {
         Running() { application().running = true; }
         ~Running()
@@ -119,20 +152,100 @@ void run()
             destroyClosed();
         }
     } running;
-    for (bool open = true; open;)
-    {
-        {
-            // Other Python threads run while a frame is drawn; callbacks take the GIL again
-            nb::gil_scoped_release release;
-            open = state.app->frame();
-            if (open)
-                state.app->pollEvents();
-        }
-        raisePending();
-        destroyClosed(); // now, not when the last window is closed: it would stay on the screen
+    while (step())
         if (PyErr_CheckSignals() != 0) // Ctrl+C
             throw nb::python_error();
+}
+
+// Pixels of a frame, of another size and with other multisampling for this one only
+nb::object renderImage(Window &self, std::optional<int> width, std::optional<int> height, std::optional<int> samples,
+                       bool ui)
+{
+    open(self);
+    if (width.value_or(1) < 1 || height.value_or(1) < 1 || samples.value_or(0) < 0)
+        throw nb::value_error("width, height and samples must be positive");
+    int windowWidth = 0, windowHeight = 0;
+    glfwGetWindowSize(self.ref(), &windowWidth, &windowHeight);
+    const float ratio = self.renderContext()->pixelRatio();
+    const int oldSamples = self.msaaSamples();
+    const bool oldOffscreen = self.renderToTexture();
+    const bool resize = width || height;
+    const auto units = [ratio](int pixels) { return std::max(1, static_cast<int>(std::lround(pixels / ratio))); };
+
+    struct Restore { // also after an exception from a callback
+        std::function<void()> undo;
+        ~Restore() { undo(); }
+    } restore{[&] {
+        if (resize)
+            self.setSize(windowWidth, windowHeight);
+        if (samples)
+        {
+            self.setMsaaSamples(oldSamples);
+            self.setRenderToTexture(oldOffscreen);
+        }
+    }};
+    int factor = 1; // images smaller than the smallest window are drawn larger and reduced
+    if (resize)
+    {
+        // One of them keeps the shape of the window
+        const int w = width ? units(*width) : std::max(1, units(*height) * windowWidth / std::max(windowHeight, 1));
+        const int h = height ? units(*height) : std::max(1, units(*width) * windowHeight / std::max(windowWidth, 1));
+        int gotWidth = 0, gotHeight = 0;
+        for (int attempt = 0; attempt < 2; ++attempt)
+        {
+            self.setSize(factor * w, factor * h);
+            glfwGetWindowSize(self.ref(), &gotWidth, &gotHeight);
+            if (gotWidth == factor * w && gotHeight == factor * h)
+                break;
+            if (gotWidth < factor * w || gotHeight < factor * h)
+                throw nb::value_error(("A window of " + std::to_string(factor * w) + " x " +
+                                       std::to_string(factor * h) + " is larger than this display allows (" +
+                                       std::to_string(gotWidth) + " x " + std::to_string(gotHeight) +
+                                       "); samples= makes smaller images smoother")
+                                          .c_str());
+            factor = std::max((gotWidth + w - 1) / w, (gotHeight + h - 1) / h);
+        }
+        if (gotWidth != factor * w || gotHeight != factor * h)
+            throw nb::value_error(("This display has no window of " + std::to_string(w) + " x " + std::to_string(h) +
+                                   " or a multiple of it")
+                                      .c_str());
     }
+    if (samples)
+    {
+        self.setRenderToTexture(true); // multisampling is a property of the offscreen image
+        self.setMsaaSamples(*samples);
+    }
+
+    ivf::Result<ivfui::FrameImage> result;
+    {
+        nb::gil_scoped_release release;
+        result = self.renderToImage(ui);
+    }
+    raisePending();
+    auto *image = new ivfui::FrameImage(ivfpy::unwrap(std::move(result)));
+    if (factor > 1) // the mean of each factor x factor block
+    {
+        const int w = image->width / factor, h = image->height / factor;
+        std::vector<unsigned char> pixels(static_cast<size_t>(w) * h * 3);
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x)
+                for (int c = 0; c < 3; ++c)
+                {
+                    int sum = 0;
+                    for (int j = 0; j < factor; ++j)
+                        for (int i = 0; i < factor; ++i)
+                            sum += image->pixels[(static_cast<size_t>(y * factor + j) * image->width + x * factor + i) * 3 + c];
+                    pixels[(static_cast<size_t>(y) * w + x) * 3 + c] =
+                        static_cast<unsigned char>((sum + factor * factor / 2) / (factor * factor));
+                }
+        image->pixels = std::move(pixels);
+        image->width = w;
+        image->height = h;
+    }
+    nb::capsule owner(image, [](void *p) noexcept { delete static_cast<ivfui::FrameImage *>(p); });
+    return nb::cast(nb::ndarray<nb::numpy, unsigned char, nb::ndim<3>, nb::c_contig>(
+        image->pixels.data(), {static_cast<size_t>(image->height), static_cast<size_t>(image->width), size_t(3)},
+        owner));
 }
 
 void shutdown()
@@ -474,8 +587,13 @@ void bindWindow(nb::module_ &m)
             },
             "Close the window; the frame being drawn is finished.")
         .def(
-            "show", [](const std::shared_ptr<Window> &self) { show(self); },
-            "Open the window without waiting: run() of any window draws all that are open.")
+            "show",
+            [](const std::shared_ptr<Window> &self) {
+                show(self);
+                nb::module_::import_("ivf2._notebook").attr("shown")(); // IPython draws it from now on
+            },
+            "Open the window without waiting: run() of any window draws all that are open. In IPython and\n"
+            "Jupyter it is drawn between cells (%gui ivf2).")
         .def(
             "run",
             [](std::shared_ptr<Window> self) {
@@ -486,22 +604,64 @@ void bindWindow(nb::module_ &m)
                 run();
             },
             "Open the window and draw all open windows until they are closed.")
-        .def(
-            "render",
-            [](Window &self, bool ui) {
-                ivf::Result<ivfui::FrameImage> result;
-                {
-                    nb::gil_scoped_release release;
-                    result = self.renderToImage(ui);
-                }
-                raisePending();
-                auto *image = new ivfui::FrameImage(ivfpy::unwrap(std::move(result)));
-                nb::capsule owner(image, [](void *p) noexcept { delete static_cast<ivfui::FrameImage *>(p); });
-                return nb::ndarray<nb::numpy, unsigned char, nb::ndim<3>, nb::c_contig>(
-                    image->pixels.data(),
-                    {static_cast<size_t>(image->height), static_cast<size_t>(image->width), size_t(3)}, owner);
+        .def("render", &renderImage, "width"_a = nb::none(), "height"_a = nb::none(), nb::kw_only(),
+             "samples"_a = nb::none(), "ui"_a = false,
+             nb::sig("def render(self, width: int | None = None, height: int | None = None, *, samples: int | None = "
+                     "None, ui: bool = False) -> numpy.typing.NDArray"),
+             "Draw a frame and return it as an array (height, width, 3) of uint8. It works without run() and\n"
+             "without showing the window.\n\n"
+             "width and height in pixels, and samples for multisampling (such as 8), apply to this frame\n"
+             "only. ui=True includes the panels.")
+        .def_prop_rw(
+            "size",
+            [](Window &self) {
+                int width = 0, height = 0;
+                glfwGetWindowSize(open(self).ref(), &width, &height);
+                return std::make_pair(width, height);
             },
-            nb::kw_only(), "ui"_a = false, "Draw a frame and return it as an array (height, width, 3) of uint8.");
+            [](Window &self, const std::pair<int, int> &size) {
+                if (size.first < 1 || size.second < 1)
+                    throw nb::value_error("A window has a size of at least (1, 1)");
+                open(self).setSize(size.first, size.second);
+            },
+            "(width, height) in window units; width and height are in pixels, which are pixel_ratio times\n"
+            "more on high-DPI displays.")
+        .def_prop_ro("pixel_ratio", [](Window &self) { return open(self).renderContext()->pixelRatio(); })
+        .def_prop_rw(
+            "time_step", [](Window &self) { return self.fixedTimeStep(); },
+            [](Window &self, double step) {
+                if (step < 0.0)
+                    throw nb::value_error("time_step is positive, or 0 for the real time");
+                self.setFixedTimeStep(step);
+            },
+            "Seconds each frame advances time by, or 0 for the time that really passed (the default).");
+
+    // Pictures and films (ivf2/_figures.py)
+    const auto figure = [&cls](const char *name, const char *signature, const char *doc) {
+        cls.def(
+            name,
+            [name](nb::handle_t<Window> self, const nb::args &args, const nb::kwargs &kwargs) {
+                return nb::module_::import_("ivf2._figures").attr(name)(self, *args, **kwargs);
+            },
+            nb::sig(signature), doc);
+    };
+    figure("save",
+           "def save(self, path: str | os.PathLike, width: int | None = None, height: int | None = None, *, "
+           "samples: int | None = None, ui: bool = False) -> None",
+           "Draw a frame and write it to a file: PNG, or with Pillow installed any of its formats. The\n"
+           "arguments are those of render().");
+    figure("frames",
+           "def frames(self, count: int, *, fps: float = 30.0, width: int | None = None, height: int | None = None, "
+           "samples: int | None = None, ui: bool = False) -> collections.abc.Iterator[numpy.typing.NDArray]",
+           "Draw count frames, 1 / fps seconds apart whatever drawing takes, and yield them as arrays:\n\n"
+           "    for image in window.frames(90, fps=30):\n"
+           "        writer.append_data(image)");
+    figure("export_frames",
+           "def export_frames(self, directory: str | os.PathLike, count: int, *, fps: float = 30.0, "
+           "width: int | None = None, height: int | None = None, samples: int | None = None, ui: bool = False, "
+           "name: str = 'frame_{:05d}.png') -> list[pathlib.Path]",
+           "Write the frames of frames() to files in a directory, and return their paths.");
+    figure("_repr_png_", "def _repr_png_(self) -> bytes", "A frame as PNG, shown by Jupyter.");
 
     bindWindowEvents(cls);
     bindWindowAnimation(cls);
@@ -509,5 +669,6 @@ void bindWindow(nb::module_ &m)
     bindWindowImage(cls);
 
     m.def("_shutdown", &shutdown);
+    m.def("_draw_open_windows", &drawOpenWindows, "One frame of the open windows unless run() draws them.");
     bindUi(m);
 }

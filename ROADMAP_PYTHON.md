@@ -7,8 +7,8 @@ Written December 2026, after 2.0.0-beta.3, from a read of the ivf2 tree and of t
 documentation. Phase 0 tested the assumptions marked *(to verify)* there; its findings are
 in its *Done:* note.
 
-**Status (December 2026):** phases 0 to 3 are done (see their *Done:* notes; windows on macOS are
-untested). Next: phase 4. Decisions 1, 3, 4, 5 and 7 are taken; the work follows the proposals of the
+**Status (December 2026):** phases 0 to 4 are done (see their *Done:* notes; windows on macOS are
+untested). Next: phase 5. Decisions 1, 3, 4, 5 and 7 are taken; the work follows the proposals of the
 others (see the end).
 
 ## Goals and constraints
@@ -396,6 +396,31 @@ exist, and updating a 64³ grid every frame keeps the display's frame rate on an
 
 **Done when** a notebook with a static figure, a parameter study and an interactive window runs on
 Windows, macOS and Linux with a display.
+
+*Done:* (December 2026; Windows and Linux under Xvfb, macOS untested)
+
+- **`render(width=None, height=None, *, samples=None, ui=False)`** resizes the window for one frame
+  (`GLFWWindow::setSize()`, new in C++, also for windows the application does not run) and puts back
+  size and multisampling, also after an exception. One size keeps the shape of the window. The
+  operating system keeps windows within the display, so a larger image is a `ValueError` that names
+  the size it got; images below the smallest window are drawn at a multiple of their size and
+  averaged down. Larger images need offscreen passes (ROADMAP 3.4).
+- **`save(path, width, height, *, samples, ui)`** writes PNG without Pillow (`ivf2.png(image)` gives
+  the bytes, `_figures.py`), other formats through Pillow. `_repr_png_` makes a window the picture of a
+  cell.
+- **`frames(count, fps=30, ...)`** is a generator of images with `time_step = 1/fps` (new property;
+  0 is real time), which it puts back; `export_frames(directory, count, ...)` writes them as
+  `frame_00000.png`, ... and returns the paths.
+- **Event loop** (`_notebook.py`): `show()` in IPython turns on the event loop `ivf2` if none is
+  active, so `%gui ivf2` is rarely needed. In a kernel (ipykernel's `register_integration`) the
+  kernel calls it every millisecond between messages and it draws one frame of the open windows; in
+  the terminal it is an input hook that draws until a line is typed. An exception in a callback is
+  printed once, and the loop goes on; the window raises it at the next call from a cell.
+- **Example** `python/examples/notebook1.ipynb`: an isosurface as a figure, a study of three values
+  put together with NumPy, the window beside the notebook, a large `save()` and a film. Tests
+  (`test_figures.py`) run it with nbclient where Jupyter is installed, and a kernel that draws
+  between cells.
+- `ColorBar.colormap` takes a name, too, keeping the range of the colormap before.
 
 ## Phase 5 — Release on PyPI
 

@@ -136,7 +136,10 @@ jobs:
       - name: Test with OpenGL (Linux)
         if: runner.os == 'Linux'
         working-directory: ${{ runner.temp }}
-        run: xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python -m pytest "$GITHUB_WORKSPACE/python/tests/test_window.py" -v
+        run: |
+          python -m pip install ipykernel jupyter_client nbclient nbformat
+          xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python -m pytest "$GITHUB_WORKSPACE/python/tests/test_window.py" \
+            "$GITHUB_WORKSPACE/python/tests/test_figures.py" -v
 
       - name: Test that missing OpenGL is an exception
         if: runner.os != 'Linux'

@@ -250,6 +250,15 @@ public:
     int height();
 
     /**
+     * @brief Resize the window, in window units (on high-DPI displays the framebuffer is larger).
+     *
+     * Takes effect at once, also for hidden windows and windows that were never added to the
+     * application, so renderToImage() can draw images of any size. The system may limit the size
+     * of a visible window.
+     */
+    void setSize(int width, int height);
+
+    /**
      * @brief Get the window size.
      * @param width Reference to store width.
      * @param height Reference to store height.

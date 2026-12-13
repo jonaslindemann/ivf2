@@ -27,6 +27,7 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 - `ivfvis::Glyphs::setVectors()` draws vectors known only at their positions, without a field; getters
   for the remaining settings of `Glyphs`, `Streamlines`, `SlicePlane`, `Axes3D` and `ColorBar`.
 - `ivfphysics::RigidBody::canSleep()`.
+- Getters for `ivfproc::SdfPreview`'s colour, steps, step scale and light direction.
 - `GLFWWindow::setSize()` changes the size of a window in window units, also for windows that the
   application does not run (`renderToImage()` of another size).
 

@@ -43,11 +43,6 @@ const char *errorCodeName(ivf::ErrorCode code)
 PyObject *g_error = nullptr;
 PyObject *g_fileNotFound = nullptr;
 
-nb::object asarray(nb::handle values, const char *dtype)
-{
-    return nb::module_::import_("numpy").attr("asarray")(values, "dtype"_a = dtype, "order"_a = "C");
-}
-
 const ivf::Property &findProperty(ivf::PropertyInspectable &object, const std::string &name)
 {
     const auto &properties = object.properties();
@@ -99,6 +94,11 @@ void bindErrors(nb::module_ &m)
 }
 
 namespace ivfpy {
+
+nb::object asarray(nb::handle values, const char *dtype)
+{
+    return nb::module_::import_("numpy").attr("asarray")(values, "dtype"_a = dtype, "order"_a = "C");
+}
 
 void requireOpenGL(const char *what)
 {

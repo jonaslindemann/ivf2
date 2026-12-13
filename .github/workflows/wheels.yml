@@ -133,7 +133,7 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           python -m pytest "$GITHUB_WORKSPACE/python/tests/test_scene.py" "$GITHUB_WORKSPACE/python/tests/test_classes.py" \
-            "$GITHUB_WORKSPACE/python/tests/test_physics.py" -v
+            "$GITHUB_WORKSPACE/python/tests/test_physics.py" "$GITHUB_WORKSPACE/python/tests/test_proc.py" -v
 
       - name: Test with OpenGL (Linux)
         if: runner.os == 'Linux'

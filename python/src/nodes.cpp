@@ -15,6 +15,7 @@
 #include <ivf/skybox.h>
 #include <ivf/text_node.h>
 
+#include <nanobind/stl/pair.h>
 #include <nanobind/stl/vector.h>
 
 #include <algorithm>
@@ -48,14 +49,12 @@ void checkCount(size_t count, size_t expected, const char *name)
             (std::string(name) + " has " + std::to_string(count) + " rows, not " + std::to_string(expected)).c_str());
 }
 
-std::shared_ptr<ivf::MeshNode> meshFromArrays(const ArrayLike &positions, const ArrayLike &indices, const ArrayLike &normals,
-                                              const ArrayLike &colors, const ArrayLike &uvs, IVFPY_NODE_PARAMETERS)
+ivf::MeshData meshData(const ArrayLike &positions, const ArrayLike &indices, const ArrayLike &normals,
+                       const ArrayLike &colors, const ArrayLike &uvs)
 {
     ivf::MeshData data;
     data.positions = toVectors<glm::vec3>(positions, "positions");
     data.indices = toTriangles(indices, data.positions.size());
-    if (data.positions.empty() || data.indices.empty())
-        throw nb::value_error("A mesh needs at least one triangle");
     data.normals =
         normals.is_none() ? smoothNormals(data.positions, data.indices) : toVectors<glm::vec3>(normals, "normals");
     if (uvs.is_none())
@@ -68,16 +67,169 @@ std::shared_ptr<ivf::MeshNode> meshFromArrays(const ArrayLike &positions, const 
     {
         data.colors = toColors(colors, "colors");
         checkCount(data.colors.size(), data.positions.size(), "colors");
-        if (!material)
-        {
-            material = ivf::Material::create();
-            material->setUseVertexColor(true);
-        }
     }
+    return data;
+}
 
+// A node needs a normal and a texture coordinate per vertex, and colours for all or none
+const ivf::MeshData &drawable(const ivf::MeshData &data, ivf::MeshData &completed)
+{
+    const size_t n = data.positions.size();
+    if (n == 0 || data.indices.empty())
+        throw nb::value_error("A mesh needs at least one triangle");
+    if (data.normals.size() == n && data.texCoords.size() == n && (data.colors.empty() || data.colors.size() == n))
+        return data;
+    completed = data;
+    if (completed.normals.size() != n)
+        completed.normals = smoothNormals(completed.positions, completed.indices);
+    completed.texCoords.resize(n);
+    if (!completed.colors.empty())
+        completed.colors.resize(n, glm::vec4(1.0f));
+    return completed;
+}
+
+std::shared_ptr<ivf::MeshNode> nodeFromMesh(const ivf::MeshData &data, IVFPY_NODE_PARAMETERS)
+{
+    ivf::MeshData completed;
+    const auto &mesh = drawable(data, completed);
+    if (!mesh.colors.empty() && !material)
+    {
+        material = ivf::Material::create();
+        material->setUseVertexColor(true);
+    }
     auto node = ivf::MeshNode::create();
-    node->createFromMeshData(data);
+    node->createFromMeshData(mesh);
     return withArgs(node, IVFPY_NODE_ARGS);
+}
+
+std::shared_ptr<ivf::MeshNode> meshFromArrays(const ArrayLike &positions, const ArrayLike &indices, const ArrayLike &normals,
+                                              const ArrayLike &colors, const ArrayLike &uvs, IVFPY_NODE_PARAMETERS)
+{
+    return nodeFromMesh(meshData(positions, indices, normals, colors, uvs), IVFPY_NODE_ARGS_LIST);
+}
+
+nb::object vectorsToNumpy(const float *values, size_t rows, size_t columns)
+{
+    return nb::steal(numbersToNumpy(values, nullptr, rows, columns));
+}
+
+template <typename Vec> void setVectors(std::vector<Vec> &target, size_t count, const ArrayLike &values, const char *name)
+{
+    auto rows = toVectors<Vec>(values, name);
+    checkCount(rows.size(), count, name);
+    target = std::move(rows);
+}
+
+void bindMeshData(nb::module_ &m)
+{
+    using D = ivf::MeshData;
+    nb::class_<D>(m, "MeshData",
+                  "Triangles on the CPU, without OpenGL: positions, normals, texture coordinates (uvs) and\n"
+                  "colours per vertex, and three vertex indices per triangle. ivf2.proc makes and changes\n"
+                  "them; MeshNode.from_mesh() draws one. The arrays are copies; assign them to change the mesh.")
+        .def(nb::new_([](const ArrayLike &positions, const ArrayLike &triangles, const ArrayLike &normals,
+                         const ArrayLike &colors, const ArrayLike &uvs) {
+                 if (positions.is_none() && triangles.is_none())
+                     return D();
+                 if (positions.is_none() || triangles.is_none())
+                     throw nb::value_error("A mesh needs positions and triangles, or neither (an empty mesh)");
+                 return meshData(positions, triangles, normals, colors, uvs);
+             }),
+             "positions"_a = nb::none(), "triangles"_a = nb::none(), "normals"_a = nb::none(),
+             "colors"_a = nb::none(), "uvs"_a = nb::none(),
+             "Positions (n, 3) and triangles (m, 3); smooth normals are computed if there are none.\n"
+             "Without arguments an empty mesh.")
+        .def("copy", [](const D &self) { return D(self); })
+        .def("__copy__", [](const D &self) { return D(self); })
+        .def("__deepcopy__", [](const D &self, nb::handle) { return D(self); }, "memo"_a)
+        .def_prop_rw(
+            "positions",
+            [](const D &self) { return vectorsToNumpy(reinterpret_cast<const float *>(self.positions.data()), self.positions.size(), 3); },
+            [](D &self, const ArrayLike &values) {
+                setVectors(self.positions, self.positions.size(), values, "positions");
+            },
+            nb::for_getter(nb::sig("def positions(self) -> numpy.typing.NDArray")),
+            "(n, 3); the number of vertices stays.")
+        .def_prop_rw(
+            "normals", [](const D &self) { return vectorsToNumpy(reinterpret_cast<const float *>(self.normals.data()), self.normals.size(), 3); },
+            [](D &self, const ArrayLike &values) { setVectors(self.normals, self.positions.size(), values, "normals"); },
+            nb::for_getter(nb::sig("def normals(self) -> numpy.typing.NDArray")), "(n, 3).")
+        .def_prop_rw(
+            "uvs", [](const D &self) { return vectorsToNumpy(reinterpret_cast<const float *>(self.texCoords.data()), self.texCoords.size(), 2); },
+            [](D &self, const ArrayLike &values) {
+                setVectors(self.texCoords, self.positions.size(), values, "uvs");
+            },
+            nb::for_getter(nb::sig("def uvs(self) -> numpy.typing.NDArray")), "Texture coordinates (n, 2).")
+        .def_prop_rw(
+            "colors",
+            [](const D &self) -> nb::object {
+                if (self.colors.empty())
+                    return nb::none();
+                return vectorsToNumpy(reinterpret_cast<const float *>(self.colors.data()), self.colors.size(), 4);
+            },
+            [](D &self, const ArrayLike &values) {
+                if (values.is_none())
+                {
+                    self.colors.clear();
+                    return;
+                }
+                auto colors = toColors(values, "colors");
+                checkCount(colors.size(), self.positions.size(), "colors");
+                self.colors = std::move(colors);
+            },
+            nb::for_getter(nb::sig("def colors(self) -> numpy.typing.NDArray | None")),
+            nb::for_setter(nb::sig("def colors(self, value: numpy.typing.ArrayLike | None, /) -> None")),
+            "(n, 4), or None; assign (n, 3) or (n, 4) colours, or None.")
+        .def_prop_rw(
+            "triangles",
+            [](const D &self) {
+                return nb::steal(numbersToNumpy(reinterpret_cast<const glm::uint *>(self.indices.data()), nullptr, self.indices.size(), size_t{3}));
+            },
+            [](D &self, const ArrayLike &values) { self.indices = toTriangles(values, self.positions.size()); },
+            nb::for_getter(nb::sig("def triangles(self) -> numpy.typing.NDArray")),
+            "Vertex indices (m, 3), counter-clockwise seen from outside.")
+        .def_prop_ro("vertex_count", [](const D &self) { return self.positions.size(); })
+        .def_prop_ro("triangle_count", [](const D &self) { return self.indices.size(); })
+        .def_prop_ro(
+            "bounds",
+            [](const D &self) -> std::optional<std::pair<glm::vec3, glm::vec3>> {
+                if (self.positions.empty())
+                    return std::nullopt;
+                glm::vec3 low(self.positions.front()), high(low);
+                for (const auto &p : self.positions)
+                {
+                    low = glm::min(low, p);
+                    high = glm::max(high, p);
+                }
+                return std::pair(low, high);
+            },
+            "(minimum, maximum) of the positions, or None.")
+        .def(
+            "__add__",
+            [](const D &self, const D &other) {
+                D result(self);
+                const auto offset = static_cast<glm::uint>(self.positions.size());
+                const auto append = [](auto &to, const auto &from) { to.insert(to.end(), from.begin(), from.end()); };
+                if (!self.colors.empty() || !other.colors.empty())
+                {
+                    result.colors.resize(self.positions.size(), glm::vec4(1.0f));
+                    auto colors = other.colors;
+                    colors.resize(other.positions.size(), glm::vec4(1.0f));
+                    append(result.colors, colors);
+                }
+                append(result.positions, other.positions);
+                append(result.normals, other.normals);
+                append(result.texCoords, other.texCoords);
+                for (const auto &t : other.indices)
+                    result.indices.push_back(t + offset);
+                return result;
+            },
+            "other"_a, "Both meshes in one.")
+        .def("__len__", [](const D &self) { return self.indices.size(); }, "The number of triangles.")
+        .def("__repr__", [](const D &self) {
+            return "MeshData(" + std::to_string(self.positions.size()) + " vertices, " +
+                   std::to_string(self.indices.size()) + " triangles)";
+        });
 }
 
 ivf::Mesh &firstMesh(ivf::MeshNode &node)
@@ -279,7 +431,21 @@ void bindBaseNodes(nb::module_ &m)
 
 void bindMeshes(nb::module_ &m)
 {
-    nb::class_<ivf::MeshNode, ivf::TransformNode>(m, "MeshNode", "A node drawing triangles.")
+    bindMeshData(m);
+    nb::class_<ivf::MeshNode, ivf::TransformNode> meshNode(
+        m, "MeshNode", "A node drawing triangles. Without arguments it is empty until set_mesh().");
+    defNode(meshNode, &ivf::MeshNode::create);
+    meshNode
+        .def_static("from_mesh", &nodeFromMesh, "mesh"_a, IVFPY_NODE_KEYWORDS,
+                    "A node drawing a MeshData. Colours need a material with use_vertex_color; without a material "
+                    "the node gets one if the mesh has colours.")
+        .def(
+            "set_mesh",
+            [](ivf::MeshNode &self, const ivf::MeshData &data) {
+                ivf::MeshData completed;
+                self.createFromMeshData(drawable(data, completed));
+            },
+            "mesh"_a, "Replace the node's geometry by a MeshData (any number of vertices).")
         .def_static("from_arrays", &meshFromArrays, "positions"_a, "indices"_a, "normals"_a = nb::none(),
                     "colors"_a = nb::none(), "uvs"_a = nb::none(), IVFPY_NODE_KEYWORDS,
                     "A mesh from arrays: positions (n, 3), triangles (m, 3), and for each vertex normals (n, 3), "

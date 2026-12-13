@@ -8,7 +8,7 @@ documentation. Phase 0 tested the assumptions marked *(to verify)* there; its fi
 in its *Done:* note.
 
 **Status (December 2026):** phases 0 to 4 are done (see their *Done:* notes; windows on macOS are
-untested), and 6.1 (`ivf2.physics`). Next: 6.2 (proc), then phase 5 (PyPI) with the whole guide. Decisions 1, 3, 4, 5 and 7 are taken; the work follows the proposals of the
+untested), 6.1 (`ivf2.physics`) and 6.2 (`ivf2.proc`). Next: phase 5 (PyPI) with the whole guide. Decisions 1, 3, 4, 5 and 7 are taken; the work follows the proposals of the
 others (see the end).
 
 ## Goals and constraints
@@ -475,6 +475,38 @@ In order of expected interest, each with an example:
 2. `ivf2.proc`: noise on arrays (`noise.fbm(points)`), SDF expressions with Python operators
    (`a | b`, `a - b`, `smooth_union(a, b, k)`), terrain, scattering, L-systems, WFC. Results convert
    to arrays.
+
+   *Done:* (December 2026)
+
+   - **`ivf2.MeshData`** (core) holds `ivf::MeshData`: arrays in and out (`positions`, `normals`,
+     `uvs`, `colors`, `triangles`, copies that can be assigned), `+`, `bounds`. `MeshNode.from_mesh()`,
+     `node.set_mesh()`, and `MeshNode()` is an empty node. The operations of `mesh_ops.h` are module
+     functions as in C++ (`weld()`, `subdivide_loop()`, `displace()`, ...), in place where C++ is.
+   - **Python functions are called once with all points** (`valuesAt()` in `proc.cpp`), never stored
+     in C++: `mesh_field(f, bounds)`, `displace(mesh, f)`, `voxelize(f, ...)`, `scatter(density=f)`
+     (a first run collects the candidates that pass the other rules, the second applies the densities;
+     the result is the same as in C++, because every candidate draws the same random numbers) and
+     `ReactionDiffusion.set_variation(f)`. Arrays or numbers work where a function does.
+   - **`Noise`** methods take a point or any array of points `(..., d)` and return a float or an array
+     `(...)`; fractal keywords `type`, `octaves`, `frequency`, `lacunarity`, `gain`. **`Sdf`** with
+     `|`, `&`, `-`, `smooth_union()`; evaluated on arrays; `mesh()` (marching cubes or dual contouring);
+     `SdfPreview(sdf)` ray marches it on the GPU (getters are new in C++).
+   - **`HeightField.heights`** is a writable view `(depth, width)` that keeps the field alive, as is
+     `VoxelGrid.voxels` `(z, y, x)`; erosion returns the flow. `TerrainMaterial` gets its properties
+     from the material's uniforms. **`Placements`** (scatter, leaves, WFC tiles): arrays of positions,
+     rotations, scales, `transforms` (n, 4, 4), NumPy indexing (`placements[mask]`), `add_to(node)`,
+     `bake(mesh)`.
+   - **Grids in NumPy order**, as decision 5: WFC `shape=(z, y, x)` and cells `(z, y, x)`; a 2D sample
+     for the overlapping model is `(rows, columns)` and gives a 2D result.
+   - `LSystem(text)` (errors are `ivf2.Error` with the line), `interpret()`, `Plant` (`mesh()`,
+     `pipe_model()`, `add_leaves()`), `colonize()`; `ReactionDiffusion`, `DifferentialGrowth`
+     (constraints to a sphere or plane, built in, as a stored Python function would run on every
+     step), `Dla`. Long computations release the GIL.
+   - Not bound: `ProceduralNode` (Python jobs would need the GIL on a worker thread; build meshes and
+     call `set_mesh()`), `TerrainLodNode`, terrain chunks, `ShapeGrammar`, `PolyMesh`, and the
+     variable-radius Poisson disk.
+   - Example `proc_scatter1.py` (after the C++ example, the same scene); `test_proc.py` runs without
+     OpenGL on all three systems in CI.
 3. `ivf2.midi`: `win.enable_midi()` and parameters, once the ALSA question is settled.
 4. `ivfmusic`: not planned; its scenes are applications in C++.
 

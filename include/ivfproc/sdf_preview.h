@@ -49,15 +49,31 @@ public:
 
     /** @brief Surface colour. */
     void setColor(glm::vec3 color);
+    [[nodiscard]] glm::vec3 color() const
+    {
+        return m_color;
+    }
 
     /** @brief Most marching steps per pixel (default 160); more for thin or distorted shapes. */
     void setMaxSteps(int steps);
+    [[nodiscard]] int maxSteps() const
+    {
+        return m_maxSteps;
+    }
 
     /** @brief Fraction of the distance stepped (default 0.9; lower for twisted or displaced shapes). */
     void setStepScale(float scale);
+    [[nodiscard]] float stepScale() const
+    {
+        return m_stepScale;
+    }
 
     /** @brief Light direction (towards the light, in the node's space). */
     void setLightDirection(glm::vec3 direction);
+    [[nodiscard]] glm::vec3 lightDirection() const
+    {
+        return m_light;
+    }
 
     /** @brief The vertex shader of the preview. */
     [[nodiscard]] static std::string vertexShaderSource();

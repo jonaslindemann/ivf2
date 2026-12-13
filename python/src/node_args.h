@@ -70,6 +70,7 @@ template <typename T> std::shared_ptr<T> withArgs(std::shared_ptr<T> node, const
     {                                                                                                                  \
         position, eulerAngles, scale, material, texture, name                                                          \
     }
+#define IVFPY_NODE_ARGS_LIST position, eulerAngles, scale, material, texture, name
 #define IVFPY_NODE_KEYWORDS nb::kw_only(), IVFPY_NODE_NAMES
 #define IVFPY_NODE_NAMES                                                                                               \
     "position"_a = nb::none(), "euler_angles"_a = nb::none(), "scale"_a = nb::none(),                                  \

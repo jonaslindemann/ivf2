@@ -13,8 +13,8 @@ import numpy.typing  # noqa: F401  for _np.typing
 from . import _ivf2
 from ._ivf2 import *  # noqa: F403
 
-del ui, vis, physics, B  # noqa: F821  the submodules have their own type hints, and B is only for those
-from . import physics, ui, vis  # noqa: E402
+del ui, vis, physics, proc, B  # noqa: F821  the submodules have their own type hints, and B is only for those
+from . import physics, proc, ui, vis  # noqa: E402
 
 __all__ = [name for name in dir(_ivf2) if not name.startswith("_") and name != "B"]  # noqa: PLE0605
 __all__ += ["show", "png"]

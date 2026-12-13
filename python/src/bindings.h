@@ -38,6 +38,7 @@ void requireOpenGL(const char *what);
 void bindParticles(nb::module_ &m);
 void bindVis(nb::module_ &m);
 void bindPhysics(nb::module_ &m);
+void bindProc(nb::module_ &m);
 
 // --- Enums -------------------------------------------------------------------------------------
 
@@ -69,6 +70,9 @@ struct Rows {
     size_t columns{0};
     const float *row(size_t i) const { return array.data() + i * columns; }
 };
+
+// numpy.asarray(values, dtype, order="C")
+nb::object asarray(nb::handle values, const char *dtype);
 
 Rows toRows(nb::handle values, const char *name, size_t minColumns, size_t maxColumns);
 template <typename Vec> std::vector<Vec> toVectors(nb::handle values, const char *name)

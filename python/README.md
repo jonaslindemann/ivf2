@@ -130,4 +130,28 @@ hinge = world.add_hinge(door, None, anchor=(0, 1, 0), axis=(0, 1, 0))  # None: t
 hinge.limits = (-1.5, 0)
 ```
 
+`ivf2.proc` generates geometry: noise on arrays, shapes from distance fields, terrain,
+scattering, plants, tilings and growth. Results are `MeshData`, NumPy arrays or placements:
+
+```python
+from ivf2 import proc
+
+shape = proc.smooth_union(proc.Sdf.box((1, 0.5, 0.5)), proc.Sdf.sphere(0.7).translated((1, 0, 0)), 0.2)
+window.add(ivf2.MeshNode.from_mesh(shape.mesh(resolution=96)))
+
+terrain = proc.HeightField(257, 257, 0.5)
+terrain.add_noise(7, height=25, ridges=0.6)
+flow = terrain.erode_hydraulic()
+window.add(ivf2.MeshNode.from_mesh(terrain.mesh(wetness=flow), material=proc.TerrainMaterial(use_wetness=True)))
+
+rocks = ivf2.InstancedMeshNode(ivf2.MeshNode.from_mesh(proc.rock(3)))
+proc.scatter(terrain, spacing=2.0, slope_range=(0.1, 0.8), density=lambda p, n: p[:, 1] > 5).add_to(rocks)
+
+tree = proc.interpret(proc.LSystem(rules).derive(), angle=25)  # turtle graphics
+window.add(ivf2.MeshNode.from_mesh(tree.mesh()))
+```
+
+Functions given to ivf2.proc (fields, densities, heights) are called once with an array of all
+points, so NumPy does the work.
+
 More in [python/examples](https://github.com/jonaslindemann/ivf2/tree/main/python/examples).

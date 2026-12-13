@@ -1240,3 +1240,51 @@ def test_examples(example, tmp_path):
     assert result.returncode == 0, result.stderr
     assert result.stderr == ""
     assert pathlib.Path(environment["IVF2_SCREENSHOT"]).exists()
+
+
+def test_procedural_nodes():
+    check("""
+        import ivf2, numpy as np
+        from ivf2 import proc
+        window = ivf2.SceneWindow(160, 120, "proc")
+        window.camera.position = (0, 4, 8)
+        empty = window.render()
+        preview = proc.SdfPreview(proc.Sdf.sphere(1.5), color=(1, 0, 0))
+        assert np.allclose(preview.color, (1, 0, 0)) and preview.max_steps == 160 and preview.sdf.valid
+        window.add(preview)
+        r, g, b = window.render()[60, 80].astype(int)
+        assert r > g + 40 and r > b + 40, (r, g, b)
+        preview.sdf = proc.Sdf.box((1, 1, 1)) - proc.Sdf.sphere(1.3)
+        preview.step_scale = 0.8
+        window.remove(preview)
+
+        terrain = proc.HeightField(33, 33, 0.5)
+        terrain.add_noise(1, height=3)
+        material = proc.TerrainMaterial(snow_line=100.0, rock_slope=1.0, water_level=-100.0)
+        assert material.snow_line == 100.0 and not material.use_wetness
+        assert np.allclose(material.grass_color, (0.27, 0.42, 0.17))
+        material.use_wetness = True
+        assert material.use_wetness
+        ground = ivf2.MeshNode.from_mesh(terrain.mesh(wetness=terrain.erode_hydraulic(droplets=500)), material=material)
+        window.add(ground)
+        r, g, b = window.render()[100, 80].astype(int)
+        assert g > r and g > b, (r, g, b)  # grass
+        rocks = ivf2.InstancedMeshNode(ivf2.MeshNode.from_mesh(proc.rock(1)))
+        proc.scatter(terrain, spacing=2.0, scale=0.3).add_to(rocks)
+        window.add(rocks)
+        assert len(rocks) > 10 and (window.render() != empty).any()
+    """)
+
+
+def test_procedural_classes_need_a_window():
+    check("""
+        import ivf2
+        from ivf2 import proc
+        for make in (lambda: proc.TerrainMaterial(), lambda: proc.SdfPreview(proc.Sdf.sphere(1))):
+            try:
+                make()
+            except RuntimeError as error:
+                assert "create a SceneWindow first" in str(error)
+            else:
+                raise AssertionError("no error")
+    """)

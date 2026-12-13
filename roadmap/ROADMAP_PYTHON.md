@@ -8,8 +8,8 @@ documentation. Phase 0 tested the assumptions marked *(to verify)* there; its fi
 in its *Done:* note.
 
 **Status (December 2026):** phases 0 to 4 are done (see their *Done:* notes; windows on macOS are
-untested), 6.1 (`ivf2.physics`) and 6.2 (`ivf2.proc`). Phase 5 (PyPI, guide) is ready in the
-repository: it is done when beta.4 is on PyPI and installs on all three systems. Decisions 1, 3, 4, 5 and 7 are taken; the work follows the proposals of the
+untested), 6.1 (`ivf2.physics`) and 6.2 (`ivf2.proc`). Phase 5 (PyPI, guide) is released with
+2.0.0-beta.4. Next: phase 6.3 (`ivf2.midi`) and the open items. Decisions 1, 3, 4, 5 and 7 are taken; the work follows the proposals of the
 others (see the end).
 
 ## Goals and constraints
@@ -442,7 +442,7 @@ Windows, macOS and Linux with a display.
 **Done when** `pip install ivf2` in a clean environment runs the first script of the guide on all
 three systems.
 
-*Ready:* (December 2026; published with beta.4)
+*Done:* (December 2026; released with 2.0.0-beta.4)
 
 - **Workflows.** `wheels.yml` builds the sdist first (`twine check`, version checked against
   `CMakeLists.txt`) and the wheels from it, so the sdist is tested by every run; nightly when main
@@ -463,8 +463,7 @@ three systems.
   the release), NumPy, figures and notebooks, the modules, differences from C++, examples with
   pictures (also in the Example Gallery). **API pages** generated from the stubs
   (`docs/tools/make_python_api.py`; the Wheels workflow fails when they are out of date).
-- Still open: registering the trusted publishers (Jonas), a TestPyPI dry run from `wheels.yml`
-  and the tag.
+- Trusted publishers registered and a TestPyPI dry run from `wheels.yml` before the release.
 
 ## Phase 6 — The other libraries
 

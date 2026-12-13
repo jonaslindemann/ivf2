@@ -8,6 +8,18 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 
 ## [Unreleased]
 
+## [2.0.0-beta.4] - 2026-12-13
+
+The fourth beta brings ivf2 to Python: `pip install --pre ivf2` installs the whole library as one
+package for Python 3.10 and later on Windows, Linux and macOS, with scenes built from
+constructors and properties, events as decorators, behaviours, tweens and timers, panels
+(`ivf2.ui`), NumPy arrays as data, figures and films without a visible window, windows beside
+Jupyter notebooks, scientific visualisation (`ivf2.vis`), rigid body physics (`ivf2.physics`) and
+procedural generation (`ivf2.proc`). The guide has a new section "Python" with an API reference.
+For C++ it brings rendering to images without the application loop, resizable hidden windows,
+windows that throw instead of ending the process, and fixes for several windows and for scenes
+changed while the mouse is over them.
+
 ### Added
 
 - **Python package `ivf2` on PyPI** (`pip install --pre ivf2`): one wheel per platform for Python
@@ -841,7 +853,8 @@ First public pre-release of ivf2: scene graph, primitives, materials and lightin
 text rendering, model loading with assimp, keyframe animation, procedural geometry (generator),
 ImGui-based user interface and around 20 examples.
 
-[Unreleased]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-beta.3...HEAD
+[Unreleased]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-beta.4...HEAD
+[2.0.0-beta.4]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-beta.3...v2.0.0-beta.4
 [2.0.0-beta.3]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-beta.2...v2.0.0-beta.3
 [2.0.0-beta.2]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-beta.1...v2.0.0-beta.2
 [2.0.0-beta.1]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-alpha.3...v2.0.0-beta.1

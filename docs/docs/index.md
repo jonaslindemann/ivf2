@@ -66,6 +66,23 @@ All of these are example programs you can run and change. The [Example Gallery](
 
 </div>
 
+## Python
+
+The library is also a Python package, with NumPy arrays as data and figures for notebooks
+([Python](python/index.md)):
+
+```bash
+pip install --pre ivf2
+```
+
+```python
+import ivf2
+
+window = ivf2.SceneWindow(800, 600, "Hello")
+window.add(ivf2.Cube(material=ivf2.Material(diffuse=(1.0, 0.5, 0.2))))
+window.run()                     # or: image = window.render()
+```
+
 ## Features
 
 ### Rendering

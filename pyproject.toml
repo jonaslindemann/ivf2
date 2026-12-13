@@ -12,13 +12,38 @@ description = "Interactive 3D graphics and scientific visualisation with OpenGL"
 readme = "python/README.md"
 requires-python = ">=3.10"
 authors = [{ name = "Jonas Lindemann" }]
-license = "MIT AND OFL-1.1 AND Apache-2.0"
+# ivf2 itself (MIT, OFL-1.1, Apache-2.0) and the libraries linked into the wheels (BSD-3-Clause:
+# Assimp, nanobind, poly2tri; Zlib: GLFW, zlib, ReactPhysics3D; BSL-1.0; FTL: FreeType; libpng;
+# bzip2). Their texts are in ivf2/licenses/ of the wheel (THIRD_PARTY_NOTICES.md, "Python wheels").
+license = "MIT AND OFL-1.1 AND Apache-2.0 AND BSD-3-Clause AND Zlib AND BSL-1.0 AND FTL AND libpng-2.0 AND bzip2-1.0.6"
 license-files = ["LICENSE*", "THIRD_PARTY_NOTICES.md", "LICENSES/*"]
 dependencies = ["numpy", "nanobind-backend>=1.0"]
+keywords = ["3d", "opengl", "visualization", "scene-graph", "graphics", "procedural", "physics"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Programming Language :: C++",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Multimedia :: Graphics :: 3D Rendering",
+    "Topic :: Scientific/Engineering :: Visualization",
+    "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+notebook = ["ipykernel"]   # the event loop that draws windows between cells
 
 [project.urls]
 Homepage = "https://github.com/jonaslindemann/ivf2"
-Documentation = "https://interactive-visualisation-framework-2.readthedocs.io/"
+Documentation = "https://interactive-visualisation-framework-2.readthedocs.io/en/latest/python/"
+Source = "https://github.com/jonaslindemann/ivf2"
+Changelog = "https://github.com/jonaslindemann/ivf2/blob/main/CHANGELOG.md"
+Issues = "https://github.com/jonaslindemann/ivf2/issues"
 
 [tool.scikit-build]
 minimum-version = "0.11"
@@ -27,6 +52,11 @@ wheel.py-api = "cp310"        # one wheel per platform (nanobind split mode)
 wheel.packages = ["python/ivf2"]
 install.components = ["python"]
 build.targets = ["_ivf2", "_ivf2_stub", "_ivf2_ui_stub", "_ivf2_vis_stub", "_ivf2_physics_stub", "_ivf2_proc_stub"]
+# The source distribution is for packagers (it needs vcpkg and a C++23 compiler): the library and
+# the bindings, without the C++ examples, their assets, the documentation and the C++ tests
+sdist.exclude = ["/docs/", "/examples/", "/tests/", "/tools/", "/.github/", "python/examples/frames/",
+                 "python/examples/*.png", "python/examples/imgui.ini", "python/examples/.vscode/",
+                 "/ROADMAP*.md", "/Doxyfile"]
 
 # "2.0.0-beta.3" becomes 2.0.0b3 (PEP 440)
 [tool.scikit-build.metadata.version]

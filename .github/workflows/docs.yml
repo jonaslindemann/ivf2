@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
+      - 'python/examples/**'
       - 'include/ivf/**'
       - 'include/ivfui/**'
       - 'include/ivfmusic/**'

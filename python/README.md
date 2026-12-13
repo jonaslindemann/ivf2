@@ -1,8 +1,17 @@
 # ivf2
 
 Interactive 3D graphics and scientific visualisation in Python, with the C++ library
-[ivf2](https://github.com/jonaslindemann/ivf2). The bindings are in development; see
-[ROADMAP_PYTHON.md](https://github.com/jonaslindemann/ivf2/blob/main/ROADMAP_PYTHON.md).
+[ivf2](https://github.com/jonaslindemann/ivf2): scenes and windows, NumPy arrays as data, figures
+for notebooks, scientific visualisation, rigid body physics and procedural generation.
+
+```bash
+pip install --pre ivf2    # --pre while ivf2 is in beta
+```
+
+Wheels for Windows (x86-64), Linux (x86-64, glibc 2.28+) and macOS (Apple silicon, 14+), Python
+3.10 and later. Windows need OpenGL 3.3; on a Linux server without a display, use
+`xvfb-run -a`. The guide is in the
+[documentation](https://interactive-visualisation-framework-2.readthedocs.io/en/latest/python/).
 
 ```python
 import ivf2
@@ -126,7 +135,8 @@ def hit(contact):
     if contact.phase is physics.Phase.BEGIN and contact.impact_speed > 2:
         print("bang")
 
-hinge = world.add_hinge(door, None, anchor=(0, 1, 0), axis=(0, 1, 0))  # None: the world
+door_body = world.add(door, mass=5.0)
+hinge = world.add_hinge(door_body, None, anchor=(0, 1, 0), axis=(0, 1, 0))  # None: the world
 hinge.limits = (-1.5, 0)
 ```
 
@@ -154,4 +164,9 @@ window.add(ivf2.MeshNode.from_mesh(tree.mesh()))
 Functions given to ivf2.proc (fields, densities, heights) are called once with an array of all
 points, so NumPy does the work.
 
-More in [python/examples](https://github.com/jonaslindemann/ivf2/tree/main/python/examples).
+More in [python/examples](https://github.com/jonaslindemann/ivf2/tree/main/python/examples) and in
+the [API reference](https://interactive-visualisation-framework-2.readthedocs.io/en/latest/python/api/ivf2/).
+
+ivf2 is MIT licensed; the wheels contain libraries under MIT, BSD, zlib and similar licences,
+whose texts are in `ivf2/licenses/` of the installed package
+([THIRD_PARTY_NOTICES.md](https://github.com/jonaslindemann/ivf2/blob/main/THIRD_PARTY_NOTICES.md)).

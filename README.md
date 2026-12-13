@@ -30,6 +30,9 @@ C++ code compiled to WebAssembly, rendering with WebGL 2.
 - **Rigid-body physics** (`ivf2::ivfphysics`) - bodies on scene nodes with fixed steps and
   interpolation, shapes from nodes, compound shapes, raycasts, contact and trigger events,
   joints with limits, motors and break thresholds, dragging and throwing with the mouse
+- **Python** - `pip install --pre ivf2`: scenes, NumPy arrays as data, figures and notebooks,
+  `ivf2.vis`, `ivf2.physics` and `ivf2.proc`
+  ([guide](https://interactive-visualisation-framework-2.readthedocs.io/en/latest/python/))
 - **Music-driven scenes** (`ivf2::ivfmusic`) - song playback as the master clock, bar-keyed automation with live reload, note events from Renoise songs, presentation mode and frame export
 - **Rich examples** demonstrating lighting, animations, physics, UI, and more - see the
   [Example Gallery](https://interactive-visualisation-framework-2.readthedocs.io/en/latest/examples/gallery/),

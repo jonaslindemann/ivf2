@@ -10,6 +10,12 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 
 ### Added
 
+- **Python package `ivf2` on PyPI** (`pip install --pre ivf2`): one wheel per platform for Python
+  3.10 and later on Windows, Linux and macOS, with `ivf2.ui`, `ivf2.vis`, `ivf2.physics` and
+  `ivf2.proc`; the release workflow publishes it through trusted publishing (TestPyPI first),
+  and the wheels carry the licences of the libraries linked into them (`ivf2/licenses/`). Guide
+  section "Python" with an API reference generated from the package's type stubs
+  (`docs/tools/make_python_api.py`), and the Python examples in the gallery.
 - `GLFWWindow::renderToImage()` draws a frame and returns its pixels (`FrameImage`: RGB, top row
   first), also without the application loop and for hidden windows; `setCreateHidden()`,
   `show()`, `hide()` and `isHidden()`.

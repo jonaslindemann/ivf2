@@ -91,15 +91,20 @@ and `IVF2_VERSION_PRERELEASE`); `<ivf/config.h>` and `<ivf/version.h>` are gener
 
 To make a release:
 
-1. Update the version in `CMakeLists.txt` and `vcpkg.json` (`version-semver`).
+1. Update the version in `CMakeLists.txt` and `vcpkg.json` (`version-semver`); the Python
+   package takes the version from `vcpkg.json` in Python's form (`2.0.0-beta.4` is `2.0.0b4`).
 2. In `CHANGELOG.md`, rename `[Unreleased]` to the new version with today's date, add an empty
    `[Unreleased]` section and update the comparison links at the bottom.
 3. Commit, then tag the commit `v<version>` (for example
    `git tag -a v2.0.0-alpha.2 -m "ivf2 2.0.0-alpha.2"`) and push the tag. The release workflow
-   checks that the tag matches the version in `CMakeLists.txt`, runs the full build on all
-   platforms and, if it passes, creates the GitHub release from the changelog section. If it
-   fails, fix the problem, delete the tag (`git push --delete origin v<version>`,
-   `git tag -d v<version>`) and tag again.
+   checks that the tag matches the version in `CMakeLists.txt` and `vcpkg.json`, runs the full
+   build on all platforms, builds and tests the Python sdist and wheels (`wheels.yml`), uploads
+   them to TestPyPI, installs them from there on all three systems, creates the GitHub release
+   from the changelog section with the Python files attached, and finally uploads them to PyPI.
+   If it fails before the uploads, fix the problem, delete the tag
+   (`git push --delete origin v<version>`, `git tag -d v<version>`) and tag again. A version on
+   PyPI or TestPyPI can never be uploaded again: once PyPI has it, fixes need a new version
+   (`-beta.5`); TestPyPI skips versions it already has.
 4. Update the vcpkg port in `ports/ivf2/`: set `version-semver` in its `vcpkg.json`, then run
    `vcpkg install ivf2 --overlay-ports=ports --overlay-ports=overlay-ports` from a directory
    without a `vcpkg.json`. It fails with the archive's actual SHA512; put that in
@@ -112,6 +117,30 @@ To make a release:
    (`vcpkg x-add-version ivf2 --x-builtin-ports-root=ports --x-builtin-registry-versions-dir=versions`
    does the same if vcpkg's git accepts the checkout.) Projects pick it up by moving the
    `baseline` of the ivf2 registry in their `vcpkg-configuration.json` to that commit.
+
+### Publishing the Python package
+
+PyPI and TestPyPI take uploads from the workflows through
+[trusted publishing](https://docs.pypi.org/trusted-publishers/), without stored tokens. This is
+set up once, by the owner of the project `ivf2` on each site (*Your projects → ivf2 → Publishing*;
+before the first upload as a *pending publisher* under *Account → Publishing*):
+
+| Site | Workflow | Environment |
+|------|----------|-------------|
+| PyPI | `release.yml` | `pypi` |
+| TestPyPI | `release.yml` | `testpypi` |
+| TestPyPI | `wheels.yml` | `testpypi` |
+
+with owner `jonaslindemann` and repository `ivf2`. In the repository's *Settings → Environments*,
+`pypi` should allow only version tags (`v*`), and required reviewers on it make each upload to
+PyPI wait for approval; `testpypi` needs no rules.
+
+To try a package before a release, run *Wheels* by hand (*Actions → Wheels → Run workflow*) with
+*Publish to TestPyPI*, and install it with
+`pip install --pre --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ ivf2`.
+The Python API pages (`docs/docs/python/api/`) are generated from the package's stubs: after
+changing the bindings, run `python docs/tools/make_python_api.py` with the new package installed
+(the Wheels workflow checks them).
 
 ## License
 

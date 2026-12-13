@@ -4,6 +4,7 @@ Messages of the library go to the logger "ivf2" of Python's logging module.
 """
 
 import atexit as _atexit
+import importlib.metadata as _metadata
 import logging as _logging
 import pathlib as _pathlib
 
@@ -18,6 +19,14 @@ from . import physics, proc, ui, vis  # noqa: E402
 
 __all__ = [name for name in dir(_ivf2) if not name.startswith("_") and name != "B"]  # noqa: PLE0605
 __all__ += ["show", "png"]
+
+try:
+    __version__ = _metadata.version("ivf2")
+    """The version of the package in Python's form: 2.0.0-beta.4 of the library is 2.0.0b4."""
+except _metadata.PackageNotFoundError:  # not installed, run from a build directory
+    __version__ = "unknown"
+__cpp_version__: str = _ivf2.__cpp_version__
+"""The version of the C++ library, such as 2.0.0-beta.4."""
 
 _logger = _logging.getLogger("ivf2")
 

@@ -17,6 +17,22 @@ nav = [
     { "Your first Application" = "getting_started/your_first_app.md" },
     { "Running in the Browser" = "getting_started/web.md" },
   ] },
+  { "Python" = [
+    "python/index.md",
+    { "First Scene" = "python/first_scene.md" },
+    { "NumPy" = "python/numpy.md" },
+    { "Figures and Notebooks" = "python/notebooks.md" },
+    { "Visualisation, Physics and Procedural Generation" = "python/modules.md" },
+    { "Differences from C++" = "python/differences.md" },
+    { "Examples" = "python/examples.md" },
+    { "API" = [
+      { "ivf2" = "python/api/ivf2.md" },
+      { "ivf2.ui" = "python/api/ui.md" },
+      { "ivf2.vis" = "python/api/vis.md" },
+      { "ivf2.physics" = "python/api/physics.md" },
+      { "ivf2.proc" = "python/api/proc.md" },
+    ] },
+  ] },
   { "User Guide" = [
     { "Scene Graph" = [
       { "Nodes" = "core/nodes.md" },
@@ -132,6 +148,7 @@ nav = [
   { "Reference" = [
     { "Cheat Sheet" = "reference/cheat_sheet.md" },
     { "API Reference" = "api/index.md" },
+    { "Python API" = "python/api/ivf2.md" },
     { "Changelog" = "https://github.com/jonaslindemann/ivf2/blob/main/CHANGELOG.md" },
     { "Roadmap" = "https://github.com/jonaslindemann/ivf2/blob/main/ROADMAP.md" },
   ] },

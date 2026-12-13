@@ -1,11 +1,29 @@
-# Python wheels (ROADMAP_PYTHON.md): builds the package with cibuildwheel on Windows, Linux and
-# macOS, then installs each wheel in a clean environment with the oldest and the newest Python
-# and runs python/tests. The wheels are uploaded as artifacts; nothing is published yet.
+# Python package (ROADMAP_PYTHON.md): builds the source distribution, then the wheels from it with
+# cibuildwheel on Windows, Linux and macOS (so the sdist is tested, too), installs each wheel in a
+# clean environment with the oldest and the newest Python and runs python/tests. The sdist and the
+# wheels are uploaded as artifacts (python-sdist, wheel-<os>).
+#
+#   push to a python-* branch ... when the bindings or the library change
+#   nightly (schedule) .......... only if main got new commits in the last 24 hours
+#   "Run workflow" button ....... with "testpypi" also published to TestPyPI (trusted publishing,
+#                                 environment "testpypi"; a version already there is skipped)
+#   release.yml (version tag) ... publishes the same artifacts to TestPyPI, then PyPI
+#
+# PyPI and TestPyPI accept uploads from these workflows without a stored token: each lists
+# "trusted publishers" (this repository, the workflow file and the environment); see CONTRIBUTING.md.
 
 name: Wheels
 
 on:
   workflow_dispatch:
+    inputs:
+      testpypi:
+        description: Publish to TestPyPI
+        type: boolean
+        default: false
+  workflow_call:           # used by release.yml
+  schedule:
+    - cron: '43 2 * * *'   # nightly, 02:43 UTC
   push:
     branches: ['python-*']
     paths:
@@ -30,8 +48,63 @@ defaults:
     shell: bash
 
 jobs:
+  sdist:
+    name: Source distribution
+    runs-on: ubuntu-24.04
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Anything new?
+        id: plan
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && \
+             [ "$(git log -1 --format=%ct)" -lt "$(( $(date +%s) - 86400 ))" ]; then
+            echo "Nightly: no new commits in the last 24 hours, nothing to build"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@v7
+        if: steps.plan.outputs.run == 'true'
+        with:
+          python-version: '3.12'
+
+      # The version is that of vcpkg.json in Python's form (2.0.0-beta.4 is 2.0.0b4), and must be
+      # the one in CMakeLists.txt
+      - name: Build the source distribution
+        if: steps.plan.outputs.run == 'true'
+        run: |
+          python -m pip install build twine packaging
+          python -m build --sdist --outdir dist
+          python -m twine check --strict dist/*
+          base=$(sed -nE 's/^[[:space:]]*VERSION[[:space:]]+([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' CMakeLists.txt | head -1)
+          pre=$(sed -nE 's/^set\(IVF2_VERSION_PRERELEASE "([^"]*)"\).*/\1/p' CMakeLists.txt | head -1)
+          python - "$base${pre:+-$pre}" dist/*.tar.gz <<'END'
+          import pathlib, sys
+          from packaging.version import Version
+          expected = str(Version(sys.argv[1]))
+          name = pathlib.Path(sys.argv[2]).name
+          print(f"CMakeLists.txt: {sys.argv[1]} ({expected}), sdist: {name}")
+          if name != f"ivf2-{expected}.tar.gz":
+              sys.exit(f"::error::The sdist's version is not {expected}: is vcpkg.json in step with CMakeLists.txt?")
+          END
+          tar tzf dist/*.tar.gz | wc -l
+          ls -l dist
+
+      - uses: actions/upload-artifact@v7
+        if: steps.plan.outputs.run == 'true'
+        with:
+          name: python-sdist
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
   build:
     name: Wheel (${{ matrix.name }})
+    needs: sdist
+    if: needs.sdist.outputs.run == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     strategy:
@@ -80,10 +153,17 @@ jobs:
         with:
           python-version: '3.12'
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: python-sdist
+          path: sdist
+
+      # From the sdist: cibuildwheel unpacks it and builds there ({project} in pyproject.toml)
       - name: Build the wheel
         run: |
-          python -m pip install cibuildwheel
-          python -m cibuildwheel --output-dir wheelhouse
+          python -m pip install cibuildwheel twine
+          python -m cibuildwheel --output-dir "$GITHUB_WORKSPACE/wheelhouse" sdist/*.tar.gz
+          python -m twine check --strict wheelhouse/*.whl
           ls -l wheelhouse
 
       - uses: actions/upload-artifact@v7
@@ -133,7 +213,8 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           python -m pytest "$GITHUB_WORKSPACE/python/tests/test_scene.py" "$GITHUB_WORKSPACE/python/tests/test_classes.py" \
-            "$GITHUB_WORKSPACE/python/tests/test_physics.py" "$GITHUB_WORKSPACE/python/tests/test_proc.py" -v
+            "$GITHUB_WORKSPACE/python/tests/test_physics.py" "$GITHUB_WORKSPACE/python/tests/test_proc.py" \
+            "$GITHUB_WORKSPACE/python/tests/test_package.py" -v
 
       - name: Test with OpenGL (Linux)
         if: runner.os == 'Linux'
@@ -142,6 +223,11 @@ jobs:
           python -m pip install ipykernel jupyter_client nbclient nbformat
           xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python -m pytest "$GITHUB_WORKSPACE/python/tests/test_window.py" \
             "$GITHUB_WORKSPACE/python/tests/test_figures.py" -v
+
+      # docs/docs/python/api/ is generated from the stubs of the package (docs/tools/make_python_api.py)
+      - name: The Python API pages are up to date
+        if: runner.os == 'Linux'
+        run: python docs/tools/make_python_api.py --check
 
       - name: Test that missing OpenGL is an exception
         if: runner.os != 'Linux'
@@ -155,3 +241,31 @@ jobs:
           except RuntimeError as error:
               print("As expected:", error)
           END
+
+  # "Run workflow" with "testpypi": the artifacts of this run to TestPyPI
+  testpypi:
+    name: Publish to TestPyPI
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && inputs.testpypi
+    runs-on: ubuntu-24.04
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/ivf2
+    permissions:
+      id-token: write   # trusted publishing
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: python-sdist
+          path: dist
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: wheel-*
+          path: dist
+          merge-multiple: true
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          skip-existing: true

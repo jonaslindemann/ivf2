@@ -2,8 +2,18 @@
 #
 # 1. check:   the tag must match the version in CMakeLists.txt and CHANGELOG.md must have a
 #             section for it (fails fast, before the expensive build).
-# 2. build:   the full Build workflow (all platforms, visual tests, package test).
-# 3. release: creates a GitHub release whose notes are the tag's section of CHANGELOG.md.
+# 2. build:   the full Build workflow (all platforms, visual tests, package test), and the Python
+#             sdist and wheels (wheels.yml, tested on all platforms).
+# 3. testpypi: the Python package to TestPyPI, then "verify" installs it from there on Windows,
+#             Linux and macOS in a clean environment and runs the first script of the guide.
+# 4. release: creates a GitHub release whose notes are the tag's section of CHANGELOG.md, with the
+#             sdist and the wheels attached.
+# 5. pypi:    the Python package to PyPI (environment "pypi"; give it required reviewers in the
+#             repository settings to approve each upload).
+#
+# Uploads use PyPI's trusted publishing (no stored token): PyPI and TestPyPI list this workflow
+# with the environments "pypi" and "testpypi" as publishers of the project ivf2. A failed PyPI
+# upload can be repeated with "Re-run failed jobs"; versions on PyPI cannot be replaced.
 #
 # Releases are published as normal releases (also alpha/beta versions) and become the latest
 # release. See CONTRIBUTING.md.
@@ -23,6 +33,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.version.outputs.version }}
+      python: ${{ steps.version.outputs.python }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -39,7 +50,14 @@ jobs:
             echo "::error::Tag $GITHUB_REF_NAME does not match version $version in CMakeLists.txt"
             exit 1
           fi
+          semver=$(jq -r '."version-semver"' vcpkg.json)
+          if [ "$semver" != "$version" ]; then
+            echo "::error::vcpkg.json has version $semver, CMakeLists.txt $version (the Python package takes vcpkg.json's)"
+            exit 1
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          # Python's form (PEP 440): 2.0.0-beta.4 is 2.0.0b4
+          echo "python=$(echo "$version" | sed -E 's/-alpha\.?/a/; s/-beta\.?/b/; s/-rc\.?/rc/')" >> "$GITHUB_OUTPUT"
 
       - name: Release notes from CHANGELOG.md
         run: |
@@ -59,15 +77,118 @@ jobs:
     needs: check
     uses: ./.github/workflows/build.yml
 
+  wheels:
+    name: Python
+    needs: check
+    uses: ./.github/workflows/wheels.yml
+    permissions:
+      contents: read
+      id-token: write   # asked for by its TestPyPI job, which runs only when started by hand
+
+  testpypi:
+    name: Publish to TestPyPI
+    needs: [check, build, wheels]
+    runs-on: ubuntu-24.04
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/ivf2
+    permissions:
+      id-token: write   # trusted publishing
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: python-sdist
+          path: dist
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: wheel-*
+          path: dist
+          merge-multiple: true
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          skip-existing: true
+
+  # "pip install ivf2" in a clean environment runs the first script of the guide (Linux under Xvfb:
+  # the Windows and macOS runners have no OpenGL, so there it is the import and the tests without it)
+  verify:
+    name: Install from TestPyPI (${{ matrix.os }})
+    needs: [check, testpypi]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04, macos-15]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      # ivf2 only from TestPyPI, its dependencies from PyPI; TestPyPI needs a moment to list it
+      - name: Install
+        run: |
+          version="${{ needs.check.outputs.python }}"
+          python -m venv "$RUNNER_TEMP/venv"
+          if [ "$RUNNER_OS" = "Windows" ]; then py="$RUNNER_TEMP/venv/Scripts/python"; else py="$RUNNER_TEMP/venv/bin/python"; fi
+          echo "PY=$py" >> "$GITHUB_ENV"
+          for i in 1 2 3 4 5 6; do
+            "$py" -m pip install --no-deps --only-binary :all: --index-url https://test.pypi.org/simple/ "ivf2==$version" && break
+            sleep 30
+          done
+          "$py" -m pip install numpy "nanobind-backend>=1.0" pytest
+          "$py" -m pip check
+          "$py" -c "import ivf2; print(ivf2.__version__)"
+
+      - name: Install OpenGL (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1 libgl1-mesa-dri libglx-mesa0 \
+            libegl1 libxrandr2 libxinerama1 libxcursor1 libxi6 libxkbcommon0
+
+      - name: First script of the guide (Linux)
+        if: runner.os == 'Linux'
+        working-directory: ${{ runner.temp }}
+        env:
+          IVF2_HIDE_WINDOWS: '1'
+          IVF2_EXIT_AFTER_FRAMES: '30'
+          IVF2_SCREENSHOT: first.png
+        run: |
+          xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" "$PY" "$GITHUB_WORKSPACE/docs/docs/python/first_scene.py"
+          test -s first.png
+
+      - name: Tests without OpenGL
+        working-directory: ${{ runner.temp }}
+        run: |
+          "$PY" -m pytest "$GITHUB_WORKSPACE/python/tests/test_scene.py" "$GITHUB_WORKSPACE/python/tests/test_package.py" -q
+
   release:
     name: Create release
-    needs: [check, build]
+    needs: [check, build, verify]
     runs-on: ubuntu-24.04
     permissions:
       contents: write   # create the release
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: python-sdist
+          path: dist
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: wheel-*
+          path: dist
+          merge-multiple: true
 
       - name: Create GitHub release
         env:
@@ -79,4 +200,27 @@ jobs:
             index($0, "## [" v "]") == 1 { found = 1; next }
             found && /^## \[/ { exit }
             found { print }' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" --title "ivf2 $version" --notes-file notes.md --verify-tag --latest
+          gh release create "$GITHUB_REF_NAME" --title "ivf2 $version" --notes-file notes.md --verify-tag --latest dist/*
+
+  pypi:
+    name: Publish to PyPI
+    needs: [check, release]
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/p/ivf2
+    permissions:
+      id-token: write   # trusted publishing
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: python-sdist
+          path: dist
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: wheel-*
+          path: dist
+          merge-multiple: true
+
+      - uses: pypa/gh-action-pypi-publish@release/v1

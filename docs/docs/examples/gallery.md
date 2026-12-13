@@ -161,3 +161,29 @@ Every example with a picture of what it draws, grouped like the [Example Index](
 - [![debug_draw1](../images/gallery/debug_draw1.jpg) debug_draw1](https://github.com/jonaslindemann/ivf2/tree/main/examples/debug_draw1 "Immediate-mode debug lines and shapes") [▶ Run](https://jonaslindemann.github.io/ivf2/web/debug_draw1.html){ .ivf-run title="Run debug_draw1 in the browser" }
 
 </div>
+
+## Python
+
+The examples of the [Python package](../python/index.md) (more on [Python Examples](../python/examples.md)).
+
+<div class="ivf-gallery ivf-gallery-wide ivf-gallery-sheet" markdown>
+
+- [![animation1](../images/python/animation1.jpg) animation1.py](https://github.com/jonaslindemann/ivf2/blob/main/python/examples/animation1.py "A turning cube and a sphere in an orbit, after the C++ example animation1.")
+- [![behaviors1](../images/python/behaviors1.jpg) behaviors1.py](https://github.com/jonaslindemann/ivf2/blob/main/python/examples/behaviors1.py "Nodes that do something by themselves, after the C++ example behaviors1.")
+- [![flow_field1](../images/python/flow_field1.jpg) flow_field1.py](https://github.com/jonaslindemann/ivf2/blob/main/python/examples/flow_field1.py "Particles in a flow of curl noise, steered with NumPy, after the C++ example flow_field1.")
+- [![gltf1](../images/python/gltf1.jpg) gltf1.py](https://github.com/jonaslindemann/ivf2/blob/main/python/examples/gltf1.py "A glTF model lit by a sky, with shadows: python gltf1.py [model.glb]")
+- [![hello](../images/python/hello.jpg) hello.py](https://github.com/jonaslindemann/ivf2/blob/main/python/examples/hello.py "A rotating cube.")
+- [![mesh1](../images/python/mesh1.jpg) mesh1.py](https://github.com/jonaslindemann/ivf2/blob/main/python/examples/mesh1.py "A surface from NumPy arrays that moves.")
+- [![physics1](../images/python/physics1.jpg) physics1.py](https://github.com/jonaslindemann/ivf2/blob/main/python/examples/physics1.py "Rigid body physics, after the C++ example rigid_body1.")
+- [![picking1](../images/python/picking1.jpg) picking1.py](https://github.com/jonaslindemann/ivf2/blob/main/python/examples/picking1.py "Events and picking, after the C++ example picking1.")
+- [![primitives1](../images/python/primitives1.jpg) primitives1.py](https://github.com/jonaslindemann/ivf2/blob/main/python/examples/primitives1.py "The primitives, as in the C++ example primitives1.")
+- [![proc_scatter1](../images/python/proc_scatter1.jpg) proc_scatter1.py](https://github.com/jonaslindemann/ivf2/blob/main/python/examples/proc_scatter1.py "Scattering on a procedural terrain, after the C++ example proc_scatter1.")
+- [![scene_ui1](../images/python/scene_ui1.jpg) scene_ui1.py](https://github.com/jonaslindemann/ivf2/blob/main/python/examples/scene_ui1.py "Panels with widgets above a scene, after the C++ example scene_ui1.")
+- [![textures1](../images/python/textures1.jpg) textures1.py](https://github.com/jonaslindemann/ivf2/blob/main/python/examples/textures1.py "Textures from a file and from a NumPy array.")
+- [![tweening1](../images/python/tweening1.jpg) tweening1.py](https://github.com/jonaslindemann/ivf2/blob/main/python/examples/tweening1.py "Shapes that fly to new places when clicked, after the C++ example tweening1.")
+- [![vis_points1](../images/python/vis_points1.jpg) vis_points1.py](https://github.com/jonaslindemann/ivf2/blob/main/python/examples/vis_points1.py "Half a million points on the Lorenz attractor, after the C++ example vis_points1.")
+- [![vis_scalar1](../images/python/vis_scalar1.jpg) vis_scalar1.py](https://github.com/jonaslindemann/ivf2/blob/main/python/examples/vis_scalar1.py "Isosurfaces and slices of a scalar field, after the C++ example vis_scalar1.")
+- [![vis_vectors1](../images/python/vis_vectors1.jpg) vis_vectors1.py](https://github.com/jonaslindemann/ivf2/blob/main/python/examples/vis_vectors1.py "Arrows and field lines of a magnetic dipole, after the C++ example vis_vectors1.")
+- [![vis_volume1](../images/python/vis_volume1.jpg) vis_volume1.py](https://github.com/jonaslindemann/ivf2/blob/main/python/examples/vis_volume1.py "A volume like a CT scan with solid objects in it, after the C++ example vis_volume1.")
+
+</div>

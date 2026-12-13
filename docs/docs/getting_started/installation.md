@@ -1,6 +1,7 @@
 # Installation
 
-This guide will help you install and set up the ivf2 library.
+This guide will help you install and set up the ivf2 library for C++. For Python,
+`pip install --pre ivf2` is enough: see [Python](../python/index.md).
 
 ## Prerequisites
 

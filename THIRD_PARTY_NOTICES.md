@@ -20,6 +20,30 @@ Libraries that ivf2 depends on but does not include (GLFW, glad, glm, Dear ImGui
 FreeType, stb, nlohmann-json, miniaudio, RtMidi, ReactPhysics3D, ...) come from vcpkg or the
 system, each with its own licence.
 
+## Python wheels
+
+The Python package `ivf2` on PyPI is built with the libraries above linked into one extension
+module, so a wheel contains them (the source distribution does not). Each wheel carries their
+licence texts in the folder `ivf2/licenses/` of the installed package: the copyright file of every
+vcpkg port installed for the build (`python/CMakeLists.txt` copies them and stops if one is
+missing, so the list follows what is really built) and nanobind's licence. In a wheel:
+
+| Library | Licence |
+|---------|---------|
+| GLFW, zlib, minizip, ReactPhysics3D | Zlib |
+| glad, glm, Dear ImGui, ImPlot, nlohmann-json, cgltf, miniz, pugixml, RapidJSON, Brotli, kuba zip, stb, miniaudio | MIT (stb and miniaudio: MIT or public domain) |
+| Assimp, poly2tri, nanobind | BSD-3-Clause |
+| Clipper (polyclipping), UTF8-CPP | BSL-1.0 |
+| FreeType | FreeType License (FTL) |
+| libpng | libpng-2.0 |
+| bzip2 | bzip2-1.0.6 |
+| Khronos headers (OpenGL, EGL registries) | Apache-2.0, MIT |
+
+The Windows wheel also contains `msvcp140.dll`, Microsoft's C++ runtime, under the Visual C++
+redistributable licence. Wheels are built without MIDI (RtMidi) and without the generator
+library, which is never part of a wheel. The package metadata lists the SPDX expression of the
+whole (`pyproject.toml`).
+
 ## The generator library (optional, LGPL-2.1-or-later)
 
 The optional library `ivfgenerator` (CMake option `IVF2_WITH_GENERATOR`, default off) shows

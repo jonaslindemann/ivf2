@@ -8,7 +8,8 @@ documentation. Phase 0 tested the assumptions marked *(to verify)* there; its fi
 in its *Done:* note.
 
 **Status (December 2026):** phases 0 to 4 are done (see their *Done:* notes; windows on macOS are
-untested), 6.1 (`ivf2.physics`) and 6.2 (`ivf2.proc`). Next: phase 5 (PyPI) with the whole guide. Decisions 1, 3, 4, 5 and 7 are taken; the work follows the proposals of the
+untested), 6.1 (`ivf2.physics`) and 6.2 (`ivf2.proc`). Phase 5 (PyPI, guide) is ready in the
+repository: it is done when beta.4 is on PyPI and installs on all three systems. Decisions 1, 3, 4, 5 and 7 are taken; the work follows the proposals of the
 others (see the end).
 
 ## Goals and constraints
@@ -440,6 +441,30 @@ Windows, macOS and Linux with a display.
 
 **Done when** `pip install ivf2` in a clean environment runs the first script of the guide on all
 three systems.
+
+*Ready:* (December 2026; published with beta.4)
+
+- **Workflows.** `wheels.yml` builds the sdist first (`twine check`, version checked against
+  `CMakeLists.txt`) and the wheels from it, so the sdist is tested by every run; nightly when main
+  changed, on `python-*` branches, by hand (optionally to TestPyPI) and from `release.yml`. The
+  release checks that `vcpkg.json` and `CMakeLists.txt` agree, uploads to TestPyPI, installs
+  `ivf2==<version>` from there in a clean environment on Windows, Linux and macOS (the first
+  script of the guide under Xvfb on Linux, the tests without OpenGL everywhere), attaches the
+  files to the GitHub release and uploads to PyPI (environment `pypi`). Trusted publishing, no
+  tokens; CONTRIBUTING.md lists the publishers to register.
+- **Metadata:** classifiers, URLs, the extra `notebook` (ipykernel), `ivf2.__version__`
+  (Python's form) and `ivf2.__cpp_version__`. The sdist leaves out the C++ examples, assets,
+  docs and tests (1.2 MB).
+- **Licences:** `python/CMakeLists.txt` installs the copyright file of every vcpkg port of the
+  build (27 on Windows) and nanobind's licence into `ivf2/licenses/`, and stops if one is missing;
+  the licence expression lists the licences in the wheels (THIRD_PARTY_NOTICES.md, "Python
+  wheels"). `test_package.py` checks them and the version.
+- **Guide** section "Python" (`docs/docs/python/`): installation, first scene (a script run by
+  the release), NumPy, figures and notebooks, the modules, differences from C++, examples with
+  pictures (also in the Example Gallery). **API pages** generated from the stubs
+  (`docs/tools/make_python_api.py`; the Wheels workflow fails when they are out of date).
+- Still open: registering the trusted publishers (Jonas), a TestPyPI dry run from `wheels.yml`
+  and the tag.
 
 ## Phase 6 — The other libraries
 

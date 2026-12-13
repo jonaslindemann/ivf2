@@ -60,6 +60,13 @@ if(DEFINED VCPKG_INSTALLED_DIR AND DEFINED VCPKG_TARGET_TRIPLET)
         endif()
         set(_copyright "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/${_port}/copyright")
         if(NOT EXISTS "${_copyright}")
+            # Ports that only stand for a system library (libiconv on Linux: glibc's) install no
+            # code and have no licence of their own
+            file(STRINGS "${_list}" _files REGEX "/(lib|include)/.")
+            if(NOT _files)
+                message(STATUS "Python wheel licences: ${_port} installs no code, nothing to include")
+                continue()
+            endif()
             message(FATAL_ERROR "The vcpkg port ${_port} has no copyright file (${_copyright}): "
                                 "the wheel would contain it without its licence")
         endif()

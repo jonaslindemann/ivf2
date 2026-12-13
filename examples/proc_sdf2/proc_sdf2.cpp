@@ -3,7 +3,7 @@
  * @brief A sculpture from distance fields: noise displacement, twist, repetition, shells.
  * @ingroup proc_examples
  *
- * Demonstrates ivfproc's Sdf operators (phase 2 of ROADMAP_PROCEDURAL.md) on one shape:
+ * Demonstrates ivfproc's Sdf operators (phase 2 of roadmap/ROADMAP_PROCEDURAL.md) on one shape:
  *  - A rock base: a rounded box displaced by fractal noise
  *  - A column twisted around its axis, with rings repeated along it (limited repetition)
  *  - A dome: a sphere's shell cut by a plane and pierced by a grid of repeated spheres

@@ -3,7 +3,7 @@
  * @brief Wave Function Collapse with a 3D tile set: terraces, paths, stairs and walls.
  * @ingroup proc_examples
  *
- * Demonstrates ivfproc's tiled Wave Function Collapse (phase 6 of ROADMAP_PROCEDURAL.md):
+ * Demonstrates ivfproc's tiled Wave Function Collapse (phase 6 of roadmap/ROADMAP_PROCEDURAL.md):
  *  - WfcTileSet: tiles with a socket per face, turned copies about +Y, connect() for sockets that
  *    fit each other (grass below air, a stair's high end onto a path)
  *  - Turning vertical sockets: a stair stands only on a foot block turned the same way, whose

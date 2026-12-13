@@ -3,7 +3,7 @@
  * @brief Seeded noise from ivfproc: a displaced sphere, a terrain and the same noise on the GPU.
  * @ingroup proc_examples
  *
- * Demonstrates ivfproc (phase 1 of ROADMAP_PROCEDURAL.md):
+ * Demonstrates ivfproc (phase 1 of roadmap/ROADMAP_PROCEDURAL.md):
  *  - ivfproc::Noise: Perlin, simplex, value and Worley noise with fBm, ridged, billow and
  *    turbulence sums and domain warping, all deterministic for a seed
  *  - ivfproc::ProceduralNode: geometry generated on a worker thread whenever a slider moves

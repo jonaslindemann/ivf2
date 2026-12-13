@@ -3,7 +3,7 @@
  * @brief Signed distance fields: smooth blends, metaballs and hard CSG, meshed and ray marched.
  * @ingroup proc_examples
  *
- * Demonstrates ivfproc's Sdf (phase 2 of ROADMAP_PROCEDURAL.md):
+ * Demonstrates ivfproc's Sdf (phase 2 of roadmap/ROADMAP_PROCEDURAL.md):
  *  - Shapes built from primitives with union, subtraction and their smooth versions
  *  - Metaballs that merge as they come closer
  *  - meshSdf() with marching cubes (rounded) or dual contouring (sharp edges and corners;

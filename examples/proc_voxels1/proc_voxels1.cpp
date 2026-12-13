@@ -4,7 +4,7 @@
  * sample by overlapping Wave Function Collapse.
  * @ingroup proc_examples
  *
- * Demonstrates ivfproc's voxels and overlapping WFC (phase 6 of ROADMAP_PROCEDURAL.md):
+ * Demonstrates ivfproc's voxels and overlapping WFC (phase 6 of roadmap/ROADMAP_PROCEDURAL.md):
  *  - voxelize(): a noise island with overhangs, materials by depth (grass, sand, dirt, stone)
  *  - greedyMesh(): the voxels' faces merged into large rectangles per material and direction
  *    (the panel compares the count with one quad per face); smoothVoxelMesh(): the same voxels

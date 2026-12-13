@@ -1,4 +1,4 @@
-# Python package (ROADMAP_PYTHON.md): builds the source distribution, then the wheels from it with
+# Python package (roadmap/ROADMAP_PYTHON.md): builds the source distribution, then the wheels from it with
 # cibuildwheel on Windows, Linux and macOS (so the sdist is tested, too), installs each wheel in a
 # clean environment with the oldest and the newest Python and runs python/tests. The sdist and the
 # wheels are uploaded as artifacts (python-sdist, wheel-<os>).

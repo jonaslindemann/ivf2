@@ -1,4 +1,4 @@
-# ivfproc - procedural generation: noise, mesh operations, sampling, fields (ROADMAP_PROCEDURAL.md)
+# ivfproc - procedural generation: noise, mesh operations, sampling, fields (roadmap/ROADMAP_PROCEDURAL.md)
 
 file(GLOB _sources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp)
 file(GLOB _headers CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/include/ivfproc/*.h)

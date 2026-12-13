@@ -46,7 +46,7 @@ function(add_ivf2_example name)
     add_executable(${name} ${ARG_SOURCES})
     target_link_libraries(${name} PRIVATE ivf2::ivf2 ${ARG_EXTRA_LIBS})
 
-    # MIDI control in every scene window (ROADMAP_MIDI.md phase 2b): a generated source calls
+    # MIDI control in every scene window (roadmap/ROADMAP_MIDI.md phase 2b): a generated source calls
     # ivfmidi::enableForSceneWindows() from a static initialiser of the executable itself, which
     # the linker keeps (one in a static library would be dropped). NO_MIDI leaves it out.
     if(TARGET ivf2::ivfmidi AND NOT ARG_NO_MIDI)

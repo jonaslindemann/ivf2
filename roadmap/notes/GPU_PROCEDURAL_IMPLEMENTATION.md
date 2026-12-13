@@ -12,7 +12,7 @@
 5. **`examples/textures3/CMakeLists.txt`** - Build configuration for textures3
 
 ### Documentation
-6. **`docs/GPU_PROCEDURAL_TEXTURES.md`** - Comprehensive implementation guide
+6. **`GPU_PROCEDURAL_TEXTURES.md`** - Comprehensive implementation guide
 
 ## Implementation Overview
 

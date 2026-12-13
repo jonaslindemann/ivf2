@@ -1,4 +1,4 @@
-# ivf2_launcher: the examples as a walkable museum (ROADMAP_LAUNCHER.md)
+# ivf2_launcher: the examples as a walkable museum (roadmap/ROADMAP_LAUNCHER.md)
 #
 # Added after all examples (examples/CMakeLists.txt), so the catalog sees every example that
 # is part of this build.

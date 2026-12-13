@@ -198,6 +198,6 @@ differential growth and aggregation in [Growth](growth.md).
 
 ## What comes next
 
-`ivfproc` grows in phases (see `ROADMAP_PROCEDURAL.md` in the repository): the planned phases
+`ivfproc` grows in phases (see `roadmap/ROADMAP_PROCEDURAL.md` in the repository): the planned phases
 are done; GPU compute versions of the heavier generators will follow with compute shader
 support in the core.

@@ -1,4 +1,4 @@
-# ivfmidi - MIDI control: devices, mappings to properties and parameters, MIDI learn, panel (ROADMAP_MIDI.md)
+# ivfmidi - MIDI control: devices, mappings to properties and parameters, MIDI learn, panel (roadmap/ROADMAP_MIDI.md)
 
 file(GLOB _sources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp)
 file(GLOB _headers CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/include/ivfmidi/*.h)

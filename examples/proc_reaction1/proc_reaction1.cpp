@@ -3,7 +3,7 @@
  * @brief Reaction-diffusion (Gray-Scott) as a live texture and as a displacement.
  * @ingroup proc_examples
  *
- * Demonstrates ivfproc's ReactionDiffusion (phase 7 of ROADMAP_PROCEDURAL.md):
+ * Demonstrates ivfproc's ReactionDiffusion (phase 7 of roadmap/ROADMAP_PROCEDURAL.md):
  *  - The Gray-Scott model on a grid that wraps around, advanced a number of steps per frame;
  *    presets (coral, mitosis, spots, maze, worms, holes, waves) and free feed and kill rates
  *  - toRgba(): the pattern as a texture (PBRMaterial albedo map), updated every frame

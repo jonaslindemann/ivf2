@@ -3,7 +3,7 @@
  * @brief Plants from L-systems and space colonisation.
  * @ingroup proc_examples
  *
- * Demonstrates ivfproc's plants (phase 5 of ROADMAP_PROCEDURAL.md):
+ * Demonstrates ivfproc's plants (phase 5 of roadmap/ROADMAP_PROCEDURAL.md):
  *  - LSystem: parametric, stochastic and context-sensitive rules written as text, edited live
  *    (five presets; the flowering plant draws its petals as { } polygons)
  *  - interpret(): the modules read by a 3D turtle into a branch skeleton, with tropism

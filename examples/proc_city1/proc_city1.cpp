@@ -3,7 +3,7 @@
  * @brief A city district from a shape grammar, with trees from space colonisation.
  * @ingroup proc_examples
  *
- * Demonstrates ivfproc's shape grammar (phase 5 of ROADMAP_PROCEDURAL.md):
+ * Demonstrates ivfproc's shape grammar (phase 5 of roadmap/ROADMAP_PROCEDURAL.md):
  *  - ShapeGrammar: one set of rules splits the district into blocks, lots and buildings
  *    (towers, offices, houses, terraced rows), their facades into floors, tiles, windows, shop fronts and
  *    doors, and puts roofs on top (flat with rooftop plant, hip, gable)

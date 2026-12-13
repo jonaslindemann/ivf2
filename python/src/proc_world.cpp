@@ -1,6 +1,6 @@
 // ivf2.proc, the larger generators: terrain, scattering, L-systems and plants, Wave Function
 // Collapse, voxels and growth. Grids are NumPy arrays in (z, y, x) order (rows of a height field
-// are z), as the decision on axis order in ROADMAP_PYTHON.md says.
+// are z), as the decision on axis order in roadmap/ROADMAP_PYTHON.md says.
 
 #include "proc.h"
 

@@ -8,8 +8,8 @@ the user guide have the details, and the git history of this file has the full d
 ## Status (December 2026)
 
 Latest release: **2.0.0-beta.3** (9 December 2026; MIDI control). Procedural generation (3.9,
-`ROADMAP_PROCEDURAL.md`) is done apart from GPU compute versions. MIDI control (3.10,
-`ROADMAP_MIDI.md`): phases 1-2 (the `ivfmidi` library, panel, learn, example), 2b (MIDI in every scene window), 3 (`LiveControls` on ivfmidi) and 4 (feedback, snapshots) are done. Next: the Python bindings (3.2; phases 0 to 4, 6.1 (physics) and 6.2 (proc) of `ROADMAP_PYTHON.md` done; phase 5 (PyPI) is ready in the repository and waits for the
+`roadmap/ROADMAP_PROCEDURAL.md`) is done apart from GPU compute versions. MIDI control (3.10,
+`roadmap/ROADMAP_MIDI.md`): phases 1-2 (the `ivfmidi` library, panel, learn, example), 2b (MIDI in every scene window), 3 (`LiveControls` on ivfmidi) and 4 (feedback, snapshots) are done. Next: the Python bindings (3.2; phases 0 to 4, 6.1 (physics) and 6.2 (proc) of `roadmap/ROADMAP_PYTHON.md` done; phase 5 (PyPI) is ready in the repository and waits for the
 trusted publishers on PyPI and the beta.4 tag),
 aimed at beta.4.
 2.0.0 when the beta has been used for a while.
@@ -153,7 +153,7 @@ Decisions that still shape the code:
 
 2. **Python bindings** (nanobind) for the scene graph, primitives, materials and windowing;
    wheels on PyPI. Opens the library to scientists, students and Jupyter users. Plan and
-   decisions in `ROADMAP_PYTHON.md`; phases 0 (groundwork, prototype wheels), 1 (scene, windows, events, picking), 2 (behaviors, animation, panels), 3 (`ivf2.vis`), 4 (notebooks and figures), 6.1 (`ivf2.physics`) and 6.2 (`ivf2.proc`) are done; phase 5 (release
+   decisions in `roadmap/ROADMAP_PYTHON.md`; phases 0 (groundwork, prototype wheels), 1 (scene, windows, events, picking), 2 (behaviors, animation, panels), 3 (`ivf2.vis`), 4 (notebooks and figures), 6.1 (`ivf2.physics`) and 6.2 (`ivf2.proc`) are done; phase 5 (release
    on PyPI, guide section "Python") is ready and is published with beta.4.
 4. **Headless and offline rendering:** rendering without a visible window (EGL/OSMesa), video
    export through an ffmpeg pipe from `FrameWriter`, deterministic time stepping; for
@@ -169,7 +169,7 @@ Decisions that still shape the code:
 9. **Procedural generation** (`ivfproc`): seeded noise with GLSL twins, mesh operations and
    sampling, implicit surfaces (SDF) meshed with marching cubes, terrain with erosion,
    scattering through instancing, L-systems, trees and shape grammars, Wave Function
-   Collapse and voxels, growth methods. Plan and decisions in `ROADMAP_PROCEDURAL.md`.
+   Collapse and voxels, growth methods. Plan and decisions in `roadmap/ROADMAP_PROCEDURAL.md`.
    *Done* (December 2026, phases 1-7; GPU compute versions open with 3.6): `ivfproc` with noise and its GLSL twin, mesh
    operations, sampling, fields, `ProceduralNode`; marching cubes moved to the core; signed
    distance fields (`Sdf`, marching cubes and dual contouring, `SdfPreview`); terrain (height
@@ -187,7 +187,7 @@ Decisions that still shape the code:
     an on-screen controller, a bindings file, guarded port opening, feedback to the controller,
     snapshots and Web MIDI; `ivfmusic::LiveControls` moves onto it. Builds on
     `ivf::MidiController` and on the flowfield demo (`ivf2_app`). Plan and decisions in
-    `ROADMAP_MIDI.md`. *Phases 1-2 done* (December 2026): `ivf2::ivfmidi` with devices, the mapping
+    `roadmap/ROADMAP_MIDI.md`. *Phases 1-2 done* (December 2026): `ivf2::ivfmidi` with devices, the mapping
     engine, MIDI learn, bindings files, the panel, an on-screen controller, replays,
     `ControlSurface` and the example `midi_controls1`. *Phase 2b done:* every example (any
     `GLFWSceneWindow` after `ivfmidi::enableForSceneWindows()`) has MIDI control. *Phase 3 done:*
@@ -201,7 +201,7 @@ Decisions that still shape the code:
 - vcpkg registry (see "Towards 2.0.0"); optionally a Conan recipe.
 - **Example launcher** `ivf2_launcher`: the examples as a walkable museum with descriptions,
   source code and a Run button, generated from the example index. *Done* (December 2026);
-  plan, decisions and open items in `ROADMAP_LAUNCHER.md`.
+  plan, decisions and open items in `roadmap/ROADMAP_LAUNCHER.md`.
 - A template repository (`ivf2-starter`) with a minimal app, presets and `vcpkg.json`,
   linked from "Your First App".
 - Documentation: a concepts page on the render loop and resource lifetime, and a migration

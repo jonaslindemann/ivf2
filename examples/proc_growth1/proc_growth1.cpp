@@ -4,7 +4,7 @@
  * aggregation.
  * @ingroup proc_examples
  *
- * Demonstrates ivfproc's growth methods (phase 7 of ROADMAP_PROCEDURAL.md):
+ * Demonstrates ivfproc's growth methods (phase 7 of roadmap/ROADMAP_PROCEDURAL.md):
  *  - DifferentialGrowth: a closed curve whose points push each other away while springs hold
  *    neighbours together; long edges split, so it lengthens and folds without crossing itself.
  *    Held to a plane or a sphere (setConstraint()); curveMesh() draws it as a tube

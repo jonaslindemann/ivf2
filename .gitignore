@@ -63,3 +63,6 @@ __pycache__/
 /.vcpkg-cache/
 /wheelhouse/
 __pycache__/
+
+# Personal Claude Code settings
+.claude/settings.local.json

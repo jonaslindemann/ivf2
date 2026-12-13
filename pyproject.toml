@@ -1,4 +1,4 @@
-# Python package "ivf2" (see ROADMAP_PYTHON.md). Building it compiles ivf2 and needs vcpkg and a
+# Python package "ivf2" (see roadmap/ROADMAP_PYTHON.md). Building it compiles ivf2 and needs vcpkg and a
 # C++23 compiler: "pip install ." from the repository root.
 
 [build-system]
@@ -53,10 +53,12 @@ wheel.packages = ["python/ivf2"]
 install.components = ["python"]
 build.targets = ["_ivf2", "_ivf2_stub", "_ivf2_ui_stub", "_ivf2_vis_stub", "_ivf2_physics_stub", "_ivf2_proc_stub"]
 # The source distribution is for packagers (it needs vcpkg and a C++23 compiler): the library and
-# the bindings, without the C++ examples, their assets, the documentation and the C++ tests
-sdist.exclude = ["/docs/", "/examples/", "/tests/", "/tools/", "/.github/", "python/examples/frames/",
-                 "python/examples/*.png", "python/examples/imgui.ini", "python/examples/.vscode/",
-                 "/ROADMAP*.md", "/Doxyfile"]
+# the bindings, without the C++ examples, their assets, the documentation, the C++ tests, the plans,
+# editor and agent settings, and ivf2's own vcpkg port and registry (ports/, versions/)
+sdist.exclude = ["/docs/", "/examples/", "/tests/", "/tools/", "/.github/", "/roadmap/", "/ROADMAP.md",
+                 "/ports/", "/versions/", "/.claude/", "/.vscode/", "/AGENTS.md", "/CLAUDE.md",
+                 "/.clang-format", "/.readthedocs.yaml", "/Doxyfile", "python/examples/frames/",
+                 "python/examples/*.png", "python/examples/imgui.ini", "python/examples/.vscode/"]
 
 # "2.0.0-beta.3" becomes 2.0.0b3 (PEP 440)
 [tool.scikit-build.metadata.version]

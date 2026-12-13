@@ -3,7 +3,7 @@
  * @brief An eroded island: noise, hydraulic and thermal erosion, a terrain material and water.
  * @ingroup proc_examples
  *
- * Demonstrates ivfproc's terrain tools (phase 3 of ROADMAP_PROCEDURAL.md):
+ * Demonstrates ivfproc's terrain tools (phase 3 of roadmap/ROADMAP_PROCEDURAL.md):
  *  - HeightField shaped by noise (ridges, domain warping, an island falloff) and a crater stamp
  *  - erodeHydraulic(): raindrops carve valleys and leave a flow map (rivers, wet ground)
  *  - erodeThermal(): steep slopes crumble into screes

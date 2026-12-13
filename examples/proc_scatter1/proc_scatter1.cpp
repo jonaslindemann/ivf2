@@ -3,7 +3,7 @@
  * @brief Scattering: rocks, bushes and grass placed by rules on a procedural terrain.
  * @ingroup proc_examples
  *
- * Demonstrates ivfproc's scattering (phase 4 of ROADMAP_PROCEDURAL.md):
+ * Demonstrates ivfproc's scattering (phase 4 of roadmap/ROADMAP_PROCEDURAL.md):
  *  - scatter(): Poisson-disk placements filtered by height, slope and a noise density (meadows),
  *    aligned to the ground, turned, tilted, scaled and sunk at random
  *  - Procedural assets: rock() (four variants), bush() (three), grassTuft() (two)

@@ -131,7 +131,10 @@ before the first upload as a *pending publisher* under *Account → Publishing*)
 | TestPyPI | `release.yml` | `testpypi` |
 | TestPyPI | `wheels.yml` | `testpypi` |
 
-with owner `jonaslindemann` and repository `ivf2`. In the repository's *Settings → Environments*,
+with owner `jonaslindemann` and repository `ivf2`. A pending publisher only works until the
+project exists on that site: the first upload creates it (on TestPyPI that may be a manual run of
+`wheels.yml`), and from then on further publishers are added on the project's own page
+(*Manage → Publishing*), or the upload fails with `invalid-pending-publisher`. In the repository's *Settings → Environments*,
 `pypi` should allow only version tags (`v*`), and required reviewers on it make each upload to
 PyPI wait for approval; `testpypi` needs no rules.
 

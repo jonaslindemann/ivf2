@@ -409,6 +409,29 @@ template <typename Cls> void bindWindowLights(Cls &cls)
             [](Window &self, bool use) { lights(self).setUseShadows(use); },
             "Whether lights with cast_shadows do so; adding one turns it on.")
         .def_prop_rw(
+            "shadow_bounds",
+            [](Window &self) -> std::optional<std::pair<glm::vec3, glm::vec3>> {
+                auto &manager = lights(self);
+                if (manager.autoCalcBBox())
+                    return std::nullopt;
+                const auto box = manager.sceneBoundingBox();
+                return std::make_pair(box.min(), box.max());
+            },
+            [](Window &self, std::optional<std::pair<glm::vec3, glm::vec3>> bounds) {
+                auto &manager = lights(self);
+                manager.setAutoCalcBBox(!bounds);
+                if (bounds)
+                {
+                    if (!glm::all(glm::lessThan(bounds->first, bounds->second)))
+                        throw nb::value_error("shadow_bounds is (min, max) with min < max in x, y and z");
+                    manager.setSceneBoundingBox(bounds->first, bounds->second);
+                }
+            },
+            "value"_a.none(),
+            "(min, max) of the space that shadows cover, or None to follow the scene (the default).\n"
+            "Fixed bounds keep shadows sharp when something far away, such as a body falling off the\n"
+            "ground, would make the scene's box very large.")
+        .def_prop_rw(
             "headlight", [](Window &self) { return open(self).cameraManipulator()->headlight() != nullptr; },
             [](Window &self, bool on) {
                 open(self);

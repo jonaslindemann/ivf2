@@ -21,6 +21,8 @@ window.add_directional_light(
     cast_shadows=True,
     shadow_strength=0.6,
 )
+# Shadows cover the ground: bodies falling off it would otherwise stretch them over a huge space
+window.shadow_bounds = ((-12, -1, -12), (12, 12, 12))
 
 
 def material(r, g, b, shininess=40.0):

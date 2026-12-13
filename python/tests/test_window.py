@@ -241,6 +241,18 @@ def test_lights_and_camera():
         assert (window.render() != near).any()
         window.zoom_to_extent()
         assert window.camera.position[2] < 10
+        assert window.shadow_bounds is None
+        window.shadow_bounds = ((-5, -1, -5), (5, 4, 5))
+        np.testing.assert_allclose(window.shadow_bounds, [[-5, -1, -5], [5, 4, 5]])
+        window.render()
+        try:
+            window.shadow_bounds = ((0, 0, 0), (1, 0, 1))
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("no ValueError")
+        window.shadow_bounds = None
+        assert window.shadow_bounds is None
     """)
 
 

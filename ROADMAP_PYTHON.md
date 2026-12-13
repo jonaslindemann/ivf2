@@ -8,7 +8,7 @@ documentation. Phase 0 tested the assumptions marked *(to verify)* there; its fi
 in its *Done:* note.
 
 **Status (December 2026):** phases 0 to 4 are done (see their *Done:* notes; windows on macOS are
-untested). Next: phase 5. Decisions 1, 3, 4, 5 and 7 are taken; the work follows the proposals of the
+untested), and 6.1 (`ivf2.physics`). Next: 6.2 (proc), then phase 5 (PyPI) with the whole guide. Decisions 1, 3, 4, 5 and 7 are taken; the work follows the proposals of the
 others (see the end).
 
 ## Goals and constraints
@@ -447,6 +447,31 @@ In order of expected interest, each with an example:
 
 1. `ivf2.physics`: worlds, bodies, shapes, joints, queries. `step()` releases the GIL; contact
    events are delivered after it, as in C++.
+
+   *Done:* (December 2026)
+
+   - **`World`** wraps the C++ world and keeps the Python functions of its decorators `on_contact`,
+     `on_trigger`, `on_joint_break` and `on_step` (visible to the garbage collector). The engine calls
+     Python only for events that have functions; they get the GIL back for each call. An exception
+     in one is raised by `step()` when it is over, and the other functions of that step are skipped.
+   - **`world.add(node, shape=None, type=..., mass=..., ...)`**: the keywords of `BodyDesc`; without a
+     shape it is `Shape.from_node()`. `remove()` takes a body or a joint. Shapes are made by `Shape.box()`
+     (half extents, as `ivf2.Box`), `sphere()`, `capsule()`, `plane()`, `convex_hull(points)`,
+     `triangle_mesh(positions, triangles)`, `compound(parts)` and `from_node()`; the factories take
+     `offset` and `offset_rotation`, which is handy for the parts of a compound.
+   - **Bodies** have properties (`position`, `quaternion` as nodes have, velocities, `mass`,
+     `friction`, `category`/`collides_with`, `trigger`, ...) and `apply_force(force, at=None)`,
+     `apply_impulse()`. Bodies and joints compare equal when they are the same C++ object, also after
+     Python made a new wrapper (`contact.other(body) == ground`). `RigidBody::canSleep()` is new in C++.
+   - **Joints:** `add_ball_socket()`, `add_hinge()`, `add_slider()`, `add_fixed()`, with `None` for the
+     world; `joint.limits = (lower, upper)` or `None`, `cone_limit`, `set_motor()`.
+   - **Queries** `raycast(origin, direction, skip=body or list)` and `raycast_all()`; for the mouse,
+     `window.camera_ray(x, y)` (new) gives `(origin, direction)`: `world.raycast(*window.camera_ray(x, y))`.
+   - **`world.attach(window, drag=True, debug=False)`** (Python, `_physics.py`) steps the world in each
+     frame and drags bodies with the left mouse button through a `DragController`, blocking the camera
+     meanwhile (`window.camera.blocked`, new); `throw_body()`, `draw_debug(window)`.
+   - Example `physics1.py` (after `rigid_body1`); `test_physics.py` runs without OpenGL on all three
+     systems in CI.
 2. `ivf2.proc`: noise on arrays (`noise.fbm(points)`), SDF expressions with Python operators
    (`a | b`, `a - b`, `smooth_union(a, b, k)`), terrain, scattering, L-systems, WFC. Results convert
    to arrays.
@@ -477,14 +502,18 @@ In order of expected interest, each with an example:
 |------|----------|----------|---------|
 | 0 | C++ groundwork, spike | small | - |
 | 1 | Core, window, lifetime | large | - |
+| 2 | Behaviours, animation, UI | medium | - |
 | 3 | `vis` and NumPy | medium | - |
-| 4 | `render()`, figures (notebook event loop if ready) | small | - |
+| 4 | `render()`, figures, notebook event loop | small | - |
+| 6.1, 6.2 | physics, proc | medium each | - |
 | 5 | Wheels, guide | medium | **beta.4**, first on PyPI |
-| 2 | Behaviours, animation, UI | medium | beta.5 |
-| 6 | physics, proc, midi | medium each | beta.5 and later |
+| 6.3 | midi (after the ALSA question) | small | later |
 
-The first release is thus a narrow slice with a good story: scenes, NumPy data and figures. Each
-step is a branch with the full CI, as usual.
+The first release covers most of the library: scenes, NumPy data, figures, physics and procedural
+generation, so the guide and the API page are written once, and the bindings of physics and proc can
+still change shared helpers before anyone depends on them. The wheels are built and tested on all
+three platforms from phase 0 on, so waiting costs little feedback on packaging. Each step is a
+branch with the full CI, as usual.
 
 ## Risks and notes
 
@@ -517,6 +546,7 @@ The proposals are what the plan assumes.
    the error policy (constructors cannot return a `Result`).
 5. **Axis order of grids:** *Taken:* `(nz, ny, nx)` as `gridFromNpy()` and VTK files, with
    `indexing="ij"` as an option for `(nx, ny, nz)`.
-6. **First release:** steps 0, 1, 3, 4 and 5 as beta.4 (proposed), or everything through phase 6.
+6. **First release:** *Taken* (December 2026): everything but midi, as beta.4: phases 6.1 and 6.2
+   come before phase 5.
 7. **Package name on PyPI:** *Taken:* `ivf2`, assuming it is available (Jonas checks and reserves
    it).

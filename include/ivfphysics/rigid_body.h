@@ -156,6 +156,7 @@ public:
 
     /** @brief Allow or forbid sleeping. */
     void setCanSleep(bool canSleep);
+    [[nodiscard]] bool canSleep() const;
 
     /**
      * @brief Collision filtering: two bodies collide if each one's category is in the

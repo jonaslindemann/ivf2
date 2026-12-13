@@ -84,4 +84,5 @@ NB_MODULE(_ivf2, m)
     ivfpy::bindParticles(m);
     ivfpy::bindVis(m);
     bindWindow(m);
+    ivfpy::bindPhysics(m);
 }

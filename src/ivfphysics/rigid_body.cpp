@@ -268,6 +268,11 @@ void RigidBody::setCanSleep(bool canSleep)
         m_impl->body->setIsAllowedToSleep(canSleep);
 }
 
+bool RigidBody::canSleep() const
+{
+    return m_impl->desc.canSleep;
+}
+
 float RigidBody::kineticEnergy() const
 {
     if (!m_impl->body || m_impl->desc.type != BodyType::Dynamic)

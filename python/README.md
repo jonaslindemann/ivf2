@@ -111,4 +111,23 @@ surface.update()
 There are also `PointCloud`, `Volume`, `Glyphs` and `Streamlines`, and `read_vtk()` and `read_csv()`
 for files. Colormaps of Matplotlib work if it is installed.
 
+`ivf2.physics` moves nodes with rigid body physics:
+
+```python
+from ivf2 import physics
+
+world = physics.World()
+world.add(ground, type="static")
+body = world.add(cube, mass=2.0)  # the shape comes from the node
+world.attach(window)              # steps in each frame; the left mouse button drags bodies
+
+@world.on_contact
+def hit(contact):
+    if contact.phase is physics.Phase.BEGIN and contact.impact_speed > 2:
+        print("bang")
+
+hinge = world.add_hinge(door, None, anchor=(0, 1, 0), axis=(0, 1, 0))  # None: the world
+hinge.limits = (-1.5, 0)
+```
+
 More in [python/examples](https://github.com/jonaslindemann/ivf2/tree/main/python/examples).

@@ -37,6 +37,7 @@ void requireOpenGL(const char *what);
 
 void bindParticles(nb::module_ &m);
 void bindVis(nb::module_ &m);
+void bindPhysics(nb::module_ &m);
 
 // --- Enums -------------------------------------------------------------------------------------
 

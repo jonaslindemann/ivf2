@@ -1169,6 +1169,44 @@ def test_picking_a_point():
     """)
 
 
+def test_attach_and_drag_with_the_mouse():
+    check("""
+        import ivf2
+        from ivf2 import physics
+        window = ivf2.SceneWindow(320, 240, "physics")
+        world = physics.World()
+        ground = ivf2.Box((5, 0.1, 5), position=(0, -0.1, 0))
+        cube = ivf2.Cube(position=(0, 0.5, 0))
+        window.add(ground)
+        window.add(cube)
+        world.add(ground, type="static")
+        body = world.add(cube)
+        window.camera.position = (0, 2, 6)
+        window.camera.target = (0, 0.5, 0)
+        drag = world.attach(window, debug=True)
+        window.time_step = 1 / 30
+        window.render()
+        window.render()
+        assert world.step_count == 16, world.step_count  # 1/30 s: 8 steps a frame
+        left = ivf2.MouseButton.LEFT
+        window._mouse_move(160, 120)
+        window._mouse_button(left, 1)
+        assert drag.dragging and drag.body == body and window.camera.blocked
+        window._mouse_move(160, 40)
+        for _ in range(20):
+            window.render()
+        assert body.position[1] > 1, body.position
+        window._mouse_button(left, 0)
+        assert not drag.dragging and not window.camera.blocked
+        window._mouse_move(10, 10)
+        window._mouse_button(left, 1)  # nothing there: the camera turns
+        assert not drag.dragging and not window.camera.blocked
+        window._mouse_button(left, 0)
+        origin, direction = window.camera_ray(160, 120)
+        assert abs(sum(d * d for d in direction) - 1) < 1e-5
+    """)
+
+
 EXAMPLES = pathlib.Path(__file__).parents[1] / "examples"
 
 

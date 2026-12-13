@@ -336,6 +336,10 @@ void bindCamera(nb::module_ &m)
         .def_prop_rw(
             "far", [](const Camera &self) { return self.get().farZ(); },
             [](Camera &self, double distance) { self.get().setFarZ(distance); }, "Distance of the far plane.")
+        .def_prop_rw(
+            "blocked", [](const Camera &self) { return self.get().isManipulationBlocked(); },
+            [](Camera &self, bool blocked) { self.get().setManipulationBlocked(blocked); },
+            "True while the mouse does not move the camera, e.g. while it drags something else.")
         .def("__eq__",
              [](const Camera &self, nb::handle other) {
                  return nb::isinstance<Camera>(other) && nb::cast<const Camera &>(other).window.is(self.window);
@@ -567,6 +571,15 @@ void bindWindow(nb::module_ &m)
         .def("remove", [](Window &self, ivf::NodePtr node) { self.remove(node); }, "node"_a)
         .def("clear", &Window::clear, "Remove all nodes but the axis and grid.")
         .def_prop_ro("camera", [](nb::handle_t<Window> self) { return Camera{nb::borrow(self)}; })
+        .def(
+            "camera_ray",
+            [](Window &self, double x, double y) {
+                const ivf::Ray ray = open(self).cameraRay(x, y);
+                return std::make_pair(ray.origin, ray.direction);
+            },
+            "x"_a, "y"_a,
+            "(origin, direction) of the line from the camera through a position in the window (as in mouse\n"
+            "events); direction has unit length. For physics.World.raycast(*window.camera_ray(x, y)).")
         .def(
             "zoom_to_extent", [](Window &self) { open(self).zoomToExtent(); }, "Move the camera to show the whole scene.")
         .def_prop_rw(

@@ -59,8 +59,11 @@ Open (decided December 2026; each on its own branch; renames keep `[[deprecated]
      `ResourceWatcher`'s reload functions, `reloadNow()` and the `setOnReload()` callback carry
      `Result<void>`, so reload errors (compiler messages) reach the callback (the `bool` forms
      are deprecated overloads); a shader reload that does not link keeps the old program.
-   - e. ImGui out of the core: `DebugDraw` keeps its labels as data (`labels()`), ivfui draws
-     them; `ivf` no longer links ImGui.
+   - e. ImGui out of the core. *Done* (December 2026): `DebugDraw::flush()` projects the text
+     labels, `labels()` returns them and `GLFWSceneWindow` draws them with ImGui; `drawUi()` is
+     removed and `ivf` no longer links ImGui. Fixed on the way: labels with a duration never
+     expired, labels behind the camera were drawn mirrored, and ImGui's foreground list without a
+     viewport (the current window's) left the labels out of screenshots.
    - f. A review of the public headers (abbreviations in names, `typedef`, `get` prefixes,
      `const`, `[[nodiscard]]` on `Result`, string parameters; clang-tidy
      `readability-identifier-naming`), including names the Python bindings work around. Found
@@ -117,8 +120,8 @@ dependency.
    hosts create it (`create(loader)`, `setupDefaults()`); several windows and embedding in
    other toolkits (`multi_window1`, `embedding1`). The render queue takes the context
    explicitly.
-3. **Private third-party headers:** assimp, FreeType, miniaudio, RtMidi, stb, nlohmann-json
-   and ImGui are private to `ivf`, the first four optional; `header_check_<lib>` targets
+3. **Private third-party headers:** assimp, FreeType, miniaudio, RtMidi, stb and nlohmann-json
+   are private to `ivf`, the first four optional (ImGui is used only from ivfui on); `header_check_<lib>` targets
    enforce it.
 4. **One math library:** glm (from vcpkg) only.
 5. **Diagnostics:** GL debug output to the Logger, labels on GL objects, log sinks,

@@ -864,8 +864,8 @@ void LauncherWindow::onDrawUi()
 void LauncherWindow::drawRunOverlay()
 {
     // Dim the museum while an example runs
-    ImDrawList *draw = ImGui::GetBackgroundDrawList();
-    const ImGuiViewport *vp = ImGui::GetMainViewport();
+    ImGuiViewport *vp = ImGui::GetMainViewport();
+    ImDrawList *draw = ImGui::GetBackgroundDrawList(vp);
     draw->AddRectFilled(vp->Pos, {vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y}, IM_COL32(0, 0, 0, 150));
 }
 
@@ -1144,11 +1144,11 @@ void LauncherWindow::drawMinimap()
 void LauncherWindow::drawFallbackLabels()
 {
     // Without FreeType there is no 3D text: label the pictures near the viewer with ImGui
-    const ImGuiViewport *vp = ImGui::GetMainViewport();
+    ImGuiViewport *vp = ImGui::GetMainViewport();
     const float aspect = vp->Size.y > 0.0f ? vp->Size.x / vp->Size.y : 1.0f;
     const glm::mat4 projection = glm::perspective(glm::radians(55.0f), aspect, 0.05f, 250.0f);
     const glm::mat4 view = glm::lookAt(m_eye, m_eye + viewDirection(m_yaw, m_pitch), glm::vec3(0.0f, 1.0f, 0.0f));
-    ImDrawList *draw = ImGui::GetBackgroundDrawList();
+    ImDrawList *draw = ImGui::GetBackgroundDrawList(vp);
     for (const auto &spot : m_plan.spots)
     {
         const glm::vec3 p = spot.canvasCenter - glm::vec3(0.0f, spot.width * 0.32f + 0.3f, 0.0f);

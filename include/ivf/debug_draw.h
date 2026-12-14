@@ -22,7 +22,7 @@ namespace ivf {
  * dd.line({0,0,0}, {1,1,0});
  * dd.box({0,1,0}, {0.5,0.5,0.5});
  * dd.arrow({0,0,0}, {0,1,0}, {1,0,0,1});
- * dd.text({2,0,0}, "hello");   // projected to screen via ImGui
+ * dd.text({2,0,0}, "hello");   // drawn by the window (GLFWSceneWindow) at the projected position
  * @endcode
  */
 class DebugDraw {
@@ -51,6 +51,17 @@ private:
     std::vector<PersistentLine> m_persistent; // duration-based lines
     std::vector<TextEntry> m_texts;
 
+public:
+    /** @brief A text label projected to the window by flush(). */
+    struct Label {
+        glm::vec2 position; ///< Window coordinates (units of the viewport given to flush(), origin top left).
+        std::string text;   ///< The text.
+        glm::vec4 color;    ///< Colour (RGBA, 0-1).
+    };
+
+private:
+    std::vector<Label> m_labels; ///< Labels of the last flush().
+
     GLuint m_vao{0};
     GLuint m_vbo{0};
     GLuint m_program{0};
@@ -63,6 +74,7 @@ private:
 
     void init();
     void addLine(glm::vec3 p0, glm::vec3 p1, glm::vec4 color);
+    void projectLabels();
 
 public:
     /** @brief Releases the GL objects (called by the owning RenderContext). */
@@ -86,14 +98,17 @@ public:
     void axes(glm::vec3 origin, float length = 1.0f, float duration = 0.0f);
 
     /**
-     * Draw a text label projected from worldPos to screen space.
-     * Rendered via ImGui ForegroundDrawList — call after flush() or during doDrawUi().
+     * Draw a text label at a point in the scene (one frame unless duration > 0).
+     *
+     * flush() projects it into the window; labels() returns the result, which the window
+     * draws (GLFWSceneWindow with ImGui; other hosts draw labels() themselves).
      */
     void text(glm::vec3 worldPos, std::string label, glm::vec4 color = {1,1,1,1}, float duration = 0.0f);
 
     /**
-     * Flush GL line geometry to GPU and draw. Call from doDraw() (outside ImGui frame).
-     * Caches viewProj/viewport for the subsequent drawUi() call.
+     * Flush GL line geometry to GPU and draw, and project the text labels for labels().
+     * Call once per frame after the scene (GLFWSceneWindow does); one-frame primitives and
+     * labels are then dropped, timed ones age by @p dt.
      * @param viewProj  Combined view-projection matrix (proj * view).
      * @param viewport  {x, y, width, height} of the current viewport in pixels.
      * @param dt        Frame delta time in seconds, for persistent primitives.
@@ -101,11 +116,10 @@ public:
     void flush(const glm::mat4& viewProj, glm::vec4 viewport, float dt = 0.0f);
 
     /**
-     * Render screen-space text labels via ImGui ForegroundDrawList.
-     * Must be called from doDrawUi() while an ImGui frame is active.
-     * Uses the viewProj/viewport cached by the previous flush() call.
+     * The text labels of the last flush(), projected into the viewport given to it; labels
+     * behind the camera are left out.
      */
-    void drawUi();
+    [[nodiscard]] const std::vector<Label> &labels() const { return m_labels; }
 
     /** Remove all one-frame and persistent primitives immediately. */
     void clear();

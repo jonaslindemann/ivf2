@@ -70,7 +70,7 @@ options.
 - GL state that belongs to one OpenGL context goes into `ivf::RenderContext`, not into
   function-local statics.
 - Public headers must not include optional or private dependencies (assimp, FreeType, miniaudio,
-  RtMidi, stb, nlohmann-json, ImGui in `ivf`); CI checks this. Guard optional features with the
+  RtMidi, stb, nlohmann-json in `ivf`, which does not use ImGui at all); CI checks this. Guard optional features with the
   `IVF2_HAS_*` macros from `<ivf/config.h>`.
 - Don't break existing code: when renaming a public function, keep the old name as a
   `[[deprecated("Use x() instead")]]` alias until the next major release.

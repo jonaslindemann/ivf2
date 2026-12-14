@@ -1276,14 +1276,23 @@ void ivfui::GLFWSceneWindow::doDrawUi()
     if (m_boxSelecting) {
         float x0 = float(m_boxStartX),   y0 = float(m_boxStartY);
         float x1 = float(m_boxCurrentX), y1 = float(m_boxCurrentY);
-        ImDrawList* dl = ImGui::GetForegroundDrawList();
+        // The main viewport's list: without one, ImGui takes the current window's viewport
+        ImDrawList* dl = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
         dl->AddRect(ImVec2(x0, y0), ImVec2(x1, y1),
                     IM_COL32(100, 180, 255, 200), 0.0f, 0, 1.5f);
         dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x1, y1),
                           IM_COL32(100, 180, 255, 30));
     }
 
-    RenderContext::currentOrFallback()->debugDraw()->drawUi();
+    // Text labels of DebugDraw, projected by its last flush() in window coordinates
+    for (const auto &label : renderContext()->debugDraw()->labels())
+    {
+        const auto &c = label.color;
+        ImGui::GetForegroundDrawList(ImGui::GetMainViewport())->AddText(
+            ImVec2(label.position.x, label.position.y),
+            IM_COL32(int(c.r * 255.0f), int(c.g * 255.0f), int(c.b * 255.0f), int(c.a * 255.0f)),
+            label.text.c_str());
+    }
 
     GLFWWindow::doDrawUi();
     this->doUpdateUi();

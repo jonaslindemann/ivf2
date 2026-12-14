@@ -11,7 +11,6 @@ target_link_libraries(ivf
         ivfmath
         OpenGL::GL
     PRIVATE
-        imgui::imgui                    # DebugDraw::drawUi() text labels
         nlohmann_json::nlohmann_json    # SceneSerializer
         Threads::Threads
         ${CMAKE_DL_LIBS})

@@ -36,8 +36,18 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   returns the result. Reload functions returning `bool` and callbacks taking `bool` still work
   through deprecated overloads.
 
+- **Breaking:** `ivf` (`ivf2::core`) no longer uses ImGui. `DebugDraw::flush()` projects the text
+  labels into the window and `DebugDraw::labels()` returns them; `GLFWSceneWindow` draws them.
+  `DebugDraw::drawUi()` is removed: other hosts draw `labels()` themselves.
+
 ### Fixed
 
+- `DebugDraw` text labels with a duration never expired, and labels behind the camera were drawn
+  mirrored in front of it.
+- The debug text labels and the rubber-band selection rectangle of `GLFWSceneWindow` went to the
+  foreground list of the viewport of ImGui's current window instead of the main viewport, and were
+  missing at least from images of hidden windows (screenshots); the launcher's background drawing
+  likewise.
 - A shader reload whose new version did not link left the watched program without a working
   OpenGL program; the new version is now linked separately first, and the old one kept.
 - `textures3`: "Reset to Defaults" applies the defaults to the textures.

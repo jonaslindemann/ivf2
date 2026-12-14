@@ -5,8 +5,8 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
-#include <imgui.h>
 
+#include <algorithm>
 #include <cmath>
 
 namespace ivf {
@@ -177,17 +177,18 @@ void DebugDraw::clear()
     m_vertices.clear();
     m_persistent.clear();
     m_texts.clear();
+    m_labels.clear();
 }
 
-// ---- Flush (GL lines only — call from doDraw, outside ImGui frame) ---------
+// ---- Flush: lines drawn, labels projected, timed primitives aged -----------
 
 void DebugDraw::flush(const glm::mat4& viewProj, glm::vec4 viewport, float dt)
 {
     init();
 
-    // Cache for drawUi() which runs in the next doDrawUi() call
     m_lastViewProj = viewProj;
     m_lastViewport = viewport;
+    projectLabels();
 
     // Add persistent lines (still alive) to this frame's batch
     for (auto& pl : m_persistent)
@@ -226,43 +227,33 @@ void DebugDraw::flush(const glm::mat4& viewProj, glm::vec4 viewport, float dt)
         std::remove_if(m_persistent.begin(), m_persistent.end(),
             [dt](PersistentLine& pl){ pl.remainingTime -= dt; return pl.remainingTime <= 0.0f; }),
         m_persistent.end());
+
+    // Age the labels: one-frame ones (duration 0) were shown once by projectLabels()
+    m_texts.erase(std::remove_if(m_texts.begin(), m_texts.end(),
+                                 [dt](TextEntry &te) {
+                                     te.remainingTime -= dt;
+                                     return te.remainingTime <= 0.0f;
+                                 }),
+                  m_texts.end());
 }
 
-// ---- DrawUi (ImGui text — call from doDrawUi, inside ImGui frame) ----------
+// ---- Labels: projected for the window, which draws them (labels()) ---------
 
-void DebugDraw::drawUi()
+void DebugDraw::projectLabels()
 {
-    if (m_texts.empty()) return;
-
-    ImDrawList* dl = ImGui::GetForegroundDrawList();
-    if (!dl) { m_texts.clear(); return; }
-
-    float vpX = m_lastViewport.x, vpY = m_lastViewport.y;
-    float vpW = m_lastViewport.z, vpH = m_lastViewport.w;
-
-    auto projectToScreen = [&](glm::vec3 world) -> glm::vec2 {
-        glm::vec4 clip = m_lastViewProj * glm::vec4(world, 1.0f);
-        if (std::abs(clip.w) < 1e-6f) return {-9999, -9999};
-        glm::vec3 ndc = glm::vec3(clip) / clip.w;
-        return {
-            vpX + (ndc.x * 0.5f + 0.5f) * vpW,
-            vpY + (1.0f - (ndc.y * 0.5f + 0.5f)) * vpH
-        };
-    };
-
-    auto surviving = std::vector<TextEntry>{};
-    for (auto& te : m_texts) {
-        auto sc = projectToScreen(te.worldPos);
-        if (sc.x > -9000) {
-            ImU32 imCol = IM_COL32(
-                int(te.color.r * 255), int(te.color.g * 255),
-                int(te.color.b * 255), int(te.color.a * 255));
-            dl->AddText({sc.x, sc.y}, imCol, te.label.c_str());
-        }
-        if (te.remainingTime > 0.0f)
-            surviving.push_back(te);
+    m_labels.clear();
+    const float vpX = m_lastViewport.x, vpY = m_lastViewport.y;
+    const float vpW = m_lastViewport.z, vpH = m_lastViewport.w;
+    for (const auto &te : m_texts)
+    {
+        const glm::vec4 clip = m_lastViewProj * glm::vec4(te.worldPos, 1.0f);
+        if (clip.w <= 1e-6f)
+            continue; // behind the camera
+        const glm::vec3 ndc = glm::vec3(clip) / clip.w;
+        m_labels.push_back({{vpX + (ndc.x * 0.5f + 0.5f) * vpW, vpY + (1.0f - (ndc.y * 0.5f + 0.5f)) * vpH},
+                            te.label,
+                            te.color});
     }
-    m_texts = std::move(surviving);
 }
 
 } // namespace ivf

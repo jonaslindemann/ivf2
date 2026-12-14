@@ -4,6 +4,7 @@
 #include "test_main.h"
 
 #include <ivf/config.h>
+#include <ivf/debug_draw.h>
 #include <ivf/environment_map.h>
 #include <ivf/gl.h>
 #include <ivf/instanced_mesh_node.h>
@@ -16,6 +17,7 @@
 #include <ivfui/glfw_scene_window.h>
 
 #include <chrono>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
@@ -503,6 +505,35 @@ IVF_TEST(shader_reload_keeps_the_program_when_a_save_is_broken)
     shaders->clear();
     fs::remove(vert);
     fs::remove(frag);
+}
+
+IVF_TEST(debug_labels_are_projected_and_aged)
+{
+    auto window = makeWindow(160, 120);
+    IVF_CHECK(window->prepare());
+    auto *debug = window->renderContext()->debugDraw();
+    const ivf::Ray centre = window->cameraRay(80.0, 60.0);
+
+    debug->text(centre.at(5.0f), "centre");                // one frame
+    debug->text(centre.at(5.0f), "kept", {1, 0, 0, 1}, 1000.0f); // timed
+    debug->text(centre.at(-5.0f), "behind");               // behind the camera: left out
+    IVF_CHECK(window->renderToImage().has_value());
+
+    const auto &labels = debug->labels();
+    IVF_CHECK(labels.size() == 2);
+    if (labels.size() == 2)
+    {
+        IVF_CHECK(labels[0].text == "centre" && labels[1].text == "kept");
+        // Window coordinates, origin top left: the centre of the 160 x 120 window
+        IVF_CHECK(std::abs(labels[0].position.x - 80.0f) < 1.0f && std::abs(labels[0].position.y - 60.0f) < 1.0f);
+        IVF_CHECK(labels[1].color == glm::vec4(1, 0, 0, 1));
+    }
+
+    // The next frame: the one-frame label is gone, the timed one stays
+    IVF_CHECK(window->renderToImage().has_value());
+    IVF_CHECK(debug->labels().size() == 1 && debug->labels()[0].text == "kept");
+    debug->clear();
+    IVF_CHECK(debug->labels().empty());
 }
 
 int main()

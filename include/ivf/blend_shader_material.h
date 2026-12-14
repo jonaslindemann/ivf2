@@ -91,8 +91,8 @@ public:
     void setBlendMode(BlendMode mode);
     [[nodiscard]] BlendMode blendMode() const;
 
-    void apply() override;
-    void unapply() override;
+    void apply(RenderContext &context) override;
+    void unapply(RenderContext &context) override;
 
     /// Additive and alpha blending: Transparent; background mode: Background (drawn first).
     [[nodiscard]] RenderLayer renderLayer() const override;

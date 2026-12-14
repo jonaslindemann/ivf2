@@ -171,7 +171,7 @@ void WaterMaterial::setDistortion(float distortion)
     setUniform("distortion", distortion);
 }
 
-void WaterMaterial::apply()
+void WaterMaterial::apply(RenderContext &context)
 {
     // The reflection texture is recreated on resize, so bind it fresh every frame
     GLuint texture = m_reflection ? m_reflection->texture() : 0;
@@ -185,5 +185,5 @@ void WaterMaterial::apply()
     glGetIntegerv(GL_VIEWPORT, viewport);
     setUniform("viewportSize", glm::vec2(float(viewport[2]), float(viewport[3])));
 
-    ShaderMaterial::apply();
+    ShaderMaterial::apply(context);
 }

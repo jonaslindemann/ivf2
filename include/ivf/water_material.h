@@ -63,7 +63,7 @@ public:
     /** @brief How strongly ripples offset the reflection lookup. */
     void setDistortion(float distortion);
 
-    void apply() override;
+    void apply(RenderContext &context) override;
 };
 
 using WaterMaterialPtr = std::shared_ptr<WaterMaterial>;

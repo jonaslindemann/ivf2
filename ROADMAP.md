@@ -11,7 +11,8 @@ Latest release: **2.0.0-beta.4** (13 December 2026; the Python package on PyPI).
 `roadmap/ROADMAP_PROCEDURAL.md`) is done apart from GPU compute versions. MIDI control (3.10,
 `roadmap/ROADMAP_MIDI.md`): phases 1-2 (the `ivfmidi` library, panel, learn, example), 2b (MIDI in every scene window), 3 (`LiveControls` on ivfmidi) and 4 (feedback, snapshots) are done. The Python bindings (3.2, `roadmap/ROADMAP_PYTHON.md`) are released with beta.4:
 everything but `ivf2.midi` (phase 6.3), with the open items listed there.
-2.0.0 when the beta has been used for a while.
+2.0.0 after the API changes listed under "Towards 2.0.0" (the API is frozen at 2.0.0: renames
+then keep `[[deprecated]]` aliases until 3.0), a release candidate, and some use of the beta.
 
 | Phase | State |
 |-------|-------|
@@ -41,19 +42,40 @@ Done (December 2026):
   and `ivf::Modifiers` (`ivf/input.h`) instead of GLFW codes. Shader loading is logged at
   debug level.
 
-Open:
+Open (decided December 2026; each on its own branch; renames keep `[[deprecated]]` aliases):
 
-- Submit the port to the vcpkg registry (at 2.0.0 or a release candidate); vcpkg's CI must
-  support C++23 on all triplets ivf2 supports.
+1. **API changes that must come before the freeze:**
+   - a. `Material::apply()`/`unapply()` take the `RenderContext &` being drawn into.
+     *Done* (December 2026): the renderer, `Node` and `Mesh` pass it; the stock materials use it
+     instead of `RenderContext::currentOrFallback()`. Open: `Node::doPreDraw()`/`doPostDraw()`
+     still have no context (decide before 2.0 whether they get one); lights and managers still
+     use `currentOrFallback()` internally (no API change, 2.x).
+   - b. `Effect::load()` returns `Result<void>` (checks the program after `doLoad()`, which
+     stays `void`); `addEffect()` loads effects that are not loaded yet.
+   - c. `GPUProceduralTexture::regenerate()` returns `Result<void>`; the `GPU*` texture classes
+     are renamed `Gpu*` (deprecated aliases).
+   - d. `ShaderWatcher::watch()` returns `Result<void>`; reload errors through `lastError()` or
+     a callback (in step with `ResourceWatcher`).
+   - e. ImGui out of the core: `DebugDraw` keeps its labels as data (`labels()`), ivfui draws
+     them; `ivf` no longer links ImGui.
+   - f. A review of the public headers (abbreviations in names, `typedef`, `get` prefixes,
+     `const`, `[[nodiscard]]` on `Result`, string parameters; clang-tidy
+     `readability-identifier-naming`), including names the Python bindings work around.
+2. **Python:** windows on a real Mac (`first_scene.py`, `run()` on the main thread, `render()` on
+   Retina displays, notebooks, Ctrl+C, the stock shaders on OpenGL 4.1); a release check script
+   that installs the wheel from TestPyPI and runs `python/tests`, the examples and the notebook
+   with OpenGL, listed in `CONTRIBUTING.md`; the same deprecation rule for Python
+   (`DeprecationWarning` until 3.0) stated in the guide. `ivf2.midi` (phase 6.3) comes with 2.1.
+3. **Release:** 2.0.0-rc.1 after 1, then fixes only; submit the port to the vcpkg registry (at
+   the release candidate or 2.0.0; vcpkg's CI must support C++23 on all triplets ivf2
+   supports); a migration guide from the alphas and betas to 2.0.
 
 ### Open items from finished work
 
-- **Render queue and context (1.2, 2.1):** materials applied with the renderer's explicit
-  context instead of `RenderContext::currentOrFallback()`; `setMaterialOverride()` (decided,
-  opt-in).
-- **Dependencies (1.3):** ImGui out of the core (`DebugDraw::drawUi()` labels).
-- **Error handling (1.6):** `GpuProceduralTexture`, `ShaderWatcher` and `Effect::load()` to
-  `Result`.
+- **Render queue and context (1.2, 2.1):** lights and managers without
+  `RenderContext::currentOrFallback()` (materials get the context since 1a above);
+  `setMaterialOverride()` (decided, opt-in).
+- **Dependencies (1.3), error handling (1.6):** see "Towards 2.0.0" (1b-1e).
 - **CI and tests (1.1, 1.8, 1.9):** Ubuntu/Clang, sanitizer, `clang-format` and `clang-tidy`
   jobs; EGL instead of Xvfb; Windows/macOS visual references; `music_scene1` in the visual
   tests (`--export`); Git LFS for assets and references.

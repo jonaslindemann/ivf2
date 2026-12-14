@@ -8,6 +8,14 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `Material::apply()` and `unapply()` take the `RenderContext &` being drawn into
+  (`apply(RenderContext &context)`), passed by the renderer, `Node` and `Mesh`; the stock
+  materials use it instead of `RenderContext::currentOrFallback()`. Custom materials change
+  their overrides to the new signature and use `context.shaders()`, `context.lights()`, ... A
+  call of the old form does not compile, so no override is skipped unnoticed.
+
 ## [2.0.0-beta.4] - 2026-12-13
 
 The fourth beta brings ivf2 to Python: `pip install --pre ivf2` installs the whole library as one

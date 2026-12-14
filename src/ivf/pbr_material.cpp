@@ -14,10 +14,10 @@ namespace {
 
 constexpr GLuint kEnvCubemapUnit = 15;
 
-void bindFallbackTexture2D(GLuint unit)
+void bindFallbackTexture2D(RenderContext &context, GLuint unit)
 {
-    // The fallback texture belongs to the current RenderContext (one per GL context).
-    const GLuint texture = RenderContext::currentOrFallback()->fallbackTexture2D();
+    // The fallback texture belongs to the render context (one per GL context).
+    const GLuint texture = context.fallbackTexture2D();
     GLint activeTexture = GL_TEXTURE0;
     glGetIntegerv(GL_ACTIVE_TEXTURE, &activeTexture);
     glActiveTexture(GL_TEXTURE0 + unit);
@@ -25,10 +25,10 @@ void bindFallbackTexture2D(GLuint unit)
     glActiveTexture(activeTexture);
 }
 
-void bindFallbackCubemap(GLuint unit)
+void bindFallbackCubemap(RenderContext &context, GLuint unit)
 {
-    // The fallback texture belongs to the current RenderContext (one per GL context).
-    const GLuint texture = RenderContext::currentOrFallback()->fallbackCubemap();
+    // The fallback texture belongs to the render context (one per GL context).
+    const GLuint texture = context.fallbackCubemap();
     GLint activeTexture = GL_TEXTURE0;
     glGetIntegerv(GL_ACTIVE_TEXTURE, &activeTexture);
     glActiveTexture(GL_TEXTURE0 + unit);
@@ -48,16 +48,16 @@ std::shared_ptr<PBRMaterial> PBRMaterial::create()
     return std::make_shared<PBRMaterial>();
 }
 
-void PBRMaterial::apply()
+void PBRMaterial::apply(RenderContext &context)
 {
     // Switch to the PBR shader program
-    RenderContext::currentOrFallback()->shaders()->setCurrentProgram("pbr");
+    context.shaders()->setCurrentProgram("pbr");
 
     // Re-cache all manager uniform IDs for the PBR program and upload current matrices
-    refreshManagers();
+    refreshManagers(context);
 
     // Upload PBR scalar uniforms
-    auto prog = RenderContext::currentOrFallback()->shaders()->currentProgram();
+    auto prog = context.shaders()->currentProgram();
     prog->uniformVec4("pbr.albedo",    m_albedo);
     prog->uniformFloat("pbr.roughness", m_roughness);
     prog->uniformFloat("pbr.metallic",  m_metallic);
@@ -65,26 +65,26 @@ void PBRMaterial::apply()
     prog->uniformFloat("pbr.ao",        m_ao);
 
     // Bind optional texture maps
-    bindMaps();
+    bindMaps(context);
 
     // Apply lights through the now-refreshed LightManager
-    RenderContext::currentOrFallback()->lights()->apply();
+    context.lights()->apply();
 }
 
-void PBRMaterial::unapply()
+void PBRMaterial::unapply(RenderContext &context)
 {
     unbindMaps();
 
     // Restore the "basic" shader and re-cache manager IDs for the basic program
-    RenderContext::currentOrFallback()->shaders()->setCurrentProgram("basic");
-    refreshManagers();
+    context.shaders()->setCurrentProgram("basic");
+    refreshManagers(context);
 }
 
-void PBRMaterial::refreshManagers()
+void PBRMaterial::refreshManagers(RenderContext &context)
 {
-    RenderContext::currentOrFallback()->transforms()->refreshForProgram();
-    RenderContext::currentOrFallback()->lights()->refreshForProgram();
-    RenderContext::currentOrFallback()->selection()->refreshForProgram();
+    context.transforms()->refreshForProgram();
+    context.lights()->refreshForProgram();
+    context.selection()->refreshForProgram();
 }
 
 RenderLayer PBRMaterial::renderLayer() const
@@ -92,16 +92,16 @@ RenderLayer PBRMaterial::renderLayer() const
     return m_alphaMode == AlphaMode::Blend ? RenderLayer::Transparent : RenderLayer::Opaque;
 }
 
-void PBRMaterial::bindMaps()
+void PBRMaterial::bindMaps(RenderContext &context)
 {
-    auto prog = RenderContext::currentOrFallback()->shaders()->currentProgram();
+    auto prog = context.shaders()->currentProgram();
 
     if (m_albedoMap) {
         m_albedoMap->setTexUnit(0);
         m_albedoMap->bind();
         prog->uniformBool("useAlbedoMap", true);
     } else {
-        bindFallbackTexture2D(0);
+        bindFallbackTexture2D(context, 0);
         prog->uniformBool("useAlbedoMap", false);
     }
     prog->uniformInt("albedoMap", 0);
@@ -111,7 +111,7 @@ void PBRMaterial::bindMaps()
         m_normalMap->bind();
         prog->uniformBool("useNormalMap", true);
     } else {
-        bindFallbackTexture2D(1);
+        bindFallbackTexture2D(context, 1);
         prog->uniformBool("useNormalMap", false);
     }
     prog->uniformInt("normalMap", 1);
@@ -121,7 +121,7 @@ void PBRMaterial::bindMaps()
         m_roughnessMap->bind();
         prog->uniformBool("useRoughnessMap", true);
     } else {
-        bindFallbackTexture2D(2);
+        bindFallbackTexture2D(context, 2);
         prog->uniformBool("useRoughnessMap", false);
     }
     prog->uniformInt("roughnessMap", 2);
@@ -131,7 +131,7 @@ void PBRMaterial::bindMaps()
         m_metallicMap->bind();
         prog->uniformBool("useMetallicMap", true);
     } else {
-        bindFallbackTexture2D(3);
+        bindFallbackTexture2D(context, 3);
         prog->uniformBool("useMetallicMap", false);
     }
     prog->uniformInt("metallicMap", 3);
@@ -141,7 +141,7 @@ void PBRMaterial::bindMaps()
         m_aoMap->bind();
         prog->uniformBool("useAOMap", true);
     } else {
-        bindFallbackTexture2D(4);
+        bindFallbackTexture2D(context, 4);
         prog->uniformBool("useAOMap", false);
     }
     prog->uniformInt("aoMap", 4);
@@ -151,7 +151,7 @@ void PBRMaterial::bindMaps()
         m_metallicRoughnessMap->bind();
         prog->uniformBool("useMetallicRoughnessMap", true);
     } else {
-        bindFallbackTexture2D(5);
+        bindFallbackTexture2D(context, 5);
         prog->uniformBool("useMetallicRoughnessMap", false);
     }
     prog->uniformInt("metallicRoughnessMap", 5);
@@ -161,7 +161,7 @@ void PBRMaterial::bindMaps()
         m_emissiveMap->bind();
         prog->uniformBool("useEmissiveMap", true);
     } else {
-        bindFallbackTexture2D(6);
+        bindFallbackTexture2D(context, 6);
         prog->uniformBool("useEmissiveMap", false);
     }
     prog->uniformInt("emissiveMap", 6);
@@ -174,7 +174,7 @@ void PBRMaterial::bindMaps()
         m_envCubemap->bind(kEnvCubemapUnit);
         prog->uniformBool("useEnvCubemap", true);
     } else {
-        bindFallbackCubemap(kEnvCubemapUnit);
+        bindFallbackCubemap(context, kEnvCubemapUnit);
         prog->uniformBool("useEnvCubemap", false);
     }
     prog->uniformInt("envCubemap", kEnvCubemapUnit);
@@ -188,9 +188,9 @@ void PBRMaterial::bindMaps()
     }
     else
     {
-        bindFallbackCubemap(IrradianceMapUnit);
-        bindFallbackCubemap(PrefilterMapUnit);
-        bindFallbackTexture2D(BrdfLutUnit);
+        bindFallbackCubemap(context, IrradianceMapUnit);
+        bindFallbackCubemap(context, PrefilterMapUnit);
+        bindFallbackTexture2D(context, BrdfLutUnit);
     }
     prog->uniformBool("useIBL", ibl);
     prog->uniformFloat("envIntensity", m_environmentIntensity);

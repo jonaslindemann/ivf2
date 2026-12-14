@@ -121,13 +121,13 @@ public:
      * @brief Switch to the "pbr" shader, refresh manager cached IDs, and upload
      * all PBR uniforms and texture maps to the GPU.
      */
-    void apply()   override;
+    void apply(RenderContext &context) override;
 
     /**
      * @brief Restore the "basic" shader and refresh manager cached IDs back to
      * the basic program.  Called automatically by Node::doPostDraw().
      */
-    void unapply() override;
+    void unapply(RenderContext &context) override;
 
     /** @brief Transparent for AlphaMode::Blend, else Opaque. */
     [[nodiscard]] RenderLayer renderLayer() const override;
@@ -154,9 +154,9 @@ std::shared_ptr<Cubemap> m_envCubemap;
     float m_environmentIntensity{1.0f};
     bool m_toneMapping{true};
 
-    void bindMaps();
+    void bindMaps(RenderContext &context);
     void unbindMaps();
-    void refreshManagers();
+    void refreshManagers(RenderContext &context);
 };
 
 using PBRMaterialPtr = std::shared_ptr<PBRMaterial>;

@@ -13,42 +13,42 @@ std::shared_ptr<BumpMaterial> BumpMaterial::create()
     return std::make_shared<BumpMaterial>();
 }
 
-void BumpMaterial::apply()
+void BumpMaterial::apply(RenderContext &context)
 {
-    RenderContext::currentOrFallback()->shaders()->setCurrentProgram("bump");
+    context.shaders()->setCurrentProgram("bump");
 
-    refreshManagers();
+    refreshManagers(context);
 
     // Upload base Phong uniforms (diffuse/specular/ambient/shininess/alpha) via LightManager.
-    Material::apply();
+    Material::apply(context);
 
     // Forward the material's useTexture flag to the bump shader directly, because
     // TextureManager's cached uniform IDs belong to the basic program and are stale here.
-    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool("useTexture", useTexture());
+    context.shaders()->currentProgram()->uniformBool("useTexture", useTexture());
 
-    bindMaps();
+    bindMaps(context);
 
-    RenderContext::currentOrFallback()->lights()->apply();
+    context.lights()->apply();
 }
 
-void BumpMaterial::unapply()
+void BumpMaterial::unapply(RenderContext &context)
 {
     unbindMaps();
 
-    RenderContext::currentOrFallback()->shaders()->setCurrentProgram("basic");
-    refreshManagers();
+    context.shaders()->setCurrentProgram("basic");
+    refreshManagers(context);
 }
 
-void BumpMaterial::refreshManagers()
+void BumpMaterial::refreshManagers(RenderContext &context)
 {
-    RenderContext::currentOrFallback()->transforms()->refreshForProgram();
-    RenderContext::currentOrFallback()->lights()->refreshForProgram();
-    RenderContext::currentOrFallback()->selection()->refreshForProgram();
+    context.transforms()->refreshForProgram();
+    context.lights()->refreshForProgram();
+    context.selection()->refreshForProgram();
 }
 
-void BumpMaterial::bindMaps()
+void BumpMaterial::bindMaps(RenderContext &context)
 {
-    auto prog = RenderContext::currentOrFallback()->shaders()->currentProgram();
+    auto prog = context.shaders()->currentProgram();
 
     if (m_normalMap)
     {

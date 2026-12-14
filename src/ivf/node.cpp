@@ -276,13 +276,14 @@ void ivf::Node::accept(NodeVisitor *visitor)
 
 void Node::doPreDraw()
 {
-    RenderContext::currentOrFallback()->selection()->setObjectId(m_objectId);
+    // doPreDraw() has no context parameter: the renderer draws with its context current
+    RenderContext &context = *RenderContext::currentOrFallback();
+    context.selection()->setObjectId(m_objectId);
 
     if ((m_material != nullptr) && (m_useMaterial))
     {
-        m_material->apply();
-        if (auto *context = RenderContext::current())
-            context->countMaterialApply();
+        m_material->apply(context);
+        context.countMaterialApply();
     }
     
     // Use bindTextures instead of single texture bind
@@ -323,7 +324,7 @@ void ivf::Node::doPostDraw()
     if (m_useTexture)
         unbindTextures();
     if (m_material && m_useMaterial)
-        m_material->unapply();
+        m_material->unapply(*RenderContext::currentOrFallback());
     onPostDraw();
 }
 

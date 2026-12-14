@@ -118,7 +118,7 @@ void Renderer::execute(const RenderQueue &queue, const Frustum &frustum, const S
                                      !node->m_useTexture;
         if (inheritMaterial)
         {
-            inherited->apply();
+            inherited->apply(ctx);
             ctx.countMaterialApply();
         }
         if (inheritTextures)
@@ -161,7 +161,7 @@ void Renderer::execute(const RenderQueue &queue, const Frustum &frustum, const S
         if (inheritTextures)
             item.textureSource->unbindTextures();
         if (inheritMaterial)
-            inherited->unapply();
+            inherited->unapply(ctx);
     };
 
     const auto items = queue.items();

@@ -7,6 +7,8 @@
 
 namespace ivf {
 
+class RenderContext;
+
 struct MaterialProps {
     glm::vec4 diffuseColor{1.0f, 1.0f, 1.0f, 1.0f};
     glm::vec4 specularColor{1.0f, 1.0f, 1.0f, 1.0f};
@@ -147,16 +149,22 @@ public:
     [[nodiscard]] inline float alpha() const noexcept { return m_alpha; }
 
     /**
-     * @brief Apply the material properties to the rendering context or shader.
+     * @brief Apply the material properties to the shaders of a render context.
+     *
+     * Called by the renderer before a node using the material is drawn, with the context
+     * being drawn into (the current one). Subclasses that override it use @p context
+     * instead of RenderContext::currentOrFallback().
+     * @param context Render context (OpenGL context) being drawn into.
      */
-    virtual void apply();
+    virtual void apply(RenderContext &context);
 
     /**
      * @brief Undo any per-node state set by apply() (e.g., restore a previous shader program).
      * The default implementation is a no-op. Override in materials (e.g., PBRMaterial) that
      * need to restore global state after a node has been drawn.
+     * @param context The render context passed to the matching apply().
      */
-    virtual void unapply() {}
+    virtual void unapply(RenderContext & /*context*/) {}
 
     /**
      * @brief Draw order group of nodes using this material: Transparent if alpha < 1

@@ -16,13 +16,14 @@ std::shared_ptr<Material> ivf::Material::create(MaterialProps props)
     return std::make_shared<Material>(props);
 }
 
-void ivf::Material::apply()
+void ivf::Material::apply(RenderContext &context)
 {
-    RenderContext::currentOrFallback()->lights()->setUseLighting(m_useLighting);
-    RenderContext::currentOrFallback()->lights()->setUseVertexColors(m_useVertexColor);
-    RenderContext::currentOrFallback()->lights()->setDiffuseColor(m_diffuseColor);
-    RenderContext::currentOrFallback()->lights()->setAmbientColor(m_ambientColor);
-    RenderContext::currentOrFallback()->lights()->setSpecularColor(m_specularColor);
-    RenderContext::currentOrFallback()->lights()->setShininess(m_shininess);
-    RenderContext::currentOrFallback()->lights()->setAlpha(m_alpha);
+    auto lights = context.lights();
+    lights->setUseLighting(m_useLighting);
+    lights->setUseVertexColors(m_useVertexColor);
+    lights->setDiffuseColor(m_diffuseColor);
+    lights->setAmbientColor(m_ambientColor);
+    lights->setSpecularColor(m_specularColor);
+    lights->setShininess(m_shininess);
+    lights->setAlpha(m_alpha);
 }

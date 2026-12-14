@@ -64,9 +64,9 @@ RenderLayer BlendShaderMaterial::renderLayer() const
     return m_mode == BlendMode::Background ? RenderLayer::Background : RenderLayer::Transparent;
 }
 
-void BlendShaderMaterial::apply()
+void BlendShaderMaterial::apply(RenderContext &context)
 {
-    ShaderMaterial::apply();
+    ShaderMaterial::apply(context);
 
     m_blendWasEnabled = glIsEnabled(GL_BLEND) == GL_TRUE;
     glGetBooleanv(GL_DEPTH_WRITEMASK, &m_depthMaskWas);
@@ -88,7 +88,7 @@ void BlendShaderMaterial::apply()
     glDepthMask(GL_FALSE);
 }
 
-void BlendShaderMaterial::unapply()
+void BlendShaderMaterial::unapply(RenderContext &context)
 {
     glDepthMask(m_depthMaskWas);
     glBlendFuncSeparate(m_srcRgb, m_dstRgb, m_srcAlpha, m_dstAlpha);
@@ -97,5 +97,5 @@ void BlendShaderMaterial::unapply()
     else
         glDisable(GL_BLEND);
 
-    ShaderMaterial::unapply();
+    ShaderMaterial::unapply(context);
 }

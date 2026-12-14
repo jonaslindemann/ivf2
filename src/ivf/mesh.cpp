@@ -614,7 +614,7 @@ void Mesh::drawImpl(RenderContext &context, GLsizei instanceCount, std::span<con
         return; // never defined with end()
 
     if (m_material != nullptr)
-        m_material->apply();
+        m_material->apply(context);
 
     const bool gles = RenderContext::isGles();
 
@@ -740,7 +740,7 @@ void Mesh::drawImpl(RenderContext &context, GLsizei instanceCount, std::span<con
 
     // Undo the mesh's own material (e.g. restore the program a ShaderMaterial replaced)
     if (m_material != nullptr)
-        m_material->unapply();
+        m_material->unapply(context);
 }
 
 void ivf::Mesh::drawAsPrim(GLuint prim)

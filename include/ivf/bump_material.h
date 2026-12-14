@@ -53,20 +53,20 @@ public:
      * @brief Switch to the "bump" shader, upload Phong uniforms, and bind the
      * normal map (if set) to texture unit 1.
      */
-    void apply()   override;
+    void apply(RenderContext &context) override;
 
     /**
      * @brief Unbind the normal map and restore the "basic" shader.
      * Called automatically by Node::doPostDraw().
      */
-    void unapply() override;
+    void unapply(RenderContext &context) override;
 
 private:
     std::shared_ptr<Texture> m_normalMap;
 
-    void bindMaps();
+    void bindMaps(RenderContext &context);
     void unbindMaps();
-    void refreshManagers();
+    void refreshManagers(RenderContext &context);
 };
 
 using BumpMaterialPtr = std::shared_ptr<BumpMaterial>;

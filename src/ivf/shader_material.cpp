@@ -151,28 +151,28 @@ void ShaderMaterial::clearGlobalUniforms()
     m_globalUniforms.clear();
 }
 
-void ShaderMaterial::apply()
+void ShaderMaterial::apply(RenderContext &context)
 {
     if (!m_program)
     {
-        Material::apply();
+        Material::apply(context);
         return;
     }
 
-    auto shaderMgr = RenderContext::currentOrFallback()->shaders();
+    auto shaderMgr = context.shaders();
     m_previousPrograms.push_back(shaderMgr->currentProgram());
     if (shaderMgr->programLocked())
         return; // shadow pass: drawn with the depth program, the uniforms belong to m_program
 
     shaderMgr->setCurrentProgram(m_program);
 
-    refreshManagers();
+    refreshManagers(context);
 
     // Stock material uniforms (material.*, useLighting) for shaders that declare them
-    Material::apply();
+    Material::apply(context);
 
     if (useLighting())
-        RenderContext::currentOrFallback()->lights()->apply();
+        context.lights()->apply();
 
     for (const auto &[name, value] : m_globalUniforms)
         if (m_uniforms.find(name) == m_uniforms.end())
@@ -184,7 +184,7 @@ void ShaderMaterial::apply()
     bindTextures();
 }
 
-void ShaderMaterial::unapply()
+void ShaderMaterial::unapply(RenderContext &context)
 {
     if (m_previousPrograms.empty())
         return;
@@ -196,16 +196,16 @@ void ShaderMaterial::unapply()
 
     if (previous)
     {
-        RenderContext::currentOrFallback()->shaders()->setCurrentProgram(previous);
-        refreshManagers();
+        context.shaders()->setCurrentProgram(previous);
+        refreshManagers(context);
     }
 }
 
-void ShaderMaterial::refreshManagers()
+void ShaderMaterial::refreshManagers(RenderContext &context)
 {
-    RenderContext::currentOrFallback()->transforms()->refreshForProgram();
-    RenderContext::currentOrFallback()->lights()->refreshForProgram();
-    RenderContext::currentOrFallback()->selection()->refreshForProgram();
+    context.transforms()->refreshForProgram();
+    context.lights()->refreshForProgram();
+    context.selection()->refreshForProgram();
 }
 
 void ShaderMaterial::bindTextures()

@@ -78,7 +78,7 @@ private:
 
     static std::map<std::string, UniformValue> m_globalUniforms;
 
-    void refreshManagers();
+    void refreshManagers(RenderContext &context);
     void bindTextures();
     void unbindTextures();
 
@@ -168,8 +168,8 @@ public:
     static void removeGlobalUniform(const std::string &name);
     static void clearGlobalUniforms();
 
-    void apply() override;
-    void unapply() override;
+    void apply(RenderContext &context) override;
+    void unapply(RenderContext &context) override;
 };
 
 using ShaderMaterialPtr = std::shared_ptr<ShaderMaterial>;

@@ -26,7 +26,7 @@ using GltfModelPtr = std::shared_ptr<GltfModel>;
  *
  * Every glTF node becomes a CompositeNode with the node's translation, rotation and scale
  * (child of its parent node); a node's mesh becomes a MeshNode child with one Mesh per
- * primitive, each with its own PBRMaterial (base colour, metallic-roughness, normal,
+ * primitive, each with its own PbrMaterial (base colour, metallic-roughness, normal,
  * occlusion and emissive textures, alpha modes, vertex colours).
  *
  * Animations move nodes (translation, rotation, scale, with step, linear or cubic spline
@@ -108,7 +108,7 @@ public:
      * }
      * @endcode
      */
-    [[nodiscard]] std::vector<PBRMaterialPtr> materials() const;
+    [[nodiscard]] std::vector<PbrMaterialPtr> materials() const;
 
     // ---- Animation ------------------------------------------------------------
 

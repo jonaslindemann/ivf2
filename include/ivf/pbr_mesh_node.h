@@ -6,44 +6,48 @@
 namespace ivf {
 
 /**
- * @class PBRMeshNode
- * @brief MeshNode with a built-in PBRMaterial for physically-based rendering.
+ * @class PbrMeshNode
+ * @brief MeshNode with a built-in PbrMaterial for physically-based rendering.
  *
- * Convenience wrapper that keeps a typed PBRMaterialPtr alongside the node.
- * Because PBRMaterial inherits from Material, the PBR apply()/unapply() calls
+ * Convenience wrapper that keeps a typed PbrMaterialPtr alongside the node.
+ * Because PbrMaterial inherits from Material, the PBR apply()/unapply() calls
  * are handled automatically by the Node draw chain — no draw-method overrides
  * are required here.
  *
  * Usage:
  * @code
- * auto node = PBRMeshNode::create();
+ * auto node = PbrMeshNode::create();
  * node->createFromMeshData(ivf::geometry::sphere(1.0, 64, 32));
- * node->setPBRMaterial(mat);
+ * node->setPbrMaterial(mat);
  * node->pbrMaterial()->setRoughness(0.3f);
  * node->pbrMaterial()->setMetallic(0.9f);
  * scene->add(node);
  * @endcode
  */
-class PBRMeshNode : public MeshNode {
-    PBRMaterialPtr m_pbrMat;
+class PbrMeshNode : public MeshNode {
+    PbrMaterialPtr m_pbrMat;
 
 public:
-    PBRMeshNode();
-    ~PBRMeshNode() override = default;
+    PbrMeshNode();
+    ~PbrMeshNode() override = default;
 
-    [[nodiscard]] static std::shared_ptr<PBRMeshNode> create();
-
-    /**
-     * @brief Assign a PBRMaterial and register it as the node's material.
-     */
-    void setPBRMaterial(PBRMaterialPtr mat);
+    [[nodiscard]] static std::shared_ptr<PbrMeshNode> create();
 
     /**
-     * @brief Get the node's PBRMaterial (created automatically if none was assigned).
+     * @brief Assign a PbrMaterial and register it as the node's material.
      */
-    PBRMaterialPtr pbrMaterial() const;
+    void setPbrMaterial(PbrMaterialPtr mat);
+    [[deprecated("Use setPbrMaterial()")]] void setPBRMaterial(PbrMaterialPtr mat) { setPbrMaterial(std::move(mat)); }
+
+    /**
+     * @brief Get the node's PbrMaterial (created automatically if none was assigned).
+     */
+    PbrMaterialPtr pbrMaterial() const;
 };
 
-using PBRMeshNodePtr = std::shared_ptr<PBRMeshNode>;
+using PbrMeshNodePtr = std::shared_ptr<PbrMeshNode>;
+
+using PBRMeshNode [[deprecated("Use ivf::PbrMeshNode")]] = PbrMeshNode;
+using PBRMeshNodePtr [[deprecated("Use ivf::PbrMeshNodePtr")]] = PbrMeshNodePtr;
 
 } // namespace ivf

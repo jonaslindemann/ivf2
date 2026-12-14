@@ -23,7 +23,7 @@ watch the colours change with their speed.
   view (velocity arrows, contact points, colliders).
 - Sliders for gravity, friction, bounciness, simulation speed and throw speed.
 
-**Display.** Every body has its own `PBRMaterial`; each frame its colour is set from its speed
+**Display.** Every body has its own `PbrMaterial`; each frame its colour is set from its speed
 through an `ivfvis` colormap, shown by a `ColorBar` (or the body's own colour when colouring is
 off). The scene is lit by a procedural sky (`EnvironmentMap::loadSky()`, also the skybox) and a
 shadow-casting sun, tone mapped with ACES. Strings of pendulums are drawn with `DebugDraw`

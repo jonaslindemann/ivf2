@@ -204,7 +204,7 @@ public:
         if (!texture->load(m_textureFile))
             return -1;
         watcher->watchTexture(texture);
-        auto tiles = PBRMaterial::create();
+        auto tiles = PbrMaterial::create();
         tiles->setAlbedoMap(texture); // the reloaded image replaces the old one in the same texture
         tiles->setRoughness(0.4f);
         tiles->setEnvironment(m_environment);
@@ -223,7 +223,7 @@ public:
         sphere->setMaterial(stripes);
         add(sphere);
 
-        auto concrete = PBRMaterial::create();
+        auto concrete = PbrMaterial::create();
         concrete->setAlbedo({0.45f, 0.45f, 0.47f, 1.0f});
         concrete->setRoughness(0.9f);
         concrete->setEnvironment(m_environment);

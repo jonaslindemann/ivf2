@@ -132,4 +132,4 @@ which looks sharp at any mesh resolution:
 
 The material is lit by the scene's directional and point lights and receives their shadows. The
 sea in `proc_terrain1` is a large `Plane` with `WaterMaterial` and a `PlanarReflection` at the
-water level; the rivers are a glossy `PBRMaterial` reflecting the sky's environment map.
+water level; the rivers are a glossy `PbrMaterial` reflecting the sky's environment map.

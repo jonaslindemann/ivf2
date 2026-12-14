@@ -14,7 +14,7 @@ using namespace ivf;
 PlacementManipulator::PlacementManipulator(CameraManipulatorPtr cameraManip)
     : m_cameraManip(cameraManip)
     , m_currentPlane(PlacementPlane::XZ)
-    , m_currentMode(PlacementMode::CREATE)
+    , m_currentMode(PlacementMode::Create)
     , m_planeOffset(0.0f)
     , m_viewportWidth(800)
     , m_viewportHeight(600)
@@ -40,7 +40,7 @@ void PlacementManipulator::setPlane(PlacementPlane plane)
 void PlacementManipulator::setMode(PlacementMode mode)
 {
     m_currentMode = mode;
-    if (mode != PlacementMode::MOVE) {
+    if (mode != PlacementMode::Move) {
         clearSelection();
     }
 }
@@ -71,7 +71,7 @@ void PlacementManipulator::handleMouseButton(ivf::MouseButton button, ivf::Input
     updateCursorPosition(screenX, screenY);
     
     if (action == ivf::InputAction::Press) {
-        if (m_currentMode == PlacementMode::MOVE && !m_selectedNodes.empty()) {
+        if (m_currentMode == PlacementMode::Move && !m_selectedNodes.empty()) {
             // Start dragging selected nodes
             m_isDragging = true;
             m_dragStartPos = m_currentWorldPos;

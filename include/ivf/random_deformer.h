@@ -25,12 +25,19 @@ public:
      * @brief Types of noise supported for deformation.
      */
     enum class NoiseType {
-        UNIFORM,  ///< Uniform random distribution
-        GAUSSIAN, ///< Gaussian (normal) distribution
-        PERLIN,   ///< Perlin noise
-        SIMPLEX,  ///< Simplex noise
-        CELLULAR, ///< Cellular/Worley noise
-        FRACTAL   ///< Fractal noise (multiple octaves)
+        Uniform,  ///< Uniform random distribution
+        Gaussian, ///< Gaussian (normal) distribution
+        Perlin,   ///< Perlin noise
+        Simplex,  ///< Simplex noise
+        Cellular, ///< Cellular/Worley noise
+        Fractal,   ///< Fractal noise (multiple octaves)
+        // Names before 2.0
+        UNIFORM [[deprecated("Use NoiseType::Uniform")]] = Uniform,
+        GAUSSIAN [[deprecated("Use NoiseType::Gaussian")]] = Gaussian,
+        PERLIN [[deprecated("Use NoiseType::Perlin")]] = Perlin,
+        SIMPLEX [[deprecated("Use NoiseType::Simplex")]] = Simplex,
+        CELLULAR [[deprecated("Use NoiseType::Cellular")]] = Cellular,
+        FRACTAL [[deprecated("Use NoiseType::Fractal")]] = Fractal,
     };
 
     /**
@@ -38,11 +45,17 @@ public:
      * @brief Modes for applying noise-based deformation.
      */
     enum class DeformationMode {
-        ABSOLUTE,      ///< Set position to noisy value
-        ADDITIVE,      ///< Add noise to original position
-        DIRECTIONAL,   ///< Move along specified direction by noise amount
-        RADIAL,        ///< Move radially from center by noise amount
-        SURFACE_NORMAL ///< Move along surface normal by noise amount
+        Absolute,      ///< Set position to noisy value
+        Additive,      ///< Add noise to original position
+        Directional,   ///< Move along specified direction by noise amount
+        Radial,        ///< Move radially from center by noise amount
+        SurfaceNormal, ///< Move along surface normal by noise amount
+        // Names before 2.0
+        ABSOLUTE [[deprecated("Use DeformationMode::Absolute")]] = Absolute,
+        ADDITIVE [[deprecated("Use DeformationMode::Additive")]] = Additive,
+        DIRECTIONAL [[deprecated("Use DeformationMode::Directional")]] = Directional,
+        RADIAL [[deprecated("Use DeformationMode::Radial")]] = Radial,
+        SURFACE_NORMAL [[deprecated("Use DeformationMode::SurfaceNormal")]] = SurfaceNormal,
     };
 
 private:
@@ -75,7 +88,7 @@ public:
      * @param noiseType Type of noise to use.
      * @param mode Deformation mode.
      */
-    RandomDeformer(NoiseType noiseType = NoiseType::PERLIN, DeformationMode mode = DeformationMode::ADDITIVE);
+    RandomDeformer(NoiseType noiseType = NoiseType::Perlin, DeformationMode mode = DeformationMode::Additive);
 
     /**
      * @brief Factory method to create a shared pointer to a RandomDeformer instance.
@@ -83,8 +96,8 @@ public:
      * @param mode Deformation mode.
      * @return std::shared_ptr<RandomDeformer> New RandomDeformer instance.
      */
-    [[nodiscard]] static std::shared_ptr<RandomDeformer> create(NoiseType noiseType = NoiseType::PERLIN,
-                                                  DeformationMode mode = DeformationMode::ADDITIVE);
+    [[nodiscard]] static std::shared_ptr<RandomDeformer> create(NoiseType noiseType = NoiseType::Perlin,
+                                                  DeformationMode mode = DeformationMode::Additive);
 
     // Noise configuration
     /**

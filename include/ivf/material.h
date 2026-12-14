@@ -29,7 +29,7 @@ struct MaterialProps {
  * vertex color usage. It provides methods to configure these properties and apply them to the
  * rendering context or shader.
  */
-class Material : public GLBase {
+class Material : public GlBase {
 private:
     bool m_useVertexColor;     ///< Whether to use per-vertex color.
     bool m_useLighting;        ///< Whether to use lighting.
@@ -160,7 +160,7 @@ public:
 
     /**
      * @brief Undo any per-node state set by apply() (e.g., restore a previous shader program).
-     * The default implementation is a no-op. Override in materials (e.g., PBRMaterial) that
+     * The default implementation is a no-op. Override in materials (e.g., PbrMaterial) that
      * need to restore global state after a node has been drawn.
      * @param context The render context passed to the matching apply().
      */

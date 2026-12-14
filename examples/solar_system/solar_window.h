@@ -29,7 +29,7 @@ private:
     ViewSettings m_settings;
 
     ivf::InstancedMeshNodePtr m_planets;
-    ivf::PBRMaterialPtr m_planetMaterial;
+    ivf::PbrMaterialPtr m_planetMaterial;
     std::vector<glm::vec4> m_planetColors;
     std::vector<float> m_planetRadii;
 

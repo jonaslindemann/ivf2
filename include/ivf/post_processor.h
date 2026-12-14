@@ -22,7 +22,7 @@ namespace ivf {
  *              This is what enables temporal/feedback effects (feedback, trails, motion blur).
  *              Effects that do not declare `previousFrame` simply ignore it.
  */
-class PostProcessor : public GLBase {
+class PostProcessor : public GlBase {
 private:
     int m_width;  ///< Width of the render target.
     int m_height; ///< Height of the render target.

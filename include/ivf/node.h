@@ -41,7 +41,7 @@ concept ValidNodeType = std::is_base_of_v<Node, T>;
  * 
  * Supports both single texture (backward compatible) and multitexturing (up to 8 textures).
  */
-class Node : public GLBase, public std::enable_shared_from_this<Node>, public PropertyInspectable, public BehaviorHost {
+class Node : public GlBase, public std::enable_shared_from_this<Node>, public PropertyInspectable, public BehaviorHost {
 private:
     std::shared_ptr<Material> m_material{nullptr}; ///< Material associated with the node.
     std::shared_ptr<Texture> m_texture{nullptr};   ///< Primary texture (backward compatibility).

@@ -32,8 +32,8 @@ material->setDiffuseColor({1.0f, 1.0f, 1.0f, 1.0f});
 auto title = ivf::TextNode::create();
 title->setText("Hello ivf2");
 title->setSize(1.0f);
-title->setAlignX(ivf::TextAlignX::CENTER);
-title->setAlignY(ivf::TextAlignY::MIDDLE);
+title->setAlignX(ivf::TextAlignX::Center);
+title->setAlignY(ivf::TextAlignY::Middle);
 title->setMaterial(material);
 title->setPos({0.0f, 2.0f, 0.0f});
 add(title);
@@ -43,8 +43,8 @@ add(title);
 |--------|-------------|
 | `setText(s)` | The text to show; can be changed at any time |
 | `setSize(s)` | Height of the text in world units (default 1.0) |
-| `setAlignX(a)` | `TextAlignX::LEFT` (default), `CENTER` or `RIGHT` relative to the node's position |
-| `setAlignY(a)` | `TextAlignY::BOTTOM` (default), `MIDDLE` or `TOP` |
+| `setAlignX(a)` | `TextAlignX::Left` (default), `CENTER` or `RIGHT` relative to the node's position |
+| `setAlignY(a)` | `TextAlignY::Bottom` (default), `MIDDLE` or `TOP` |
 | `setColor(c)` | Draw in a fixed colour, independent of material and lighting (`setUseColor(false)` goes back to the material) |
 | `setResolution(px)` | Pixel size the glyphs are rasterised at (default 400); see [screen text](#text-on-screen) |
 | `textWidth()` / `textHeight()` | Size of the current text, for layout |

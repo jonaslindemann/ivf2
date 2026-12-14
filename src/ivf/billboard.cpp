@@ -67,10 +67,10 @@ Billboard::Billboard(float width, float height)
 
 Billboard::~Billboard()
 {
-    this->releaseGPU();
+    this->releaseGpu();
 }
 
-void Billboard::releaseGPU()
+void Billboard::releaseGpu()
 {
     if (!m_gpuReady)
         return;
@@ -87,13 +87,13 @@ std::shared_ptr<Billboard> Billboard::create(float width, float height)
     return std::make_shared<Billboard>(width, height);
 }
 
-void Billboard::setUVRegion(int col, int row, int cols, int rows)
+void Billboard::setUvRegion(int col, int row, int cols, int rows)
 {
     m_uvMin = { float(col)   / float(cols), float(row)   / float(rows) };
     m_uvMax = { float(col+1) / float(cols), float(row+1) / float(rows) };
 }
 
-void Billboard::initGPU()
+void Billboard::initGpu()
 {
     if (m_gpuReady) return;
 
@@ -136,14 +136,14 @@ void Billboard::initGPU()
 
 void Billboard::doSetup()
 {
-    initGPU();
+    initGpu();
 }
 
 void Billboard::doDraw()
 {
     if (!m_glOwner.isCurrent()) // drawn in another window before
-        this->releaseGPU();
-    if (!m_gpuReady) initGPU();
+        this->releaseGpu();
+    if (!m_gpuReady) initGpu();
 
     auto& xfm = *RenderContext::currentOrFallback()->transforms();
     glm::mat4 vp = xfm.projectionMatrix() * xfm.viewMatrix();

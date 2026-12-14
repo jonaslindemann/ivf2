@@ -17,7 +17,7 @@ SelectionManager::SelectionManager()
 void ivf::SelectionManager::setObjectId(uint32_t objectId)
 {
     m_objectId = objectId;
-    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformUInt(m_objectIdId, m_objectId);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformUint(m_objectIdId, m_objectId);
 }
 
 uint32_t ivf::SelectionManager::objectId() const
@@ -38,7 +38,7 @@ bool ivf::SelectionManager::selectionRendering() const
 
 void ivf::SelectionManager::apply()
 {
-    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformUInt(m_objectIdId, m_objectId);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformUint(m_objectIdId, m_objectId);
     RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool(m_selectionRenderingId, m_selectionRendering);
 }
 

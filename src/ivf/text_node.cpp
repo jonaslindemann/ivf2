@@ -16,7 +16,7 @@ using namespace ivf;
 
 TextNode::TextNode()
     : m_text(""), m_textRendering(true), m_useFixedTextColor(false), m_textColor(1.0f, 1.0f, 0.0f), m_maxPixels(400),
-      m_scale(1.0), m_textAlignX(TextAlignX::LEFT), m_textAlignY(TextAlignY::BOTTOM), m_textWidth(-1.0),
+      m_scale(1.0), m_textAlignX(TextAlignX::Left), m_textAlignY(TextAlignY::Bottom), m_textWidth(-1.0),
       m_textHeight(-1.0), m_VAO(0), m_vertexVBO(0), m_texVBO(0)
 {
     this->setUseMaterial(true);
@@ -264,22 +264,22 @@ void ivf::TextNode::doDraw()
     float scale = m_scale / (float)m_maxPixels;
     float dy = 0.0;
 
-    if (m_textAlignX == TextAlignX::LEFT)
+    if (m_textAlignX == TextAlignX::Left)
         x = 0.0;
 
-    if (m_textAlignX == TextAlignX::RIGHT)
+    if (m_textAlignX == TextAlignX::Right)
         x = -m_textWidth * scale;
 
-    if (m_textAlignX == TextAlignX::CENTER)
+    if (m_textAlignX == TextAlignX::Center)
         x = -m_textWidth * scale / 2.0f;
 
-    if (m_textAlignY == TextAlignY::BOTTOM)
+    if (m_textAlignY == TextAlignY::Bottom)
         dy = 0.0f;
 
-    if (m_textAlignY == TextAlignY::MIDDLE)
+    if (m_textAlignY == TextAlignY::Middle)
         dy = m_textHeight * scale * 0.5f;
 
-    if (m_textAlignY == TextAlignY::TOP)
+    if (m_textAlignY == TextAlignY::Top)
         dy = m_textHeight * scale;
 
     for (c = m_text.begin(); c != m_text.end(); c++)

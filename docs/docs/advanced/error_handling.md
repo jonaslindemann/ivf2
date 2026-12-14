@@ -75,13 +75,13 @@ ivf::Result<Heightmap> loadHeightmap(const std::string &path)
 | Function | Returns |
 |----------|---------|
 | `Texture::fromFile(path)` | `Result<TexturePtr>` |
-| `Texture::load(path)`, `Texture::loadHDR(path)` | `Result<void>` |
+| `Texture::load(path)`, `Texture::loadHdr(path)` | `Result<void>` |
 | `Cubemap::load(...)`, `Cubemap::loadFromDirectory(dir)` | `Result<void>` |
 | `FontManager::loadFace(file, name)` | `Result<void>` |
 | `ModelLoader::load(path)` | `Result<CompositeNodePtr>` |
 | `ShaderManager::compileProgramFromFiles(vert, frag, name)` | `Result<ProgramPtr>` |
 | `ShaderManager::compileProgramFromStrings(vert, frag, name)` | `Result<ProgramPtr>` |
-| `ShaderManager::loadBasicShader()`, `loadPBRShader()`, `loadBumpShader()`, `loadRenderToTextureShader()` | `Result<ProgramPtr>` |
+| `ShaderManager::loadBasicShader()`, `loadPbrShader()`, `loadBumpShader()`, `loadRenderToTextureShader()` | `Result<ProgramPtr>` |
 | `SceneSerializer::loadFile(path)` | `Result<CompositeNodePtr>` |
 | `SceneSerializer::saveFile(root, path)` | `Result<void>` |
 

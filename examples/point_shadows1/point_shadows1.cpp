@@ -8,7 +8,7 @@
  *    packed into one texture), so shadows fall on the floor and on every wall
  *  - A spot light casting shadows from one perspective shadow map covering its cone
  *  - Soft shadows with ShadowFilter::Pcss, the light radius set by setShadowSoftness()
- *  - PBRMaterial receiving shadows from point and directional lights
+ *  - PbrMaterial receiving shadows from point and directional lights
  *  - Node::setCastShadows(false) for the lamp bulbs, which would otherwise enclose their
  *    lights and put everything in shadow
  */
@@ -51,9 +51,9 @@ public:
         return std::make_shared<PointShadowWindow>(w, h, title);
     }
 
-    static PBRMaterialPtr pbr(glm::vec3 albedo, float roughness, float metallic = 0.0f)
+    static PbrMaterialPtr pbr(glm::vec3 albedo, float roughness, float metallic = 0.0f)
     {
-        auto material = PBRMaterial::create();
+        auto material = PbrMaterial::create();
         material->setAlbedo(glm::vec4(albedo, 1.0f));
         material->setRoughness(roughness);
         material->setMetallic(metallic);

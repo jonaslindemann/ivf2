@@ -57,7 +57,7 @@ private:
     /** A dynamic body with its own material, so it can be coloured by speed. */
     struct Item {
         RigidBodyPtr body;
-        PBRMaterialPtr material;
+        PbrMaterialPtr material;
         glm::vec4 color;
     };
 
@@ -95,9 +95,9 @@ public:
 
     // --- Building blocks ----------------------------------------------------------------------
 
-    PBRMaterialPtr makeMaterial(const glm::vec4 &color, float roughness = 0.5f, float metallic = 0.0f)
+    PbrMaterialPtr makeMaterial(const glm::vec4 &color, float roughness = 0.5f, float metallic = 0.0f)
     {
-        auto material = PBRMaterial::create();
+        auto material = PbrMaterial::create();
         material->setAlbedo(color);
         material->setRoughness(roughness);
         material->setMetallic(metallic);
@@ -449,7 +449,7 @@ public:
         auto lights = renderContext()->lights();
         lights->clearLights();
         lights->setUseShadows(true);
-        lights->setAutoCalcBBox(false);
+        lights->setAutoCalcBoundingBox(false);
         lights->setSceneBoundingBox(glm::vec3(-15.0f, -1.0f, -15.0f), glm::vec3(15.0f, 12.0f, 15.0f));
         auto sun = lights->addDirectionalLight();
         sun->setAmbientColor(glm::vec3(0.0f));

@@ -34,17 +34,17 @@ TransformManager::~TransformManager()
 
 void TransformManager::enableModelMatrix()
 {
-    m_matrixMode = MatrixMode::MODEL;
+    m_matrixMode = MatrixMode::Model;
 }
 
 void TransformManager::enableProjectionMatrix()
 {
-    m_matrixMode = MatrixMode::PROJECTION;
+    m_matrixMode = MatrixMode::Projection;
 }
 
 void TransformManager::enableViewMatrix()
 {
-    m_matrixMode = MatrixMode::VIEW;
+    m_matrixMode = MatrixMode::View;
 }
 
 glm::mat4 &ivf::TransformManager::viewMatrix()
@@ -143,9 +143,9 @@ const CameraBlock &TransformManager::cameraBlock() const
 
 void TransformManager::pushMatrix()
 {
-    if (m_matrixMode == MatrixMode::MODEL)
+    if (m_matrixMode == MatrixMode::Model)
         m_modelStack.push_back(m_modelMatrix);
-    else if (m_matrixMode == MatrixMode::PROJECTION)
+    else if (m_matrixMode == MatrixMode::Projection)
         m_projectionStack.push_back(m_projectionMatrix);
     else
         m_viewStack.push_back(m_viewMatrix);
@@ -153,7 +153,7 @@ void TransformManager::pushMatrix()
 
 void TransformManager::popMatrix()
 {
-    if (m_matrixMode == MatrixMode::MODEL)
+    if (m_matrixMode == MatrixMode::Model)
     {
         if (m_modelStack.size() != 0)
         {
@@ -162,7 +162,7 @@ void TransformManager::popMatrix()
             RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
         }
     }
-    else if (m_matrixMode == MatrixMode::PROJECTION)
+    else if (m_matrixMode == MatrixMode::Projection)
     {
         if (m_projectionStack.size() != 0)
         {
@@ -377,12 +377,12 @@ void TransformManager::identity()
 {
     glm::mat4 m(1.0);
 
-    if (m_matrixMode == MatrixMode::MODEL)
+    if (m_matrixMode == MatrixMode::Model)
     {
         m_modelMatrix = m;
         RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformMatrix4(m_modelId, m_modelMatrix);
     }
-    else if (m_matrixMode == MatrixMode::PROJECTION)
+    else if (m_matrixMode == MatrixMode::Projection)
     {
         m_projectionMatrix = m;
         uploadProjection();

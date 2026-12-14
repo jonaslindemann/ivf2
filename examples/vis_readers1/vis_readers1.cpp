@@ -49,7 +49,7 @@ public:
         node->setText(text);
         node->setSize(0.22f);
         node->setColor({0.85f, 0.85f, 0.85f});
-        node->setAlignX(TextAlignX::CENTER);
+        node->setAlignX(TextAlignX::Center);
         node->setPos(pos);
         return node;
     }

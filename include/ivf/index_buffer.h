@@ -13,7 +13,7 @@ namespace ivf {
  * index buffer object, which stores indices for indexed rendering. It provides methods
  * to bind/unbind the buffer and upload index data from a Field.
  */
-class IndexBuffer : public GLBase {
+class IndexBuffer : public GlBase {
 private:
     GLuint m_id; ///< OpenGL buffer object ID.
 public:

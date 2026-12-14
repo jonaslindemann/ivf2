@@ -105,10 +105,10 @@ ParticleSystem::ParticleSystem(int maxParticles)
 
 ParticleSystem::~ParticleSystem()
 {
-    this->releaseGPU();
+    this->releaseGpu();
 }
 
-void ParticleSystem::releaseGPU()
+void ParticleSystem::releaseGpu()
 {
     if (!m_gpuReady)
         return;
@@ -128,7 +128,7 @@ std::shared_ptr<ParticleSystem> ParticleSystem::create(int maxParticles)
 
 // ---- GPU init --------------------------------------------------------------
 
-void ParticleSystem::initGPU()
+void ParticleSystem::initGpu()
 {
     if (m_gpuReady) return;
 
@@ -308,14 +308,14 @@ void ParticleSystem::update(float dt)
 
 void ParticleSystem::doSetup()
 {
-    initGPU();
+    initGpu();
 }
 
 void ParticleSystem::doDraw()
 {
     if (!m_glOwner.isCurrent()) // drawn in another window before
-        this->releaseGPU();
-    if (!m_gpuReady) initGPU();
+        this->releaseGpu();
+    if (!m_gpuReady) initGpu();
 
     // Advance simulation
     // (The scene window doesn't call update() — we expose it so users can

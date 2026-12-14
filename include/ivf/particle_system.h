@@ -97,8 +97,8 @@ private:
 
     std::mt19937 m_rng; ///< Seeded with automaticSeed().
 
-    void initGPU();
-    void releaseGPU();
+    void initGpu();
+    void releaseGpu();
     void spawnParticle();
     float randRange(float lo, float hi);
     glm::vec3 randVec3(glm::vec3 lo, glm::vec3 hi);

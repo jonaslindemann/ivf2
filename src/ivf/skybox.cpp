@@ -52,10 +52,10 @@ Skybox::Skybox(CubemapPtr cubemap)
 
 Skybox::~Skybox()
 {
-    this->releaseGPU();
+    this->releaseGpu();
 }
 
-void Skybox::releaseGPU()
+void Skybox::releaseGpu()
 {
     if (!m_gpuReady)
         return;
@@ -71,7 +71,7 @@ std::shared_ptr<Skybox> Skybox::create(CubemapPtr cubemap)
     return std::make_shared<Skybox>(std::move(cubemap));
 }
 
-void Skybox::initGPU()
+void Skybox::initGpu()
 {
     if (m_gpuReady) return;
 
@@ -101,15 +101,15 @@ void Skybox::initGPU()
 
 void Skybox::doSetup()
 {
-    initGPU();
+    initGpu();
 }
 
 void Skybox::doDraw()
 {
     if (!m_cubemap) return;
     if (!m_glOwner.isCurrent()) // drawn in another window before
-        this->releaseGPU();
-    if (!m_gpuReady) initGPU();
+        this->releaseGpu();
+    if (!m_gpuReady) initGpu();
 
     auto& xfm = *RenderContext::currentOrFallback()->transforms();
 

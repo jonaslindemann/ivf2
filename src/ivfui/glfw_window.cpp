@@ -165,7 +165,7 @@ GLFWWindow::GLFWWindow(int width, int height, const std::string &title, GLFWmoni
     m_renderContext->makeCurrent();
 
     // Route driver messages (errors, undefined behaviour, performance hints) to the Logger.
-    if (debugContext && !ivf::RenderContext::isGles() && !ivf::enableGLDebugOutput())
+    if (debugContext && !ivf::RenderContext::isGles() && !ivf::enableGlDebugOutput())
         ivf::logInfo("OpenGL debug output not available (requires OpenGL 4.3)", "GLFWWindow");
 
     m_uiRenderer = UiRenderer::create(m_window);

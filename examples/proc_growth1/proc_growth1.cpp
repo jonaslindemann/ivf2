@@ -86,9 +86,9 @@ public:
         return std::make_shared<GrowthWindow>(w, h, title);
     }
 
-    PBRMaterialPtr pbr(glm::vec3 albedo, float roughness, bool vertexColors = false)
+    PbrMaterialPtr pbr(glm::vec3 albedo, float roughness, bool vertexColors = false)
     {
-        auto material = PBRMaterial::create();
+        auto material = PbrMaterial::create();
         material->setAlbedo(glm::vec4(albedo, 1.0f));
         material->setRoughness(roughness);
         material->setUseVertexColors(vertexColors);

@@ -51,8 +51,8 @@ private:
     GlOwner m_glOwner; ///< Context of the OpenGL objects.
     bool   m_gpuReady{false};
 
-    void initGPU();
-    void releaseGPU();
+    void initGpu();
+    void releaseGpu();
 };
 
 using SkyboxPtr = std::shared_ptr<Skybox>;

@@ -17,7 +17,7 @@ the positions are updated.
 
 **Lighting and effects.** Each sun is a bright `GlowMaterial` core inside a soft glow halo,
 with a point light of the same colour (`ivf::MaxPointLights`, eight, limits the number of
-suns). The planets have a `PBRMaterial` lit by those lights. The window renders HDR:
+suns). The planets have a `PbrMaterial` lit by those lights. The window renders HDR:
 `MipBloomEffect` spreads the suns' light, and ACES tone mapping with gamma 2.2 makes the
 output.
 

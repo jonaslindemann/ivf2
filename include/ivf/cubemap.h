@@ -22,7 +22,7 @@
 
 namespace ivf {
 
-class Cubemap : public GLBase {
+class Cubemap : public GlBase {
 public:
     Cubemap();
     ~Cubemap() override;

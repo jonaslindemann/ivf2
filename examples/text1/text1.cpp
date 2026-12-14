@@ -67,8 +67,8 @@ public:
 
         auto text = TextNode::create();
         text->setText("Ivf++ 2.0");
-        text->setAlignX(TextAlignX::CENTER);
-        text->setAlignY(TextAlignY::MIDDLE);
+        text->setAlignX(TextAlignX::Center);
+        text->setAlignY(TextAlignY::Middle);
 
         // Load a texture (not used directly here, but could be applied)
 

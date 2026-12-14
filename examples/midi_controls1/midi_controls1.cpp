@@ -83,7 +83,7 @@ public:
         enableHeadlight();
         setRenderToTexture(true);
 
-        mmDefaultMeshUsage(GL_DYNAMIC_DRAW); // the column's vertices change every frame
+        renderContext()->meshes()->setDefaultMeshUsage(GL_DYNAMIC_DRAW); // the column's vertices change every frame
 
         // A tall rounded box (sizes are half extents), twisted from the bottom up and bent
         m_columnMaterial = Material::create();

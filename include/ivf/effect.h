@@ -15,7 +15,7 @@ namespace ivf {
  * Derived classes should override doLoad() and doUpdateParams() to implement effect-specific
  * resource loading and parameter updates.
  */
-class Effect : public GLBase, public PropertyInspectable {
+class Effect : public GlBase, public PropertyInspectable {
 private:
     float m_time{0.0};  ///< Current effect time (for time-based effects).
     int m_width{0};     ///< Width of the effect's render target.

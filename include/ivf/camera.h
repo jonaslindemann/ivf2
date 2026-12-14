@@ -14,7 +14,7 @@ namespace ivf {
  * position, orientation, projection (perspective or orthographic), and viewport settings.
  * It provides methods to configure the camera and apply its view/projection matrices.
  */
-class Camera : public GLBase {
+class Camera : public GlBase {
 private:
     glm::vec3 m_position; ///< Camera position in world coordinates.
     glm::vec3 m_target;   ///< Point the camera is looking at.

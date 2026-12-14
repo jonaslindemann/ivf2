@@ -48,10 +48,10 @@ public:
 
     /**
      * @brief Calculate the light space transformation matrix for shadow mapping.
-     * @param sceneBBox Bounding box of the scene.
+     * @param sceneBounds Bounding box of the scene.
      * @return glm::mat4 Light space matrix.
      */
-    virtual glm::mat4 calculateLightSpaceMatrix(BoundingBox &sceneBBox) override;
+    virtual glm::mat4 calculateLightSpaceMatrix(BoundingBox &sceneBounds) override;
 
     /**
      * @brief Number of shadow cascades, 1-4 (default 1).

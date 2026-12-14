@@ -33,10 +33,13 @@ bool glDebugOutputSupported();
  *                    GL call, so a debugger breakpoint in the log shows the culprit.
  * @return false if debug output is not supported by the context.
  */
-bool enableGLDebugOutput(bool synchronous = true);
+bool enableGlDebugOutput(bool synchronous = true);
 
 /** @brief Stop debug output for the current context. */
-void disableGLDebugOutput();
+void disableGlDebugOutput();
+
+[[deprecated("Use enableGlDebugOutput()")]] inline bool enableGLDebugOutput(bool synchronous = true) { return enableGlDebugOutput(synchronous); }
+[[deprecated("Use disableGlDebugOutput()")]] inline void disableGLDebugOutput() { disableGlDebugOutput(); }
 
 /**
  * @brief Give a GL object a name for debug messages and graphics debuggers.

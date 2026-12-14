@@ -7,14 +7,15 @@
 
 #include <glm/glm.hpp>
 #include <memory>
+#include <utility>
 
 namespace ivf {
 
 /**
- * @class PBRMaterial
+ * @class PbrMaterial
  * @brief Physically-based rendering material using Cook-Torrance BRDF.
  *
- * PBRMaterial inherits from Material so it can be assigned to any Node via
+ * PbrMaterial inherits from Material so it can be assigned to any Node via
  * setMaterial(). When apply() is called during the draw chain it switches to
  * the "pbr" shader, uploads PBR uniforms and optional texture maps, and
  * re-caches manager uniform IDs for the PBR program.  unapply() (called
@@ -23,7 +24,7 @@ namespace ivf {
  *
  * Usage:
  * @code
- * auto mat = PBRMaterial::create();
+ * auto mat = PbrMaterial::create();
  * mat->setAlbedo({1.0f, 0.3f, 0.1f, 1.0f});
  * mat->setRoughness(0.4f);
  * mat->setMetallic(0.8f);
@@ -31,7 +32,7 @@ namespace ivf {
  * sphere->setMaterial(mat);
  * @endcode
  */
-class PBRMaterial : public Material {
+class PbrMaterial : public Material {
 public:
     /// How the albedo's alpha is used (as glTF's alphaMode).
     enum class AlphaMode {
@@ -40,17 +41,18 @@ public:
         Blend   ///< Alpha blending: drawn after opaque objects, back to front.
     };
 
-    PBRMaterial();
-    ~PBRMaterial() override = default;
+    PbrMaterial();
+    ~PbrMaterial() override = default;
 
-    [[nodiscard]] static std::shared_ptr<PBRMaterial> create();
+    [[nodiscard]] static std::shared_ptr<PbrMaterial> create();
 
     // ---- Scalar properties -------------------------------------------------
     void setAlbedo(glm::vec4 color)   { m_albedo = color; }
     void setRoughness(float r)        { m_roughness = r; }
     void setMetallic(float m)         { m_metallic = m; }
     void setEmissive(glm::vec3 color) { m_emissive = color; }
-    void setAO(float ao)              { m_ao = ao; }
+    void setAo(float ao)              { m_ao = ao; }
+    [[deprecated("Use setAo()")]] void setAO(float ao) { setAo(ao); }
 
     glm::vec4 albedo()    const { return m_albedo; }
     float     roughness() const { return m_roughness; }
@@ -63,7 +65,8 @@ public:
     void setNormalMap(std::shared_ptr<Texture> tex)    { m_normalMap    = tex; }
     void setRoughnessMap(std::shared_ptr<Texture> tex) { m_roughnessMap = tex; }
     void setMetallicMap(std::shared_ptr<Texture> tex)  { m_metallicMap  = tex; }
-    void setAOMap(std::shared_ptr<Texture> tex)        { m_aoMap        = tex; }
+    void setAoMap(std::shared_ptr<Texture> tex)        { m_aoMap        = tex; }
+    [[deprecated("Use setAoMap()")]] void setAOMap(std::shared_ptr<Texture> tex) { setAoMap(std::move(tex)); }
 
     /**
      * @brief Packed roughness (green) and metallic (blue) texture, as in glTF. Multiplies
@@ -159,6 +162,9 @@ std::shared_ptr<Cubemap> m_envCubemap;
     void refreshManagers(RenderContext &context);
 };
 
-using PBRMaterialPtr = std::shared_ptr<PBRMaterial>;
+using PbrMaterialPtr = std::shared_ptr<PbrMaterial>;
+
+using PBRMaterial [[deprecated("Use ivf::PbrMaterial")]] = PbrMaterial;
+using PBRMaterialPtr [[deprecated("Use ivf::PbrMaterialPtr")]] = PbrMaterialPtr;
 
 } // namespace ivf

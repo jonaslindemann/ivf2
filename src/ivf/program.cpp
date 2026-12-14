@@ -198,12 +198,12 @@ void ivf::Program::uniformInt(GLint id, int value)
     GL_ERR(glUniform1i(id, value));
 }
 
-void ivf::Program::uniformUInt(std::string_view name, int value)
+void ivf::Program::uniformUint(std::string_view name, int value)
 {
     GL_ERR(glUniform1ui(uniformLoc(name), value));
 }
 
-void ivf::Program::uniformUInt(GLint id, int value)
+void ivf::Program::uniformUint(GLint id, int value)
 {
     GL_ERR(glUniform1ui(id, value));
 }

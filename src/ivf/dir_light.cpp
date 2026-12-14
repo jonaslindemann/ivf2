@@ -66,11 +66,11 @@ float ivf::DirectionalLight::cascadeSplitLambda() const
     return m_cascadeSplitLambda;
 }
 
-glm::mat4 ivf::DirectionalLight::calculateLightSpaceMatrix(BoundingBox &sceneBBox)
+glm::mat4 ivf::DirectionalLight::calculateLightSpaceMatrix(BoundingBox &sceneBounds)
 {
     // Get scene properties
-    glm::vec3 center = sceneBBox.center();
-    glm::vec3 size = sceneBBox.size();
+    glm::vec3 center = sceneBounds.center();
+    glm::vec3 size = sceneBounds.size();
     float radius = glm::length(size) * 0.5f;
 
     // Ensure the light direction is normalized

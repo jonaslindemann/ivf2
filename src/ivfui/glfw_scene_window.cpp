@@ -924,7 +924,7 @@ bool ivfui::GLFWSceneWindow::prepare()
 
     m_postProcessor->initialize();
 
-    smSetCurrentProgram("basic");
+    renderContext()->shaders()->setCurrentProgram("basic");
 
     m_sceneControlPanel = ivfui::SceneControlPanel::create("Control panel", this);
     m_sceneControlPanel->hide();
@@ -1217,8 +1217,8 @@ void GLFWSceneWindow::doDraw()
         // Draw texture to screen (exposure, tone mapping, gamma, FXAA)
 
         applyOutputSettings();
-        smApplyProgram("render_to_texture");
-        smCurrentProgram()->uniformInt("screenTexture", 0);
+        renderContext()->shaders()->applyProgram("render_to_texture");
+        renderContext()->shaders()->currentProgram()->uniformInt("screenTexture", 0);
 
         m_frameBuffer->draw();
 
@@ -1237,7 +1237,7 @@ void GLFWSceneWindow::doDraw()
 
         // Reset shader to basic
 
-        smApplyProgram("basic");
+        renderContext()->shaders()->applyProgram("basic");
     }
     else
     {

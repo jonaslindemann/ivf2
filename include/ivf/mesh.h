@@ -43,7 +43,7 @@ class RenderContext;
  * Vertex attributes use the fixed locations every ShaderManager program binds:
  * aPos = 0, aColor = 1, aTex = 2, aNormal = 3.
  */
-class Mesh : public GLBase {
+class Mesh : public GlBase {
 private:
     GLuint m_primType; ///< OpenGL primitive type (e.g., GL_TRIANGLES).
 

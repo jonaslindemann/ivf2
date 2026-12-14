@@ -30,7 +30,7 @@ What the file contains becomes:
 |------|------|
 | Node | A `CompositeNode` with the node's translation, rotation (`setRotation()`, a quaternion) and scale, under its parent node |
 | Mesh | A `MeshNode` child of the node, with one `Mesh` per primitive |
-| Material | A `PBRMaterial`: base colour, metallic and roughness (factors and the packed texture), normal, occlusion and emissive maps, vertex colours, alpha modes (opaque, mask with cutoff, blend) |
+| Material | A `PbrMaterial`: base colour, metallic and roughness (factors and the packed texture), normal, occlusion and emissive maps, vertex colours, alpha modes (opaque, mask with cutoff, blend) |
 | Skin, morph targets | Applied to the mesh vertices when the model is posed (see below) |
 | Animation | Played with `setAnimation()` and `setTime()` |
 

@@ -174,7 +174,7 @@ void Texture::setAnisotropicFiltering(float level)
     }
 }
 
-Result<void> Texture::loadHDR(std::string_view filename)
+Result<void> Texture::loadHdr(std::string_view filename)
 {
     ivf::setImageFlipVerticallyOnLoad(true);
     int width, height, nrChannels;

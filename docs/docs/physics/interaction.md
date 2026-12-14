@@ -121,7 +121,7 @@ The debug view answers most "why does it do that" questions: a collider that doe
 
 **Presets.** Each preset is a function that builds a scene from bodies and joints. All its nodes go into one `CompositeNode` at the origin, which leaves the bodies in world coordinates. Switching presets releases the drag, removes that group from the scene, and creates a new world and drag controller before building the next preset. Each one starts in motion, for example a ball already rolling towards the wall, so there is something to see at once. `IVF2_SANDBOX_PRESET=1..5` selects the start preset, also as a page URL parameter in the browser (`physics_sandbox1.html?IVF2_SANDBOX_PRESET=4`).
 
-**Colour by speed.** Every body has its own `PBRMaterial`, and each frame its colour comes from a colormap. A custom colormap that starts at slate blue keeps bodies at rest readable, where a map that starts at black would not. A `ColorBar` shows the scale:
+**Colour by speed.** Every body has its own `PbrMaterial`, and each frame its colour comes from a colormap. A custom colormap that starts at slate blue keeps bodies at rest readable, where a map that starts at black would not. A `ColorBar` shows the scale:
 
 ```cpp
 m_colormap = ivfvis::Colormap::create("speed", {{0.0f, {0.42f, 0.5f, 0.68f, 1.0f}},

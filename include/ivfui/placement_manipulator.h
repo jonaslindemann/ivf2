@@ -25,9 +25,13 @@ enum class PlacementPlane {
 };
 
 enum class PlacementMode {
-    CREATE,  // Creating new objects
-    MOVE,    // Moving existing objects
-    SELECT   // Just selecting objects
+    Create,  // Creating new objects
+    Move,    // Moving existing objects
+    Select,   // Just selecting objects
+    // Names before 2.0
+    CREATE [[deprecated("Use PlacementMode::Create")]] = Create,
+    MOVE [[deprecated("Use PlacementMode::Move")]] = Move,
+    SELECT [[deprecated("Use PlacementMode::Select")]] = Select,
 };
 
 /**

@@ -33,7 +33,7 @@ enum class SplineInterpolationMode {
  * different playback and interpolation modes. The animation can be controlled by time
  * or distance, and the speed, mode, and target node are configurable.
  */
-class SplineAnimation : public GLBase {
+class SplineAnimation : public GlBase {
 private:
     ivfmath::SplinePtr m_spline;                                                ///< Spline path to animate along.
     double m_time{0.0};                                                         ///< Current animation time.

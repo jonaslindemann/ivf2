@@ -27,7 +27,7 @@ namespace ivf {
  * uniform/attribute locations, and setting uniform values for various types. The class
  * provides a high-level interface for working with GLSL programs in modern OpenGL.
  */
-class Program : public GLBase {
+class Program : public GlBase {
 protected:
     std::string m_name;                             ///< Name of the program (for identification).
     std::vector<std::shared_ptr<Shader>> m_shaders; ///< Attached shaders.
@@ -182,14 +182,16 @@ public:
      * @param name Uniform variable name.
      * @param value Unsigned integer value.
      */
-    void uniformUInt(std::string_view name, int value);
+    void uniformUint(std::string_view name, int value);
 
     /**
      * @brief Set a uint uniform by location.
      * @param id Uniform location.
      * @param value Unsigned integer value.
      */
-    void uniformUInt(GLint id, int value);
+    void uniformUint(GLint id, int value);
+    [[deprecated("Use uniformUint()")]] void uniformUInt(std::string_view name, int value) { uniformUint(name, value); }
+    [[deprecated("Use uniformUint()")]] void uniformUInt(GLint id, int value) { uniformUint(id, value); }
 
     /**
      * @brief Set a float uniform by name.

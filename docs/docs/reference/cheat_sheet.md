@@ -72,7 +72,7 @@ All classes are created with `ClassName::create(...)` and returned as `std::shar
 | Class | What it is | Guide |
 |-------|------------|-------|
 | `Material` | Standard lit material: colours and shininess | [Materials and Textures](../core/materials_and_textures.md) |
-| `PBRMaterial` | Physically based material: metalness and roughness | |
+| `PbrMaterial` | Physically based material: metalness and roughness | |
 | `BumpMaterial` | Material with a normal map for surface detail | `bump1` example |
 | `ShaderMaterial` | Your own GLSL shaders on a node | [Shader Materials](../core/shader_materials.md) |
 | `BlendShaderMaterial` | Shader material with additive or alpha blending | [Shader Materials](../core/shader_materials.md) |
@@ -81,7 +81,7 @@ All classes are created with `ClassName::create(...)` and returned as `std::shar
 | `CheckerboardTexture`, `PerlinNoiseTexture`, `GradientTexture`, `MarbleTexture`, `WoodTexture` | Textures generated on the CPU | `procedural1` example |
 | `GpuCheckerboardTexture`, `GpuNoiseTexture`, `GpuGradientTexture` | Textures generated on the GPU | `procedural2` example |
 | `Cubemap`, `Skybox` | Six-sided environment images and a sky behind the scene | `skybox1` example |
-| `EnvironmentMap` | HDR environment (`.hdr` or procedural sky) for image-based lighting of `PBRMaterial` and as skybox | `ibl1` example |
+| `EnvironmentMap` | HDR environment (`.hdr` or procedural sky) for image-based lighting of `PbrMaterial` and as skybox | `ibl1` example |
 | `PlanarReflection` | Mirror image of the scene in a plane | [Shader Materials](../core/shader_materials.md#watermaterial) |
 | `Palette` | Named colour palettes and colour harmonies | |
 

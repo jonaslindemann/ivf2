@@ -44,10 +44,10 @@ A directional light is infinitely far away, so its shadow map has to be fitted t
 
 ### One map for the whole scene
 
-The default (`setShadowCascades(1)`): one map covers the scene bounding box, which the `LightManager` computes every frame from the scene's items (`setAutoCalcBBox(true)`, the default). To fix the region instead:
+The default (`setShadowCascades(1)`): one map covers the scene bounding box, which the `LightManager` computes every frame from the scene's items (`setAutoCalcBoundingBox(true)`, the default). To fix the region instead:
 
 ```cpp
-lm->setAutoCalcBBox(false);
+lm->setAutoCalcBoundingBox(false);
 lm->setSceneBoundingBox({-30.0f, -30.0f, -20.0f}, {30.0f, 30.0f, 30.0f});
 ```
 

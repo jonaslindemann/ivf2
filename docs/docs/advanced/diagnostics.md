@@ -21,7 +21,7 @@ In your own host application (see [Render Context](render_context.md)), enable i
 ```cpp
 #include <ivf/gl_debug.h>
 
-ivf::enableGLDebugOutput();
+ivf::enableGlDebugOutput();
 ```
 
 ### Object labels

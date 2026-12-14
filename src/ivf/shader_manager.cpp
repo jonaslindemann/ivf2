@@ -179,7 +179,7 @@ Result<ProgramPtr> ivf::ShaderManager::loadBasicShader()
     return program;
 }
 
-Result<ProgramPtr> ivf::ShaderManager::loadPBRShader()
+Result<ProgramPtr> ivf::ShaderManager::loadPbrShader()
 {
     logDebug("Loading PBR shader.", "ShaderManager");
     auto previousProgram = m_currentProgram;
@@ -320,7 +320,7 @@ Result<ProgramPtr> ivf::smLoadBasicShader()
 
 Result<ProgramPtr> ivf::smLoadPBRShader()
 {
-    return RenderContext::currentOrFallback()->shaders()->loadPBRShader();
+    return RenderContext::currentOrFallback()->shaders()->loadPbrShader();
 }
 
 Result<ProgramPtr> ivf::smLoadBumpShader()

@@ -6,7 +6,7 @@
  * Demonstrates ivfproc's ReactionDiffusion (phase 7 of roadmap/ROADMAP_PROCEDURAL.md):
  *  - The Gray-Scott model on a grid that wraps around, advanced a number of steps per frame;
  *    presets (coral, mitosis, spots, maze, worms, holes, waves) and free feed and kill rates
- *  - toRgba(): the pattern as a texture (PBRMaterial albedo map), updated every frame
+ *  - toRgba(): the pattern as a texture (PbrMaterial albedo map), updated every frame
  *  - sample(): the same pattern displacing a torus, whose two directions wrap like the grid
  *  - setVariation(): feed and kill changing across the grid, so one pattern turns into another
  *
@@ -106,7 +106,7 @@ public:
 
         auto floor = MeshNode::create();
         floor->createFromMeshData(geometry::disk(200.0, 0.0, 96, 8));
-        auto floorMaterial = PBRMaterial::create();
+        auto floorMaterial = PbrMaterial::create();
         floorMaterial->setAlbedo(glm::vec4(0.3f, 0.3f, 0.32f, 1.0f));
         floorMaterial->setRoughness(0.9f);
         floorMaterial->setEnvironment(m_environment);
@@ -114,7 +114,7 @@ public:
         add(floor);
 
         m_texture = Texture::create();
-        auto material = PBRMaterial::create();
+        auto material = PbrMaterial::create();
         material->setAlbedo(glm::vec4(1.0f));
         material->setRoughness(0.45f);
         material->setAlbedoMap(m_texture);

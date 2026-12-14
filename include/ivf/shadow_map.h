@@ -17,7 +17,7 @@ namespace ivf {
  * initialize, resize, bind/unbind the shadow map, and set or retrieve the light space matrix
  * used for shadow projection.
  */
-class ShadowMap : public GLBase {
+class ShadowMap : public GlBase {
 private:
     GLuint m_fbo{0};              ///< Framebuffer object for shadow rendering.
     GLuint m_depthTexture{0};     ///< Depth texture for storing shadow map.

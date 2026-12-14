@@ -211,7 +211,7 @@ bool RenderContext::setupDefaults([[maybe_unused]] const std::string &fontFile)
 
     auto shaderMgr = shaders();
     // A failure is logged with the driver output by the ShaderManager.
-    if (!shaderMgr->loadRenderToTextureShader() || !shaderMgr->loadBasicShader() || !shaderMgr->loadPBRShader())
+    if (!shaderMgr->loadRenderToTextureShader() || !shaderMgr->loadBasicShader() || !shaderMgr->loadPbrShader())
     {
         logError("Couldn't compile the default shaders", "RenderContext");
         return false;

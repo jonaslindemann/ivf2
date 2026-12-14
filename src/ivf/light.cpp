@@ -150,7 +150,7 @@ void ivf::Light::clearShadowMap()
         m_shadowMap = nullptr;
 }
 
-glm::mat4 ivf::Light::calculateLightSpaceMatrix(BoundingBox &/*sceneBBox*/)
+glm::mat4 ivf::Light::calculateLightSpaceMatrix(BoundingBox &/*sceneBounds*/)
 {
     return glm::mat4();
 }

@@ -6,7 +6,7 @@
  * Demonstrates:
  *  - EnvironmentMap: a procedural HDR sky (or an equirectangular .hdr file given on the
  *    command line), precomputed into irradiance, prefiltered reflections and a BRDF table
- *  - PBRMaterial::setEnvironment(): diffuse and specular light from the environment, with
+ *  - PbrMaterial::setEnvironment(): diffuse and specular light from the environment, with
  *    reflections that blur as roughness increases
  *  - The same environment as the Skybox background (setLod() blurs it)
  *  - Linear HDR output: the materials skip their own tone mapping, the window applies ACES
@@ -37,7 +37,7 @@ private:
     EnvironmentMapPtr m_environment;
     SkyboxPtr m_skybox;
     DirectionalLightPtr m_sunLight;
-    std::vector<PBRMaterialPtr> m_materials;
+    std::vector<PbrMaterialPtr> m_materials;
 
     SkySettings m_sky;
     float m_sunElevation{35.0f}; ///< Degrees above the horizon.
@@ -115,7 +115,7 @@ public:
         for (std::size_t r = 0; r < rows.size(); ++r)
             for (int c = 0; c < columns; ++c)
             {
-                auto material = PBRMaterial::create();
+                auto material = PbrMaterial::create();
                 material->setAlbedo(glm::vec4(rows[r].albedo, 1.0f));
                 material->setMetallic(rows[r].metallic);
                 material->setRoughness(0.05f + 0.95f * float(c) / float(columns - 1));

@@ -97,7 +97,7 @@ public:
         const glm::vec3 center = bounds.center();
         const float radius = std::max(glm::length(bounds.size()) * 0.5f, 0.1f);
 
-        auto floorMaterial = PBRMaterial::create();
+        auto floorMaterial = PbrMaterial::create();
         floorMaterial->setAlbedo({0.55f, 0.55f, 0.57f, 1.0f});
         floorMaterial->setRoughness(0.85f);
         floorMaterial->setEnvironment(m_environment);

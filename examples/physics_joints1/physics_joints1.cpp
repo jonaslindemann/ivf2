@@ -244,7 +244,7 @@ public:
         auto lights = renderContext()->lights();
         lights->clearLights();
         lights->setUseShadows(true);
-        lights->setAutoCalcBBox(false);
+        lights->setAutoCalcBoundingBox(false);
         lights->setSceneBoundingBox(glm::vec3(-12.0f, -1.0f, -12.0f), glm::vec3(12.0f, 8.0f, 12.0f));
         auto sun = lights->addDirectionalLight();
         sun->setAmbientColor(glm::vec3(0.3f));

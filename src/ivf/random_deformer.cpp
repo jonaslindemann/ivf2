@@ -204,21 +204,21 @@ void RandomDeformer::apply()
 
         switch (m_mode)
         {
-        case DeformationMode::ABSOLUTE:
+        case DeformationMode::Absolute:
             deformedPos = noise;
             break;
 
-        case DeformationMode::ADDITIVE:
+        case DeformationMode::Additive:
             deformedPos = originalPos + noise;
             break;
 
-        case DeformationMode::DIRECTIONAL: {
+        case DeformationMode::Directional: {
             float noiseLength = glm::length(noise);
             deformedPos = originalPos + m_direction * noiseLength;
             break;
         }
 
-        case DeformationMode::RADIAL: {
+        case DeformationMode::Radial: {
             glm::vec3 toCenter = originalPos - m_center;
             float distance = glm::length(toCenter);
             if (distance > 0.001f)
@@ -234,7 +234,7 @@ void RandomDeformer::apply()
             break;
         }
 
-        case DeformationMode::SURFACE_NORMAL:
+        case DeformationMode::SurfaceNormal:
             // For surface normal mode, we'd need access to normals
             // For now, use additive mode as fallback
             deformedPos = originalPos + noise;
@@ -274,36 +274,36 @@ glm::vec3 RandomDeformer::generateNoise(const glm::vec3 &position, GLuint vertex
 
     switch (m_noiseType)
     {
-    case NoiseType::UNIFORM:
+    case NoiseType::Uniform:
         // Use vertex index to ensure consistency
         m_rng.seed(m_seed + vertexIndex);
         noise = glm::vec3(m_uniformDist(m_rng), m_uniformDist(m_rng), m_uniformDist(m_rng)) * m_intensity;
         break;
 
-    case NoiseType::GAUSSIAN:
+    case NoiseType::Gaussian:
         m_rng.seed(m_seed + vertexIndex);
         noise = glm::vec3(m_gaussianDist(m_rng), m_gaussianDist(m_rng), m_gaussianDist(m_rng)) * m_intensity;
         break;
 
-    case NoiseType::PERLIN: {
+    case NoiseType::Perlin: {
         float noiseValue = perlinNoise(samplePos + glm::vec3(m_time * 0.1f));
         noise = glm::vec3(noiseValue) * m_intensity;
         break;
     }
 
-    case NoiseType::SIMPLEX: {
+    case NoiseType::Simplex: {
         float noiseValue = simplexNoise(samplePos + glm::vec3(m_time * 0.1f));
         noise = glm::vec3(noiseValue) * m_intensity;
         break;
     }
 
-    case NoiseType::CELLULAR: {
+    case NoiseType::Cellular: {
         float noiseValue = cellularNoise(samplePos);
         noise = glm::vec3(noiseValue) * m_intensity;
         break;
     }
 
-    case NoiseType::FRACTAL: {
+    case NoiseType::Fractal: {
         float noiseValue = fractalNoise(samplePos + glm::vec3(m_time * 0.1f));
         noise = glm::vec3(noiseValue) * m_intensity;
         break;

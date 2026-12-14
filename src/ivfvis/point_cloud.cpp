@@ -451,7 +451,7 @@ void PointCloud::doDrawPass(const ivf::DrawContext &context)
     program->uniformVec4f("solidColor", m_color.r, m_color.g, m_color.b, 1.0f);
     program->uniformFloat("opacity", m_opacity);
     program->uniformBool("selectionRendering", context.pass == ivf::RenderPass::Selection);
-    program->uniformUInt("objectId", static_cast<int>(objectId()));
+    program->uniformUint("objectId", static_cast<int>(objectId()));
     if (useColormap)
     {
         const ValueRange range = m_colormap->range();

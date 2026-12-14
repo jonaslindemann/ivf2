@@ -16,7 +16,7 @@ namespace ivf {
  * The VertexArray class encapsulates the creation, binding, and destruction of OpenGL VAOs.
  * It provides a convenient and RAII-safe interface for managing VAO resources in the ivf library.
  */
-class VertexArray : public GLBase {
+class VertexArray : public GlBase {
 private:
     GLuint m_id; ///< OpenGL Vertex Array Object ID.
 

@@ -67,7 +67,7 @@ On a `HeightField` the positions are spread over the field's area; on a mesh ove
 
 Each seed gives a different shape; all stand on y = 0, centred on the origin. Grass blades are
 single sheets with vertex colours: use a material with vertex colours
-(`PBRMaterial::setUseVertexColors(true)`) and leave shadows off for them.
+(`PbrMaterial::setUseVertexColors(true)`) and leave shadows off for them.
 
 Instanced nodes draw with the stock and PBR shaders, receive shadows and cast them. A few
 thousand instances of a few hundred triangles each are cheap; the example draws about 4 500 in

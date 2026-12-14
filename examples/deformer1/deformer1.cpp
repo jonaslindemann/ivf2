@@ -77,7 +77,7 @@ public:
 
         // Set default mesh usage to dynamic draw for deformable geometry
 
-        mmDefaultMeshUsage(GL_DYNAMIC_DRAW);
+        renderContext()->meshes()->setDefaultMeshUsage(GL_DYNAMIC_DRAW);
 
         // Create a deformable rounded box primitive
 

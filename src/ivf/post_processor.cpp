@@ -5,6 +5,7 @@
 
 #include <ivf/texture.h>
 #include <ivf/stock_shaders.h>
+#include <ivf/render_context.h>
 #include <ivf/shader_manager.h>
 
 #include <algorithm>
@@ -259,8 +260,9 @@ active[i]->uniformFloat("time", m_time);
     // Blit this frame's composite (now in m_historyTex[cur]) to the screen.
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glClear(GL_COLOR_BUFFER_BIT);
-    smApplyProgram("render_to_texture");
-    smCurrentProgram()->uniformInt("screenTexture", 0);
+    auto *shaders = RenderContext::currentOrFallback()->shaders();
+    shaders->applyProgram("render_to_texture");
+    shaders->currentProgram()->uniformInt("screenTexture", 0);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, m_historyTex[cur]);
     glBindVertexArray(m_quadVAO);

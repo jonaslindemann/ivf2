@@ -22,7 +22,7 @@ namespace ivf {
  * The class manages the framebuffer, color texture, and depth buffer, and maintains a mapping
  * between object IDs and Node pointers.
  */
-class BufferSelection : public GLBase {
+class BufferSelection : public GlBase {
 private:
     GLuint m_fbo{0};            ///< Framebuffer object for offscreen rendering.
     GLuint m_colorTexture{0};   ///< Texture storing color IDs for selection.

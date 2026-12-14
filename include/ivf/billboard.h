@@ -37,7 +37,8 @@ public:
     void setPosition(glm::vec3 pos)        { m_pos      = pos; }
     void setSize(float w, float h)         { m_width = w; m_height = h; }
     void setAxisLocked(bool lockY)         { m_axisLocked = lockY; }
-    void setUVRegion(int col, int row, int cols, int rows);
+    void setUvRegion(int col, int row, int cols, int rows);
+    [[deprecated("Use setUvRegion()")]] void setUVRegion(int col, int row, int cols, int rows) { setUvRegion(col, row, cols, rows); }
 
     glm::vec3 position() const { return m_pos; }
 
@@ -56,8 +57,8 @@ private:
     GlOwner m_glOwner; ///< Context of the OpenGL objects.
     bool   m_gpuReady{false};
 
-    void initGPU();
-    void releaseGPU();
+    void initGpu();
+    void releaseGpu();
 };
 
 using BillboardPtr = std::shared_ptr<Billboard>;

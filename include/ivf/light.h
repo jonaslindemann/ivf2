@@ -20,7 +20,7 @@ namespace ivf {
  * Derived classes can implement specific light types (directional, point, spot, etc.) and override
  * the light space matrix calculation and application logic.
  */
-class Light : public GLBase {
+class Light : public GlBase {
 private:
     glm::vec3 m_position;         ///< Position of the light in world space.
     glm::vec3 m_diffuseColor;     ///< Diffuse color of the light.
@@ -237,10 +237,10 @@ public:
 
     /**
      * @brief Calculate the light space transformation matrix for shadow mapping.
-     * @param sceneBBox Bounding box of the scene.
+     * @param sceneBounds Bounding box of the scene.
      * @return glm::mat4 Light space matrix.
      */
-    virtual glm::mat4 calculateLightSpaceMatrix(BoundingBox &sceneBBox);
+    virtual glm::mat4 calculateLightSpaceMatrix(BoundingBox &sceneBounds);
 
     /**
      * @brief Set the shadow strength (0.0 to 1.0).

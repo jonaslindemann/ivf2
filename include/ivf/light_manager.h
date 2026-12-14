@@ -59,7 +59,7 @@ private:
     GLint m_useShadowsId;       ///< Shader uniform location for shadow enable.
     GLint m_shadowMapId;        ///< Shader uniform location for shadow map.
     GLint m_lightSpaceMatrixId; ///< Shader uniform location for light space matrix.
-    bool m_autoCalcBBox{true};  ///< Whether to auto-calculate scene bounding box.
+    bool m_autoCalcBoundingBox{true};  ///< Whether to auto-calculate scene bounding box.
     BoundingBox m_sceneBBox;    ///< Scene bounding box for shadow mapping.
     Renderer::Stats m_shadowStats; ///< Counts of the last renderShadowMaps(), all lights.
     int m_debugShadow{0};       ///< Debug flag for shadow rendering.
@@ -355,13 +355,15 @@ public:
      * @brief Enable or disable automatic scene bounding box calculation.
      * @param flag True to enable, false to disable.
      */
-    void setAutoCalcBBox(bool flag);
+    void setAutoCalcBoundingBox(bool flag);
+    [[deprecated("Use setAutoCalcBoundingBox()")]] void setAutoCalcBBox(bool flag) { setAutoCalcBoundingBox(flag); }
 
     /**
      * @brief Check if automatic scene bounding box calculation is enabled.
      * @return bool True if enabled.
      */
-    bool autoCalcBBox() const;
+    bool autoCalcBoundingBox() const;
+    [[deprecated("Use autoCalcBoundingBox()")]] bool autoCalcBBox() const { return autoCalcBoundingBox(); }
 
     /**
      * @brief Show shadow information in the stock shader instead of the lit scene.

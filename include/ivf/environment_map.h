@@ -54,7 +54,7 @@ struct SkySettings {
  *   (GGX importance sampling),
  * - brdfLut(): the split-sum BRDF lookup table.
  *
- * Use it with PBRMaterial::setEnvironment() and as the skybox:
+ * Use it with PbrMaterial::setEnvironment() and as the skybox:
  *
  * @code
  * auto env = ivf::EnvironmentMap::create();
@@ -67,7 +67,7 @@ struct SkySettings {
  * Loading needs a current OpenGL context (like Texture and Cubemap). `.exr` files are not
  * supported.
  */
-class EnvironmentMap : public GLBase {
+class EnvironmentMap : public GlBase {
 public:
     EnvironmentMap();
     ~EnvironmentMap() override;

@@ -412,14 +412,14 @@ template <typename Cls> void bindWindowLights(Cls &cls)
             "shadow_bounds",
             [](Window &self) -> std::optional<std::pair<glm::vec3, glm::vec3>> {
                 auto &manager = lights(self);
-                if (manager.autoCalcBBox())
+                if (manager.autoCalcBoundingBox())
                     return std::nullopt;
                 const auto box = manager.sceneBoundingBox();
                 return std::make_pair(box.min(), box.max());
             },
             [](Window &self, std::optional<std::pair<glm::vec3, glm::vec3>> bounds) {
                 auto &manager = lights(self);
-                manager.setAutoCalcBBox(!bounds);
+                manager.setAutoCalcBoundingBox(!bounds);
                 if (bounds)
                 {
                     if (!glm::all(glm::lessThan(bounds->first, bounds->second)))

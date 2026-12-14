@@ -59,24 +59,24 @@ public:
 /**
  * @brief Push the current mesh state using the global MeshManager.
  */
-void mmPushState();
+[[deprecated("Use renderContext()->meshes()->pushState()")]] void mmPushState();
 
 /**
  * @brief Set the default mesh usage using the global MeshManager.
  * @param usage OpenGL usage flag.
  */
-void mmDefaultMeshUsage(GLenum usage);
+[[deprecated("Use renderContext()->meshes()->setDefaultMeshUsage()")]] void mmDefaultMeshUsage(GLenum usage);
 
 /**
  * @brief Get the default mesh usage from the global MeshManager.
  * @return GLenum OpenGL usage flag.
  */
-GLenum mmDefaultMeshUsage();
+[[deprecated("Use renderContext()->meshes()->defaultMeshUsage()")]] GLenum mmDefaultMeshUsage();
 
 /**
  * @brief Pop the last mesh state using the global MeshManager.
  */
-void mmPopState();
+[[deprecated("Use renderContext()->meshes()->popState()")]] void mmPopState();
 
 /**
  * @typedef MeshManagerPtr

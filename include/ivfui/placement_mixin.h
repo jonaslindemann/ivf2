@@ -18,9 +18,13 @@ namespace ivfui {
  * @brief Defines the current interaction mode to prevent conflicts between camera and placement systems.
  */
 enum class InteractionMode {
-    CAMERA,    ///< Camera manipulation mode (default)
-    PLACEMENT, ///< Node placement/manipulation mode
-    AUTO       ///< Automatic mode switching based on context
+    Camera,    ///< Camera manipulation mode (default)
+    Placement, ///< Node placement/manipulation mode
+    Auto,       ///< Automatic mode switching based on context
+    // Names before 2.0
+    CAMERA [[deprecated("Use InteractionMode::Camera")]] = Camera,
+    PLACEMENT [[deprecated("Use InteractionMode::Placement")]] = Placement,
+    AUTO [[deprecated("Use InteractionMode::Auto")]] = Auto,
 };
 
 /**

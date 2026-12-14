@@ -217,8 +217,8 @@ private:
         text->setSize(static_cast<float>(size));
         text->setResolution(static_cast<int>(std::lround(static_cast<float>(size) * pixelRatio())));
         text->setColor(m_axes.textColor());
-        text->setAlignX(ivf::TextAlignX::LEFT);
-        text->setAlignY(ivf::TextAlignY::BOTTOM);
+        text->setAlignX(ivf::TextAlignX::Left);
+        text->setAlignY(ivf::TextAlignY::Bottom);
         if (text->text() != string)
             text->setText(string);
         return text;

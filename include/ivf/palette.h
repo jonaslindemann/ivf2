@@ -158,7 +158,8 @@ public:
     /**
      * Lerp between two colors in HSV space (maintains perceptual smoothness).
      */
-    static glm::vec4 lerpHSV(glm::vec4 a, glm::vec4 b, float t)
+    [[deprecated("Use lerpHsv()")]] static glm::vec4 lerpHSV(glm::vec4 a, glm::vec4 b, float t) { return lerpHsv(a, b, t); }
+    static glm::vec4 lerpHsv(glm::vec4 a, glm::vec4 b, float t)
     {
         glm::vec3 ha = rgbToHsv(glm::vec3(a));
         glm::vec3 hb = rgbToHsv(glm::vec3(b));

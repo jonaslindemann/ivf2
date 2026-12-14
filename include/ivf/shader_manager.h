@@ -94,7 +94,8 @@ public:
      * Registered under the name "pbr". Does not change the current program.
      * @return The program, or an error if it failed to compile or link.
      */
-    [[nodiscard]] Result<ProgramPtr> loadPBRShader();
+    [[nodiscard]] Result<ProgramPtr> loadPbrShader();
+    [[deprecated("Use loadPbrShader()")]] [[nodiscard]] Result<ProgramPtr> loadPBRShader() { return loadPbrShader(); }
 
     /**
      * @brief Load the bump-mapping (normal-map Phong) shader program.
@@ -178,41 +179,41 @@ using ShaderManagerPtr [[deprecated("A raw pointer: use ShaderManager *")]] = Sh
 /**
  * @brief Load a basic default shader program using the global ShaderManager.
  */
-[[nodiscard]] Result<ProgramPtr> smLoadBasicShader();
+[[deprecated("Use renderContext()->shaders()->loadBasicShader()")]] [[nodiscard]] Result<ProgramPtr> smLoadBasicShader();
 
 /**
  * @brief Load the PBR shader program using the global ShaderManager.
  */
-[[nodiscard]] Result<ProgramPtr> smLoadPBRShader();
+[[deprecated("Use renderContext()->shaders()->loadPbrShader()")]] [[nodiscard]] Result<ProgramPtr> smLoadPBRShader();
 
 /**
  * @brief Load the bump-mapping shader program using the global ShaderManager.
  */
-[[nodiscard]] Result<ProgramPtr> smLoadBumpShader();
+[[deprecated("Use renderContext()->shaders()->loadBumpShader()")]] [[nodiscard]] Result<ProgramPtr> smLoadBumpShader();
 
 /**
  * @brief Load a render-to-texture shader program using the global ShaderManager.
  */
-[[nodiscard]] Result<ProgramPtr> smLoadRenderToTextureShader();
+[[deprecated("Use renderContext()->shaders()->loadRenderToTextureShader()")]] [[nodiscard]] Result<ProgramPtr> smLoadRenderToTextureShader();
 
 /**
  * @brief Get the currently active shader program using the global ShaderManager.
  */
-ProgramPtr smCurrentProgram();
+[[deprecated("Use renderContext()->shaders()->currentProgram()")]] ProgramPtr smCurrentProgram();
 
 /**
  * @brief Set the current shader program by name using the global ShaderManager.
  */
-bool smSetCurrentProgram(const std::string &name);
+[[deprecated("Use renderContext()->shaders()->setCurrentProgram()")]] bool smSetCurrentProgram(const std::string &name);
 
 /**
  * @brief Apply the current shader program using the global ShaderManager.
  */
-void smApply();
+[[deprecated("Use renderContext()->shaders()->apply()")]] void smApply();
 
 /**
  * @brief Apply a specific shader program by name using the global ShaderManager.
  */
-void smApplyProgram(const std::string &name);
+[[deprecated("Use renderContext()->shaders()->applyProgram()")]] void smApplyProgram(const std::string &name);
 
 }; // namespace ivf

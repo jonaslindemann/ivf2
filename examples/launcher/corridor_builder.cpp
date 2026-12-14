@@ -118,9 +118,9 @@ glm::vec3 sunDirection()
     return glm::normalize(glm::vec3(0.45f, 0.8f, 0.35f));
 }
 
-ivf::PBRMaterialPtr CorridorBuilder::pbr(glm::vec3 albedo, float roughness, float metallic)
+ivf::PbrMaterialPtr CorridorBuilder::pbr(glm::vec3 albedo, float roughness, float metallic)
 {
-    auto material = ivf::PBRMaterial::create();
+    auto material = ivf::PbrMaterial::create();
     material->setAlbedo(glm::vec4(albedo, 1.0f));
     material->setRoughness(roughness);
     material->setMetallic(metallic);
@@ -224,8 +224,8 @@ void CorridorBuilder::addLabel(ivf::CompositeNodePtr root, const std::string &te
     label->setSize(size);
     // Glyphs rasterised near the size they are seen at: large glyphs alias when minified
     label->setResolution(size >= 0.4f ? 128 : (size >= 0.2f ? 96 : 64));
-    label->setAlignX(ivf::TextAlignX::CENTER);
-    label->setAlignY(ivf::TextAlignY::MIDDLE);
+    label->setAlignX(ivf::TextAlignX::Center);
+    label->setAlignY(ivf::TextAlignY::Middle);
     label->setColor(color);
     label->setPos(pos + normal * 0.02f);
     label->setRotation(facing(normal));

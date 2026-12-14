@@ -32,9 +32,9 @@ private:
      * @brief Specifies which matrix stack is currently active.
      */
     enum class MatrixMode {
-        MODEL,     ///< Model matrix stack.
-        VIEW,      ///< View matrix stack.
-        PROJECTION ///< Projection matrix stack.
+        Model,     ///< Model matrix stack.
+        View,      ///< View matrix stack.
+        Projection ///< Projection matrix stack.
     };
 
     MatrixMode m_matrixMode; ///< Current matrix mode.

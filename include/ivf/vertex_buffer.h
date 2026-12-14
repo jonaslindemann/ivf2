@@ -18,7 +18,7 @@ namespace ivf {
  * It supports setting and updating buffer data from Field objects, and allows configuration
  * of buffer usage for efficient graphics rendering.
  */
-class VertexBuffer : public GLBase {
+class VertexBuffer : public GlBase {
 private:
     GLuint m_id{0};                 ///< OpenGL Vertex Buffer Object ID.
     GLenum m_usage{GL_STATIC_DRAW}; ///< OpenGL buffer usage hint.

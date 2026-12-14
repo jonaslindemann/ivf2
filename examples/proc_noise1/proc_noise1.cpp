@@ -254,7 +254,7 @@ public:
             auto text = TextNode::create();
             text->setText(label);
             text->setSize(0.3f);
-            text->setAlignX(TextAlignX::CENTER);
+            text->setAlignX(TextAlignX::Center);
             text->setColor({0.9f, 0.9f, 0.9f});
             text->setPos({x, 5.4f, -2.5f});
             add(text);

@@ -20,7 +20,7 @@ using namespace ivf;
 
 PlacementMixin::PlacementMixin(GLFWSceneWindow *window)
     : m_window(window), m_showCursor(true), m_showPlacementGrid(false), m_placementActive(false), m_lastMouseX(0),
-      m_lastMouseY(0), m_interactionMode(InteractionMode::AUTO), m_shouldBlockCamera(false), m_planeLocked(true),
+      m_lastMouseY(0), m_interactionMode(InteractionMode::Auto), m_shouldBlockCamera(false), m_planeLocked(true),
       m_planeConstraintOffset(0.0f), m_lastUnconstrainedPosition(0.0f), m_constrainedPosition(0.0f),
       m_hasConstrainedPosition(false), m_viewportWidth(800), m_viewportHeight(600)
 {
@@ -96,13 +96,13 @@ void PlacementMixin::setInteractionMode(InteractionMode mode)
     std::string modeStr;
     switch (mode)
     {
-    case InteractionMode::CAMERA:
+    case InteractionMode::Camera:
         modeStr = "Camera manipulation";
         break;
-    case InteractionMode::PLACEMENT:
+    case InteractionMode::Placement:
         modeStr = "Node placement/manipulation";
         break;
-    case InteractionMode::AUTO:
+    case InteractionMode::Auto:
         modeStr = "Automatic (context-sensitive)";
         break;
     }
@@ -202,7 +202,7 @@ void PlacementMixin::setMode(PlacementMode mode)
 
 PlacementMode PlacementMixin::currentMode() const
 {
-    return m_placementManip ? m_placementManip->currentMode() : PlacementMode::CREATE;
+    return m_placementManip ? m_placementManip->currentMode() : PlacementMode::Create;
 }
 
 void PlacementMixin::setPlaneOffset(float offset)
@@ -237,7 +237,7 @@ void PlacementMixin::selectNode(ivf::NodePtr node)
     if (m_placementManip)
     {
         m_placementManip->selectNode(node);
-        m_placementManip->setMode(PlacementMode::MOVE);
+        m_placementManip->setMode(PlacementMode::Move);
     }
 }
 
@@ -272,13 +272,13 @@ void PlacementMixin::handleMouseButton(ivf::MouseButton button, ivf::InputAction
 
     switch (m_interactionMode)
     {
-    case InteractionMode::PLACEMENT:
+    case InteractionMode::Placement:
         shouldHandlePlacement = true;
         break;
-    case InteractionMode::CAMERA:
+    case InteractionMode::Camera:
         shouldHandlePlacement = false;
         break;
-    case InteractionMode::AUTO:
+    case InteractionMode::Auto:
         // In auto mode, decide based on context
         shouldHandlePlacement = shouldHandleInAutoMode(button, action, mods);
         break;
@@ -326,13 +326,13 @@ void PlacementMixin::handleMouseMove(double x, double y)
 
     switch (m_interactionMode)
     {
-    case InteractionMode::PLACEMENT:
+    case InteractionMode::Placement:
         shouldHandlePlacement = true;
         break;
-    case InteractionMode::CAMERA:
+    case InteractionMode::Camera:
         shouldHandlePlacement = false;
         break;
-    case InteractionMode::AUTO:
+    case InteractionMode::Auto:
         // In auto mode, handle if we're currently blocking camera or have active placement
         shouldHandlePlacement = m_shouldBlockCamera || !selectedNodes().empty();
         break;
@@ -369,29 +369,29 @@ void PlacementMixin::handleKey(ivf::Key key, int /*scancode*/, ivf::InputAction 
             // Tab: cycle through interaction modes
             switch (m_interactionMode)
             {
-            case InteractionMode::AUTO:
-                setInteractionMode(InteractionMode::CAMERA);
+            case InteractionMode::Auto:
+                setInteractionMode(InteractionMode::Camera);
                 break;
-            case InteractionMode::CAMERA:
-                setInteractionMode(InteractionMode::PLACEMENT);
+            case InteractionMode::Camera:
+                setInteractionMode(InteractionMode::Placement);
                 break;
-            case InteractionMode::PLACEMENT:
-                setInteractionMode(InteractionMode::AUTO);
+            case InteractionMode::Placement:
+                setInteractionMode(InteractionMode::Auto);
                 break;
             }
         }
         // Quick mode switches
         else if (key == ivf::Key::Digit1 && mods.alt())
         {
-            setInteractionMode(InteractionMode::AUTO);
+            setInteractionMode(InteractionMode::Auto);
         }
         else if (key == ivf::Key::Digit2 && mods.alt())
         {
-            setInteractionMode(InteractionMode::CAMERA);
+            setInteractionMode(InteractionMode::Camera);
         }
         else if (key == ivf::Key::Digit3 && mods.alt())
         {
-            setInteractionMode(InteractionMode::PLACEMENT);
+            setInteractionMode(InteractionMode::Placement);
         }
 
         // Switch planes with modifier keys
@@ -437,7 +437,7 @@ void PlacementMixin::handleKey(ivf::Key key, int /*scancode*/, ivf::InputAction 
         else if (key == ivf::Key::M && !mods.control()) // Ctrl+M toggles the main menu
         {
             PlacementMode current = currentMode();
-            PlacementMode next = (current == PlacementMode::CREATE) ? PlacementMode::MOVE : PlacementMode::CREATE;
+            PlacementMode next = (current == PlacementMode::Create) ? PlacementMode::Move : PlacementMode::Create;
             setMode(next);
         }
 
@@ -447,7 +447,7 @@ void PlacementMixin::handleKey(ivf::Key key, int /*scancode*/, ivf::InputAction 
             if (!selectedNodes().empty())
             {
                 clearSelection();
-                setMode(PlacementMode::CREATE);
+                setMode(PlacementMode::Create);
             }
             else
             {
@@ -601,7 +601,7 @@ void PlacementMixin::onCursorClick(float /*x*/, float /*y*/, float /*z*/, ivf::M
 
     if (button == ivf::MouseButton::Left)
     {
-        if (currentMode() == PlacementMode::CREATE)
+        if (currentMode() == PlacementMode::Create)
         {
             // ALWAYS use the current cursor position (which includes perpendicular movement)
             // This ensures that clicks work in both normal and perpendicular modes
@@ -684,12 +684,12 @@ ivf::GridPlane PlacementMixin::currentGridPlane() const
 
 void PlacementMixin::updateInteractionMode(ivf::MouseButton button, ivf::InputAction action, ivf::Modifiers mods)
 {
-    if (m_interactionMode != InteractionMode::AUTO)
+    if (m_interactionMode != InteractionMode::Auto)
         return;
 
     // In AUTO mode, determine interaction based on context
     bool hasSelection = !selectedNodes().empty();
-    bool isCreateMode = (currentMode() == PlacementMode::CREATE);
+    bool isCreateMode = (currentMode() == PlacementMode::Create);
     bool isLeftClick = (button == ivf::MouseButton::Left);
     bool hasModifiers = (mods.shift() || mods.control() || mods.alt());
 
@@ -717,14 +717,14 @@ void PlacementMixin::updateInteractionMode(ivf::MouseButton button, ivf::InputAc
     else if (action == ivf::InputAction::Release)
     {
         // On release, check if we should continue blocking
-        m_shouldBlockCamera = hasSelection && (currentMode() == PlacementMode::MOVE);
+        m_shouldBlockCamera = hasSelection && (currentMode() == PlacementMode::Move);
     }
 }
 
 bool PlacementMixin::shouldHandleInAutoMode(ivf::MouseButton button, ivf::InputAction /*action*/, ivf::Modifiers mods) const
 {
     bool hasSelection = !selectedNodes().empty();
-    bool isCreateMode = (currentMode() == PlacementMode::CREATE);
+    bool isCreateMode = (currentMode() == PlacementMode::Create);
     bool isLeftClick = (button == ivf::MouseButton::Left);
     bool hasModifiers = (mods.shift() || mods.control() || mods.alt());
 
@@ -760,15 +760,15 @@ void PlacementMixin::updateCameraModeHint()
 
         switch (m_interactionMode)
         {
-        case InteractionMode::CAMERA:
+        case InteractionMode::Camera:
             shouldBlock = false;
             m_shouldBlockCamera = false;
             break;
-        case InteractionMode::PLACEMENT:
+        case InteractionMode::Placement:
             shouldBlock = m_placementActive;
             m_shouldBlockCamera = m_placementActive;
             break;
-        case InteractionMode::AUTO:
+        case InteractionMode::Auto:
             shouldBlock = m_shouldBlockCamera;
             break;
         }

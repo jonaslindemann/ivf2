@@ -198,7 +198,7 @@ void bindMaterials(nb::module_ &m)
     defConstructor(material, [] { return M::create(); }, fields);
     defProperties(material, fields);
 
-    using P = ivf::PBRMaterial;
+    using P = ivf::PbrMaterial;
     nb::enum_<P::AlphaMode>(m, "AlphaMode")
         .value("OPAQUE", P::AlphaMode::Opaque)
         .value("MASK", P::AlphaMode::Mask)
@@ -206,10 +206,10 @@ void bindMaterials(nb::module_ &m)
     const auto pbrFields = std::make_tuple(
         IVFPY_FIELD_AS(P, Color, "albedo", albedo, setAlbedo), IVFPY_FIELD(P, "roughness", roughness, setRoughness),
         IVFPY_FIELD(P, "metallic", metallic, setMetallic), IVFPY_FIELD(P, "emissive", emissive, setEmissive),
-        IVFPY_FIELD(P, "ao", ao, setAO), IVFPY_FIELD(P, "albedo_map", albedoMap, setAlbedoMap),
+        IVFPY_FIELD(P, "ao", ao, setAo), IVFPY_FIELD(P, "albedo_map", albedoMap, setAlbedoMap),
         IVFPY_FIELD(P, "normal_map", normalMap, setNormalMap),
         IVFPY_FIELD(P, "metallic_roughness_map", metallicRoughnessMap, setMetallicRoughnessMap),
-        IVFPY_FIELD(P, "emissive_map", emissiveMap, setEmissiveMap), IVFPY_FIELD(P, "ao_map", aoMap, setAOMap),
+        IVFPY_FIELD(P, "emissive_map", emissiveMap, setEmissiveMap), IVFPY_FIELD(P, "ao_map", aoMap, setAoMap),
         IVFPY_FIELD_ENUM(P, P::AlphaMode, "alpha_mode", alphaMode, setAlphaMode),
         IVFPY_FIELD(P, "alpha_cutoff", alphaCutoff, setAlphaCutoff),
         IVFPY_FIELD(P, "use_vertex_colors", useVertexColors, setUseVertexColors),

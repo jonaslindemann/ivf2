@@ -38,17 +38,17 @@ void bindFallbackCubemap(RenderContext &context, GLuint unit)
 
 }
 
-PBRMaterial::PBRMaterial()
+PbrMaterial::PbrMaterial()
 {
     setUseLighting(true);
 }
 
-std::shared_ptr<PBRMaterial> PBRMaterial::create()
+std::shared_ptr<PbrMaterial> PbrMaterial::create()
 {
-    return std::make_shared<PBRMaterial>();
+    return std::make_shared<PbrMaterial>();
 }
 
-void PBRMaterial::apply(RenderContext &context)
+void PbrMaterial::apply(RenderContext &context)
 {
     // Switch to the PBR shader program
     context.shaders()->setCurrentProgram("pbr");
@@ -71,7 +71,7 @@ void PBRMaterial::apply(RenderContext &context)
     context.lights()->apply();
 }
 
-void PBRMaterial::unapply(RenderContext &context)
+void PbrMaterial::unapply(RenderContext &context)
 {
     unbindMaps();
 
@@ -80,19 +80,19 @@ void PBRMaterial::unapply(RenderContext &context)
     refreshManagers(context);
 }
 
-void PBRMaterial::refreshManagers(RenderContext &context)
+void PbrMaterial::refreshManagers(RenderContext &context)
 {
     context.transforms()->refreshForProgram();
     context.lights()->refreshForProgram();
     context.selection()->refreshForProgram();
 }
 
-RenderLayer PBRMaterial::renderLayer() const
+RenderLayer PbrMaterial::renderLayer() const
 {
     return m_alphaMode == AlphaMode::Blend ? RenderLayer::Transparent : RenderLayer::Opaque;
 }
 
-void PBRMaterial::bindMaps(RenderContext &context)
+void PbrMaterial::bindMaps(RenderContext &context)
 {
     auto prog = context.shaders()->currentProgram();
 
@@ -200,7 +200,7 @@ void PBRMaterial::bindMaps(RenderContext &context)
     prog->uniformBool("pbrToneMap", m_toneMapping);
 }
 
-void PBRMaterial::unbindMaps()
+void PbrMaterial::unbindMaps()
 {
     if (m_albedoMap)    m_albedoMap->unbind();
     if (m_normalMap)    m_normalMap->unbind();

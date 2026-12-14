@@ -98,7 +98,7 @@ struct ivf::GltfModel::Impl {
     std::vector<NodeRecord> nodes;
     std::vector<Skin> skins;
     std::vector<Animation> animations;
-    std::vector<PBRMaterialPtr> materials;
+    std::vector<PbrMaterialPtr> materials;
     std::string path;
     int animation{-1};
     bool looping{true};
@@ -343,7 +343,7 @@ struct GltfLoaderAccess {
     std::filesystem::path directory;
     std::string fileName;
     std::map<const cgltf_texture *, TexturePtr> textures;
-    std::map<const cgltf_material *, PBRMaterialPtr> materials;
+    std::map<const cgltf_material *, PbrMaterialPtr> materials;
 
     TexturePtr texture(const cgltf_texture_view &view)
     {
@@ -414,12 +414,12 @@ struct GltfLoaderAccess {
         return texture;
     }
 
-    PBRMaterialPtr material(const cgltf_material *m)
+    PbrMaterialPtr material(const cgltf_material *m)
     {
         if (auto it = materials.find(m); it != materials.end())
             return it->second;
 
-        auto material = PBRMaterial::create();
+        auto material = PbrMaterial::create();
         material->setUseVertexColors(true); // primitives without COLOR_0 get white
         if (m == nullptr)
         {
@@ -445,7 +445,7 @@ struct GltfLoaderAccess {
             material->setRoughness(0.8f);
         }
         material->setNormalMap(texture(m->normal_texture));
-        material->setAOMap(texture(m->occlusion_texture));
+        material->setAoMap(texture(m->occlusion_texture));
         glm::vec3 emissive = glm::make_vec3(m->emissive_factor);
         if (m->has_emissive_strength)
             emissive *= m->emissive_strength.emissive_strength;
@@ -454,14 +454,14 @@ struct GltfLoaderAccess {
         switch (m->alpha_mode)
         {
         case cgltf_alpha_mode_mask:
-            material->setAlphaMode(PBRMaterial::AlphaMode::Mask);
+            material->setAlphaMode(PbrMaterial::AlphaMode::Mask);
             material->setAlphaCutoff(m->alpha_cutoff);
             break;
         case cgltf_alpha_mode_blend:
-            material->setAlphaMode(PBRMaterial::AlphaMode::Blend);
+            material->setAlphaMode(PbrMaterial::AlphaMode::Blend);
             break;
         default:
-            material->setAlphaMode(PBRMaterial::AlphaMode::Opaque);
+            material->setAlphaMode(PbrMaterial::AlphaMode::Opaque);
             break;
         }
         materials[m] = material;
@@ -940,7 +940,7 @@ std::vector<MeshNodePtr> GltfModel::meshNodes() const
     return result;
 }
 
-std::vector<PBRMaterialPtr> GltfModel::materials() const
+std::vector<PbrMaterialPtr> GltfModel::materials() const
 {
     return m_impl->materials;
 }

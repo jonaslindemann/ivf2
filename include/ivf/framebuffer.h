@@ -14,7 +14,7 @@ namespace ivf {
  * and rendering to textures. It provides methods for resizing, binding, drawing, and checking
  * framebuffer status, making it suitable for advanced rendering techniques and post-processing.
  */
-class FrameBuffer : public GLBase {
+class FrameBuffer : public GlBase {
 private:
     GLuint m_frameBuffer;             ///< Main framebuffer object.
     GLuint m_multisampledFrameBuffer; ///< Multisampled framebuffer object.

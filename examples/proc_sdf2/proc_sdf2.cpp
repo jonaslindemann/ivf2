@@ -76,9 +76,9 @@ public:
         return std::make_shared<SculptureWindow>(w, h, title);
     }
 
-    PBRMaterialPtr pbr(glm::vec3 albedo, float roughness, float metallic = 0.0f)
+    PbrMaterialPtr pbr(glm::vec3 albedo, float roughness, float metallic = 0.0f)
     {
-        auto material = PBRMaterial::create();
+        auto material = PbrMaterial::create();
         material->setAlbedo(glm::vec4(albedo, 1.0f));
         material->setRoughness(roughness);
         material->setMetallic(metallic);

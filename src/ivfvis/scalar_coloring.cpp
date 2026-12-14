@@ -60,6 +60,6 @@ void ivfvis::useVertexColors(ivf::Node &node, bool flag)
         node.setMaterial(material);
     }
     material->setUseVertexColor(flag);
-    if (auto pbr = std::dynamic_pointer_cast<ivf::PBRMaterial>(material))
+    if (auto pbr = std::dynamic_pointer_cast<ivf::PbrMaterial>(material))
         pbr->setUseVertexColors(flag);
 }

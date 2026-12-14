@@ -79,8 +79,10 @@ void ivf::MeshNode::createFromMeshData(const MeshData &data)
     if (data.positions.empty() || data.indices.empty())
         return;
 
+    // Meshes can be built before any context exists (they are uploaded on first draw)
+    RenderContext *context = RenderContext::current();
     this->newMesh(GLuint(data.positions.size()), GLuint(data.indices.size()), GL_TRIANGLES,
-                  ivf::mmDefaultMeshUsage());
+                  context != nullptr ? context->meshes()->defaultMeshUsage() : GLenum(GL_STATIC_DRAW));
 
     mesh()->setGenerateNormals(false);
     mesh()->begin(GL_TRIANGLES);

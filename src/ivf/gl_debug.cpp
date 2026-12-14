@@ -90,7 +90,7 @@ bool glDebugOutputSupported()
     return glDebugMessageCallback != nullptr && glDebugMessageControl != nullptr;
 }
 
-bool enableGLDebugOutput(bool synchronous)
+bool enableGlDebugOutput(bool synchronous)
 {
     if (!glDebugOutputSupported())
         return false;
@@ -112,7 +112,7 @@ bool enableGLDebugOutput(bool synchronous)
     return true;
 }
 
-void disableGLDebugOutput()
+void disableGlDebugOutput()
 {
     if (!glDebugOutputSupported())
         return;

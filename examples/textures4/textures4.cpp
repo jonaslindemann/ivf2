@@ -2,7 +2,7 @@
  * @file textures4.cpp
  * @brief PBR material showcase — roughness × metallic sphere grid.
  *
- * Demonstrates PBRMaterial on a 5×5 grid of spheres where:
+ * Demonstrates PbrMaterial on a 5×5 grid of spheres where:
  *   - X axis varies roughness  (0 = mirror-smooth → 1 = fully diffuse)
  *   - Y axis varies metallic   (0 = dielectric   → 1 = full metal)
  *
@@ -25,7 +25,7 @@ static constexpr int ROWS = 5;
 static constexpr float SPACING = 2.2f;
 
 class Textures4Window : public GLFWSceneWindow {
-    std::vector<std::vector<PBRMaterialPtr>> m_mats;
+    std::vector<std::vector<PbrMaterialPtr>> m_mats;
 
     glm::vec4 m_albedo{1.0f, 0.71f, 0.29f, 1.0f}; // gold default
     float     m_ao{1.0f};
@@ -42,7 +42,7 @@ public:
     {
         cameraManipulator()->setCameraPosition({0, 0, 18});
 
-        m_mats.resize(ROWS, std::vector<PBRMaterialPtr>(COLS));
+        m_mats.resize(ROWS, std::vector<PbrMaterialPtr>(COLS));
 
         float originX = -(COLS - 1) * SPACING * 0.5f;
         float originY = -(ROWS - 1) * SPACING * 0.5f;
@@ -53,11 +53,11 @@ public:
                 float roughness = float(col) / float(COLS - 1);
                 roughness = glm::max(roughness, 0.04f);
 
-                auto mat = PBRMaterial::create();
+                auto mat = PbrMaterial::create();
                 mat->setAlbedo(m_albedo);
                 mat->setRoughness(roughness);
                 mat->setMetallic(metallic);
-                mat->setAO(m_ao);
+                mat->setAo(m_ao);
                 m_mats[row][col] = mat;
 
                 auto sphere = Sphere::create(0.85f, 32, 32);
@@ -100,7 +100,7 @@ public:
                 mat->setAlbedo(m_albedo);
                 mat->setRoughness(roughness);
                 mat->setMetallic(metallic);
-                mat->setAO(m_ao);
+                mat->setAo(m_ao);
                 mat->setEmissive(m_emissive);
             }
         }

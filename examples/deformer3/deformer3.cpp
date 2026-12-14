@@ -85,7 +85,7 @@ public:
 
         // Set mesh usage for dynamic drawing
 
-        mmDefaultMeshUsage(GL_DYNAMIC_DRAW);
+        renderContext()->meshes()->setDefaultMeshUsage(GL_DYNAMIC_DRAW);
 
         // Create a deformable sphere and set its properties
 
@@ -99,7 +99,7 @@ public:
         // 1. Apply uniform random jitter to the sphere
 
         m_uniformNoise =
-            RandomDeformer::create(RandomDeformer::NoiseType::UNIFORM, RandomDeformer::DeformationMode::ADDITIVE);
+            RandomDeformer::create(RandomDeformer::NoiseType::Uniform, RandomDeformer::DeformationMode::Additive);
         m_uniformNoise->setIntensity(0.1f);
         m_uniformNoise->setSeed(42);
 
@@ -113,7 +113,7 @@ public:
         m_defPlane = DeformablePrimitive<Plane>::create(4.0f, 4.0f, 100, 100);
 
         m_gaussianNoise =
-            RandomDeformer::create(RandomDeformer::NoiseType::GAUSSIAN, RandomDeformer::DeformationMode::DIRECTIONAL);
+            RandomDeformer::create(RandomDeformer::NoiseType::Gaussian, RandomDeformer::DeformationMode::Directional);
         m_gaussianNoise->setIntensity(0.1f);
         m_gaussianNoise->setDirection(glm::vec3(0, 1, 0)); // Vertical displacement
         m_gaussianNoise->setSeed(123);
@@ -130,7 +130,7 @@ public:
         m_defCylinder = DeformablePrimitive<CappedCylinder>::create(1.0f, 3.0f, 24);
 
         m_perlinNoise =
-            RandomDeformer::create(RandomDeformer::NoiseType::PERLIN, RandomDeformer::DeformationMode::RADIAL);
+            RandomDeformer::create(RandomDeformer::NoiseType::Perlin, RandomDeformer::DeformationMode::Radial);
         m_perlinNoise->setIntensity(0.1f);
         m_perlinNoise->setFrequency(2.0f);
         m_perlinNoise->setCenter(glm::vec3(0, 0, 0));

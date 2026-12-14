@@ -258,14 +258,14 @@ public:
 
         auto ground = MeshNode::create();
         ground->createFromMeshData(geometry::disk(300.0, 0.0, 96, 8));
-        auto groundMaterial = PBRMaterial::create();
+        auto groundMaterial = PbrMaterial::create();
         groundMaterial->setAlbedo(glm::vec4(0.25f, 0.33f, 0.18f, 1.0f));
         groundMaterial->setRoughness(0.95f);
         groundMaterial->setEnvironment(m_environment);
         ground->setMaterial(groundMaterial);
         add(ground);
 
-        auto material = PBRMaterial::create();
+        auto material = PbrMaterial::create();
         material->setAlbedo(glm::vec4(1.0f));
         material->setRoughness(0.85f);
         material->setUseVertexColors(true);

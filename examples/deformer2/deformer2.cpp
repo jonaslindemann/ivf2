@@ -80,7 +80,7 @@ public:
 
         // Set mesh usage for dynamic updates
 
-        mmDefaultMeshUsage(GL_DYNAMIC_DRAW);
+        renderContext()->meshes()->setDefaultMeshUsage(GL_DYNAMIC_DRAW);
 
         // Create a deformable plane primitive
 

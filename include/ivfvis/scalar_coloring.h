@@ -50,7 +50,7 @@ void colorVertices(ivf::MeshNode &node, const UniformGrid &grid, std::string_vie
 
 /**
  * @brief Let @p node's material use vertex colours (Material::setUseVertexColor(),
- * PBRMaterial::setUseVertexColors()); creates a default material if the node has none.
+ * PbrMaterial::setUseVertexColors()); creates a default material if the node has none.
  */
 void useVertexColors(ivf::Node &node, bool flag = true);
 

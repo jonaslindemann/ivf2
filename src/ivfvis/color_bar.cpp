@@ -345,8 +345,8 @@ void ColorBar::rebuild(int width, int height)
         text->setResolution(static_cast<int>(std::lround(static_cast<float>(size) * pixelRatio())));
         text->setColor(m_textColor);
         text->setText(string);
-        text->setAlignX(ivf::TextAlignX::LEFT);
-        text->setAlignY(ivf::TextAlignY::BOTTOM);
+        text->setAlignX(ivf::TextAlignX::Left);
+        text->setAlignY(ivf::TextAlignY::Bottom);
     };
     const float capHeight = std::round(textSize * 0.7f); // height of digits above the baseline
 

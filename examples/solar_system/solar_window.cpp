@@ -158,7 +158,7 @@ int SolarWindow::onSetup()
     // All planets in one instanced node: the sphere is only the geometry source
 
     m_planets = InstancedMeshNode::create(Sphere::create(1.0, 24, 12));
-    m_planetMaterial = PBRMaterial::create();
+    m_planetMaterial = PbrMaterial::create();
     m_planetMaterial->setAlbedo({1.0f, 1.0f, 1.0f, 1.0f}); // times the instance colour
     m_planetMaterial->setRoughness(0.55f);
     m_planetMaterial->setMetallic(0.0f);

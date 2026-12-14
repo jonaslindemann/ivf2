@@ -539,7 +539,7 @@ void LightManager::renderShadowMaps(RenderContext &context, const RenderQueue &q
     }
 
     // Fit the shadow maps to the scene. Keeps the previous box if no item has bounds.
-    if (m_autoCalcBBox)
+    if (m_autoCalcBoundingBox)
     {
         const BoundingBox bounds = queue.bounds();
         if (bounds.isValid())
@@ -729,14 +729,14 @@ bool ivf::LightManager::useShadows() const
     return m_useShadows;
 }
 
-void ivf::LightManager::setAutoCalcBBox(bool flag)
+void ivf::LightManager::setAutoCalcBoundingBox(bool flag)
 {
-    m_autoCalcBBox = flag;
+    m_autoCalcBoundingBox = flag;
 }
 
-bool ivf::LightManager::autoCalcBBox() const
+bool ivf::LightManager::autoCalcBoundingBox() const
 {
-    return m_autoCalcBBox;
+    return m_autoCalcBoundingBox;
 }
 
 void ivf::LightManager::setDebugShadow(int value)

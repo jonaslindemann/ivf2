@@ -169,7 +169,7 @@ public:
         add(m_terrain);
 
         // Rivers: dark, glossy water reflecting the sky
-        auto river = PBRMaterial::create();
+        auto river = PbrMaterial::create();
         river->setAlbedo({0.04f, 0.1f, 0.12f, 1.0f});
         river->setRoughness(0.06f);
         river->setEnvironment(m_environment);

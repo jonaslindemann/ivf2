@@ -13,6 +13,8 @@ namespace ivf {
  * Currently it is an empty class, but it can be extended in the future to include common
  * functionality.
  */    
-class GLBase : public Base {};
+class GlBase : public Base {};
+
+using GLBase [[deprecated("Use ivf::GlBase")]] = GlBase;
 
 }; // namespace ivf

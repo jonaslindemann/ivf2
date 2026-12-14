@@ -19,7 +19,7 @@ namespace ivf {
  * the shader for use in a shader program. The class provides access to the shader's OpenGL ID
  * and filename for resource management and debugging.
  */
-class Shader : public GLBase {
+class Shader : public GlBase {
 protected:
     std::string m_filename;   ///< Filename of the shader source (if loaded from file).
     std::string m_shaderCode; ///< Shader source code.

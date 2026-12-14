@@ -22,7 +22,7 @@ namespace ivf {
  * and configuring blend modes for advanced rendering. The class provides methods to bind/unbind
  * the texture and query or set its properties.
  */
-class Texture : public GLBase {
+class Texture : public GlBase {
 private:
     GLuint m_id;       ///< OpenGL texture object ID.
     GlOwner m_glOwner; ///< Context of the OpenGL objects.
@@ -207,7 +207,8 @@ public:
      * @param filename Path to a Radiance .hdr or other float-capable image.
      * @return Success, or an Error (FileNotFound, UnsupportedFormat). Errors are also logged.
      */
-    [[nodiscard]] Result<void> loadHDR(std::string_view filename);
+    [[nodiscard]] Result<void> loadHdr(std::string_view filename);
+    [[deprecated("Use loadHdr()")]] [[nodiscard]] Result<void> loadHDR(std::string_view filename) { return loadHdr(filename); }
 
     /**
      * @brief Get the OpenGL texture object ID.

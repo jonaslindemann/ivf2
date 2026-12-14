@@ -16,9 +16,13 @@ namespace ivf {
  * @brief Horizontal text alignment options.
  */
 enum class TextAlignX {
-    LEFT,   ///< Align text to the left.
-    CENTER, ///< Center text horizontally.
-    RIGHT   ///< Align text to the right.
+    Left,   ///< Align text to the left.
+    Center, ///< Center text horizontally.
+    Right,   ///< Align text to the right.
+    // Names before 2.0
+    LEFT [[deprecated("Use TextAlignX::Left")]] = Left,
+    CENTER [[deprecated("Use TextAlignX::Center")]] = Center,
+    RIGHT [[deprecated("Use TextAlignX::Right")]] = Right,
 };
 
 /**
@@ -26,9 +30,13 @@ enum class TextAlignX {
  * @brief Vertical text alignment options.
  */
 enum class TextAlignY {
-    BOTTOM, ///< Align text to the bottom.
-    MIDDLE, ///< Center text vertically.
-    TOP     ///< Align text to the top.
+    Bottom, ///< Align text to the bottom.
+    Middle, ///< Center text vertically.
+    Top,     ///< Align text to the top.
+    // Names before 2.0
+    BOTTOM [[deprecated("Use TextAlignY::Bottom")]] = Bottom,
+    MIDDLE [[deprecated("Use TextAlignY::Middle")]] = Middle,
+    TOP [[deprecated("Use TextAlignY::Top")]] = Top,
 };
 
 /**

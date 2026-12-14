@@ -134,7 +134,7 @@ public:
             label->setText(cmap->name());
             label->setSize(0.32f);
             label->setColor({0.9f, 0.9f, 0.9f});
-            label->setAlignX(TextAlignX::CENTER);
+            label->setAlignX(TextAlignX::Center);
             label->setPos(surface->pos() + glm::vec3(0.0f, 0.02f, 1.75f));
             label->setEulerAngles(-90.0f, 0.0f, 0.0f);
             add(label);

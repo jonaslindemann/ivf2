@@ -196,7 +196,7 @@ IVF_TEST(hierarchy_meshes_and_materials)
     IVF_CHECK(meshes[0]->meshes().size() == 1);
     IVF_CHECK(near(vertex(meshes[0], 0, 3), {1, 1, 0}));
 
-    auto material = std::dynamic_pointer_cast<PBRMaterial>(meshes[0]->meshes()[0]->material());
+    auto material = std::dynamic_pointer_cast<PbrMaterial>(meshes[0]->meshes()[0]->material());
     IVF_CHECK(material != nullptr);
     if (material)
     {
@@ -204,7 +204,7 @@ IVF_TEST(hierarchy_meshes_and_materials)
         IVF_CHECK_NEAR(material->metallic(), 0.2, 1e-6);
         IVF_CHECK_NEAR(material->roughness(), 0.7, 1e-6);
         IVF_CHECK(near(material->emissive(), {0, 0.5f, 0}));
-        IVF_CHECK(material->alphaMode() == PBRMaterial::AlphaMode::Mask);
+        IVF_CHECK(material->alphaMode() == PbrMaterial::AlphaMode::Mask);
         IVF_CHECK_NEAR(material->alphaCutoff(), 0.3, 1e-6);
     }
 

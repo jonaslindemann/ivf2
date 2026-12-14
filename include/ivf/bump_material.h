@@ -12,7 +12,7 @@ namespace ivf {
  * @brief Phong material with normal-map (bump mapping) support.
  *
  * BumpMaterial inherits from Material and follows the same shader-switching
- * pattern as PBRMaterial.  When apply() is called it switches to the "bump"
+ * pattern as PbrMaterial.  When apply() is called it switches to the "bump"
  * shader, uploads the standard Phong uniforms via the base class, and binds
  * the optional normal-map texture.  unapply() restores the "basic" shader.
  *

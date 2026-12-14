@@ -48,7 +48,7 @@ namespace ivf {
  * (e.g. time or music envelopes, see setGlobalUniform()) can feed every shader.
  *
  * Child nodes render with this program too, unless they have a program-switching
- * material of their own. As with PBRMaterial, the program is also used when the
+ * material of their own. As with PbrMaterial, the program is also used when the
  * node is drawn into shadow maps.
  *
  * @code

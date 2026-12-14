@@ -20,7 +20,7 @@ Deformers work on a `DeformableMeshNode`. The easiest way to get one is to wrap 
 #include <ivf/twist_deformer.h>
 #include <ivf/bend_deformer.h>
 
-ivf::mmDefaultMeshUsage(GL_DYNAMIC_DRAW);   // meshes created from here on are updated often
+renderContext()->meshes()->setDefaultMeshUsage(GL_DYNAMIC_DRAW); // meshes created from here on are updated often
 
 m_shape = ivf::DeformablePrimitive<ivf::RoundedBox>::create();
 m_shape->primitive()->setSize({1.0f, 1.0f, 4.0f});
@@ -34,7 +34,7 @@ Two things matter for good results:
 - **Vertex count.** A deformer can only move the vertices that exist. A cube with one segment per side can't bend; give the primitive enough segments along the direction you deform.
 - **`refresh()`.** After changing the wrapped primitive through `primitive()`, call `refresh()` so the deformable copy and its stored original shape are rebuilt.
 
-Calling `mmDefaultMeshUsage(GL_DYNAMIC_DRAW)` before creating the shape tells OpenGL the vertex data will change often, which is faster for animated deformations.
+Calling `renderContext()->meshes()->setDefaultMeshUsage(GL_DYNAMIC_DRAW)` before creating the shape tells OpenGL the vertex data will change often, which is faster for animated deformations.
 
 ## Adding deformers
 

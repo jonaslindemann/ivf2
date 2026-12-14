@@ -50,7 +50,7 @@ Most other examples use `GLFWSceneWindow`, which does the setup in `hello_ivf` f
 | `textures1` | Image textures and texture modes | [Texture Examples](texture_examples.md) |
 | `textures2` | Multitexturing with blend modes | [Materials and Textures](../core/materials_and_textures.md) |
 | `textures3` | Textures generated on the GPU | |
-| `textures4` | `PBRMaterial`: a grid of spheres from rough to smooth and dielectric to metal | [PBR and Image-Based Lighting](../core/pbr_and_ibl.md) |
+| `textures4` | `PbrMaterial`: a grid of spheres from rough to smooth and dielectric to metal | [PBR and Image-Based Lighting](../core/pbr_and_ibl.md) |
 | `ibl1` | PBR spheres lit by an HDR environment (procedural sky or `.hdr` file), with the environment as skybox | [PBR and Image-Based Lighting](../core/pbr_and_ibl.md) |
 | `procedural1` | Textures generated on the CPU: noise, marble, wood | |
 | `procedural2` | Animated GPU procedural textures | |

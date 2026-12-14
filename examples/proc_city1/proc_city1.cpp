@@ -365,8 +365,8 @@ private:
     std::map<std::string, MeshNodePtr> m_geometry;
     std::map<std::string, InstancedMeshNodePtr> m_modules;
     std::array<InstancedMeshNodePtr, TreeKinds> m_wood, m_foliage;
-    std::map<std::string, PBRMaterialPtr> m_materials;
-    PBRMaterialPtr m_default;
+    std::map<std::string, PbrMaterialPtr> m_materials;
+    PbrMaterialPtr m_default;
     std::future<City> m_building;
     bool m_pending{false};
     bool m_unattended{false};
@@ -396,9 +396,9 @@ public:
         return std::make_shared<CityWindow>(w, h, title);
     }
 
-    PBRMaterialPtr pbr(glm::vec3 albedo, float roughness, bool vertexColors = false)
+    PbrMaterialPtr pbr(glm::vec3 albedo, float roughness, bool vertexColors = false)
     {
-        auto material = PBRMaterial::create();
+        auto material = PbrMaterial::create();
         material->setAlbedo(glm::vec4(albedo, 1.0f));
         material->setRoughness(roughness);
         material->setUseVertexColors(vertexColors);

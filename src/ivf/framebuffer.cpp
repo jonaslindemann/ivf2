@@ -3,6 +3,8 @@
 
 #include <ivf/texture.h>
 #include <ivf/logger.h>
+#include <ivf/render_context.h>
+#include <ivf/shader_manager.h>
 
 #include <iostream>
 
@@ -243,7 +245,7 @@ void ivf::FrameBuffer::draw()
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, m_colorTexture);
 
-    smCurrentProgram()->uniformInt("screenTexture", 0);
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformInt("screenTexture", 0);
 
     glViewport(0, 0, m_width, m_height);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);

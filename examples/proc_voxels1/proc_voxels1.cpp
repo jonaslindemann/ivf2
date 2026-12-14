@@ -190,9 +190,9 @@ public:
         return std::make_shared<VoxelWindow>(w, h, title);
     }
 
-    PBRMaterialPtr pbr(glm::vec3 albedo, float roughness, bool vertexColors)
+    PbrMaterialPtr pbr(glm::vec3 albedo, float roughness, bool vertexColors)
     {
-        auto material = PBRMaterial::create();
+        auto material = PbrMaterial::create();
         material->setAlbedo(glm::vec4(albedo, 1.0f));
         material->setRoughness(roughness);
         material->setUseVertexColors(vertexColors);

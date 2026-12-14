@@ -82,7 +82,7 @@ public:
 
         // Disable automatic bounding box calculation for the scene
 
-        lightManager->setAutoCalcBBox(false);
+        lightManager->setAutoCalcBoundingBox(false);
 
         // Manually set the scene bounding box for shadow calculations
 

@@ -4,7 +4,7 @@
 
 using namespace ivf;
 
-Effect::Effect() : GLBase(), m_time(0.0f), m_width(0), m_height(0)
+Effect::Effect() : GlBase(), m_time(0.0f), m_width(0), m_height(0)
 {}
 
 Effect::~Effect()

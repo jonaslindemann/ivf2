@@ -52,7 +52,7 @@ struct ExhibitSpot {
     float width{0.0f};                     ///< Picture width.
     bool lobby{false};                     ///< The large copy in the lobby.
     std::shared_ptr<ivf::MeshNode> canvas; ///< The picture (picked by the mouse).
-    ivf::PBRMaterialPtr frameMaterial;     ///< Frame material (gold when current, glows on hover).
+    ivf::PbrMaterialPtr frameMaterial;     ///< Frame material (gold when current, glows on hover).
     glm::vec3 lightPosition{0.0f};         ///< Where a spot light for the picture hangs.
     glm::vec3 lightTarget{0.0f};           ///< Where it points.
     ivf::MaterialPtr canvasMaterial;       ///< Picture material (dimmed by the search).
@@ -120,7 +120,7 @@ public:
 
 private:
     ivf::TexturePtr loadThumbnail(const std::filesystem::path &file, bool grey);
-    ivf::PBRMaterialPtr pbr(glm::vec3 albedo, float roughness, float metallic = 0.0f);
+    ivf::PbrMaterialPtr pbr(glm::vec3 albedo, float roughness, float metallic = 0.0f);
     void addWall(ivf::CompositeNodePtr root, FloorPlan &plan, glm::vec2 a, glm::vec2 b, float height);
     void addLabel(ivf::CompositeNodePtr root, const std::string &text, glm::vec3 pos, glm::vec3 normal, float size,
                   glm::vec3 color);

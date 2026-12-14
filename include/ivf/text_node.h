@@ -118,7 +118,7 @@ public:
      * @brief Get the current text size (scale).
      * @return float Text size.
      */
-    float size();
+    float size() const;
 
     /**
      * @brief Pixel size the glyphs are rasterised at (default 400).
@@ -162,13 +162,13 @@ public:
      * @brief Get the current horizontal text alignment.
      * @return TextAlignX Alignment option.
      */
-    TextAlignX alignX();
+    TextAlignX alignX() const;
 
     /**
      * @brief Get the current vertical text alignment.
      * @return TextAlignY Alignment option.
      */
-    TextAlignY alignY();
+    TextAlignY alignY() const;
 
     /**
      * @brief Get the computed width of the rendered text.
@@ -196,6 +196,6 @@ protected:
  * @typedef TextNodePtr
  * @brief Shared pointer type for TextNode.
  */
-typedef std::shared_ptr<TextNode> TextNodePtr;
+using TextNodePtr = std::shared_ptr<TextNode>;
 
 } // namespace ivf

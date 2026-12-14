@@ -52,6 +52,6 @@ public:
  * @typedef ColorsPtr
  * @brief Shared pointer type for Colors.
  */
-typedef std::shared_ptr<Colors> ColorsPtr;
+using ColorsPtr = std::shared_ptr<Colors>;
 
 }; // namespace ivf

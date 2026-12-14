@@ -86,6 +86,6 @@ public:
  * @typedef SelectionManagerPtr
  * @brief Pointer type for SelectionManager singleton.
  */
-typedef SelectionManager *SelectionManagerPtr;
+using SelectionManagerPtr [[deprecated("A raw pointer: use SelectionManager *")]] = SelectionManager *;
 
 }; // namespace ivf

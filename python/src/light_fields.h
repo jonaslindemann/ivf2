@@ -47,7 +47,7 @@ template <typename C> auto attenuationField()
     return field<C, glm::vec3>(
         "attenuation",
         [](C &self) {
-            return glm::vec3(self.constAttenuation(), self.linearAttenutation(), self.quadraticAttenuation());
+            return glm::vec3(self.constAttenuation(), self.linearAttenuation(), self.quadraticAttenuation());
         },
         [](C &self, const glm::vec3 &a) { self.setAttenuation(a.x, a.y, a.z); },
         "(a, b, c): at the distance d the light is divided by a + b d + c d^2.");

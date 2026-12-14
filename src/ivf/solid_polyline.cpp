@@ -83,7 +83,7 @@ glm::dvec3 ivf::SolidPolyLine::point(int index) const
     return glm::dvec3(0.0, 0.0, 0.0);
 }
 
-int ivf::SolidPolyLine::pointCount()
+int ivf::SolidPolyLine::pointCount() const
 {
     return int(m_points.size());
 }

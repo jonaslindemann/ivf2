@@ -127,6 +127,6 @@ protected:
  * @typedef TwistDeformerPtr
  * @brief Shared pointer to a TwistDeformer.
  */
-typedef std::shared_ptr<TwistDeformer> TwistDeformerPtr;
+using TwistDeformerPtr = std::shared_ptr<TwistDeformer>;
 
 }; // namespace ivf

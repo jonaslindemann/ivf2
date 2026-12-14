@@ -57,6 +57,6 @@ public:
  * @typedef TexCoordsPtr
  * @brief Shared pointer type for TexCoords.
  */
-typedef std::shared_ptr<TexCoords> TexCoordsPtr;
+using TexCoordsPtr = std::shared_ptr<TexCoords>;
 
 }; // namespace ivf

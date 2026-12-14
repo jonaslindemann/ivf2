@@ -89,6 +89,6 @@ public:
  * @typedef VertexBufferPtr
  * @brief Shared pointer type for VertexBuffer.
  */
-typedef std::shared_ptr<VertexBuffer> VertexBufferPtr;
+using VertexBufferPtr = std::shared_ptr<VertexBuffer>;
 
 }; // namespace ivf

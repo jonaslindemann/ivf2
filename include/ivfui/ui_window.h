@@ -181,6 +181,6 @@ protected:
  * @typedef UiWindowPtr
  * @brief Shared pointer type for UiWindow.
  */
-typedef std::shared_ptr<UiWindow> UiWindowPtr;
+using UiWindowPtr = std::shared_ptr<UiWindow>;
 
 } // namespace ivfui

@@ -85,6 +85,6 @@ protected:
  * @typedef DiskPtr
  * @brief Shared pointer type for Disk.
  */
-typedef std::shared_ptr<Disk> DiskPtr;
+using DiskPtr = std::shared_ptr<Disk>;
 
 } // namespace ivf

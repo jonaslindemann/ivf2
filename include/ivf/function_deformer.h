@@ -195,6 +195,6 @@ protected:
  * @typedef FunctionDeformerPtr
  * @brief Shared pointer type for FunctionDeformer.
  */
-typedef std::shared_ptr<FunctionDeformer> FunctionDeformerPtr;
+using FunctionDeformerPtr = std::shared_ptr<FunctionDeformer>;
 
 }; // namespace ivf

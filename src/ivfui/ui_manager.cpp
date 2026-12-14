@@ -139,13 +139,13 @@ void UiRenderer::shutdown()
     m_context = nullptr;
 }
 
-bool UiRenderer::wantCaptureMouse()
+bool UiRenderer::wantCaptureMouse() const
 {
     ImGuiIO &io = ImGui::GetIO();
     return io.WantCaptureMouse;
 }
 
-bool UiRenderer::wantCaptureKeyboard()
+bool UiRenderer::wantCaptureKeyboard() const
 {
     ImGuiIO &io = ImGui::GetIO();
     return io.WantCaptureKeyboard;

@@ -32,6 +32,6 @@ public:
  * @typedef TransformPtr
  * @brief Shared pointer type for Transform.
  */
-typedef std::shared_ptr<Transform> TransformPtr;
+using TransformPtr = std::shared_ptr<Transform>;
 
 } // namespace ivf

@@ -84,6 +84,6 @@ protected:
  * @typedef SolidLinePtr
  * @brief Shared pointer type for SolidLine.
  */
-typedef std::shared_ptr<SolidLine> SolidLinePtr;
+using SolidLinePtr = std::shared_ptr<SolidLine>;
 
 } // namespace ivf

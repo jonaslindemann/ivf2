@@ -41,6 +41,6 @@ public:
  * @typedef FpsWindowPtr
  * @brief Shared pointer type for FpsWindow.
  */
-typedef std::shared_ptr<FpsWindow> FpsWindowPtr;
+using FpsWindowPtr = std::shared_ptr<FpsWindow>;
 
 } // namespace ivfui

@@ -73,7 +73,7 @@ public:
      * @param path File to load; empty: the file the model was loaded from.
      * @return Nothing, or an Error (the model is unchanged then).
      */
-    Result<void> reload(const std::string &path = {});
+    [[nodiscard]] Result<void> reload(const std::string &path = {});
 
     /** @brief File the model was loaded from. */
     [[nodiscard]] const std::string &path() const;

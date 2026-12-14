@@ -495,7 +495,7 @@ public:
      * @brief Get the mesh position in world space.
      * @return glm::vec3 Position vector.
      */
-    glm::vec3 pos();
+    glm::vec3 pos() const;
 
     /**
      * @brief Get the current vertex position index.
@@ -531,7 +531,7 @@ public:
      * @brief Get the current index buffer position.
      * @return GLuint Index buffer position.
      */
-    GLuint currentIndexPos();
+    GLuint currentIndexPos() const;
 
     /**
      * @brief Get the normals array.
@@ -543,7 +543,7 @@ public:
      * @brief Get the vertices array.
      * @return std::shared_ptr<Vertices> Vertices array.
      */
-    std::shared_ptr<Vertices> vertices();
+    std::shared_ptr<Vertices> vertices() const;
 
     /**
      * @brief The vertex colors (one RGBA row per vertex); call updateColors() after changing them.
@@ -585,6 +585,6 @@ public:
  * @typedef MeshPtr
  * @brief Shared pointer type for Mesh.
  */
-typedef std::shared_ptr<Mesh> MeshPtr;
+using MeshPtr = std::shared_ptr<Mesh>;
 
 }; // namespace ivf

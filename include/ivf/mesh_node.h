@@ -77,13 +77,13 @@ public:
      * @brief Get the last mesh added to the node.
      * @return std::shared_ptr<Mesh> Mesh pointer.
      */
-    std::shared_ptr<Mesh> lastMesh();
+    std::shared_ptr<Mesh> lastMesh() const;
 
     /**
      * @brief Get the current mesh (last mesh added).
      * @return std::shared_ptr<Mesh> Mesh pointer.
      */
-    std::shared_ptr<Mesh> currentMesh();
+    std::shared_ptr<Mesh> currentMesh() const;
 
     /**
      * @brief Remove all meshes from the node.
@@ -180,6 +180,6 @@ protected:
  * @typedef MeshNodePtr
  * @brief Shared pointer type for MeshNode.
  */
-typedef std::shared_ptr<MeshNode> MeshNodePtr;
+using MeshNodePtr = std::shared_ptr<MeshNode>;
 
 }; // namespace ivf

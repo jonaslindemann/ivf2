@@ -243,7 +243,7 @@ Result<ProgramPtr> ivf::ShaderManager::loadRenderToTextureShader()
                                      ivf::render_to_texture_frag_shader_source_330, "render_to_texture");
 }
 
-std::shared_ptr<Program> ShaderManager::currentProgram()
+std::shared_ptr<Program> ShaderManager::currentProgram() const
 {
     return m_currentProgram;
 }

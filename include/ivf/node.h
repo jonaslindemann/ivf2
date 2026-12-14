@@ -131,7 +131,7 @@ public:
      * @brief Get the current material for the node.
      * @return std::shared_ptr<Material> Material pointer.
      */
-    [[nodiscard]] std::shared_ptr<Material> material();
+    [[nodiscard]] std::shared_ptr<Material> material() const;
 
     /**
      * @brief Set the texture for the node (single texture, backward compatible).
@@ -143,7 +143,7 @@ public:
      * @brief Get the current texture for the node.
      * @return std::shared_ptr<Texture> Texture pointer.
      */
-    [[nodiscard]] std::shared_ptr<Texture> texture();
+    [[nodiscard]] std::shared_ptr<Texture> texture() const;
     
     // Multitexturing methods
     

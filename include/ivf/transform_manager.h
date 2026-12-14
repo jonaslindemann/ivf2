@@ -355,6 +355,6 @@ public:
  * @typedef TransformManagerPtr
  * @brief Pointer type for TransformManager singleton.
  */
-typedef TransformManager *TransformManagerPtr;
+using TransformManagerPtr [[deprecated("A raw pointer: use TransformManager *")]] = TransformManager *;
 
 } // namespace ivf

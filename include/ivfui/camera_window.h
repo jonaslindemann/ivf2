@@ -92,6 +92,6 @@ public:
  * @typedef CameraWindowPtr
  * @brief Shared pointer type for CameraWindow.
  */
-typedef std::shared_ptr<CameraWindow> CameraWindowPtr;
+using CameraWindowPtr = std::shared_ptr<CameraWindow>;
 
 } // namespace ivfui

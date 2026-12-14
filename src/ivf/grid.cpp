@@ -433,17 +433,17 @@ void Grid::setTicks(GLint nx, GLint ny, GLint nz)
     this->refresh();
 }
 
-GLint Grid::tickCountX()
+GLint Grid::tickCountX() const
 {
     return m_tickX;
 }
 
-GLint Grid::tickCountY()
+GLint Grid::tickCountY() const
 {
     return m_tickY;
 }
 
-GLint Grid::tickCountZ()
+GLint Grid::tickCountZ() const
 {
     return m_tickZ;
 }
@@ -477,7 +477,7 @@ void ivf::Grid::setType(GridType gridType)
     this->refresh();
 }
 
-GridType ivf::Grid::type()
+GridType ivf::Grid::type() const
 {
     return m_gridType;
 }
@@ -518,12 +518,12 @@ void ivf::Grid::setColor(float r, float g, float b)
     this->refresh();
 }
 
-glm::vec4 ivf::Grid::color()
+glm::vec4 ivf::Grid::color() const
 {
     return glm::vec4(m_tickColor[0], m_tickColor[1], m_tickColor[2], m_tickColor[3]);
 }
 
-glm::vec3 ivf::Grid::color3()
+glm::vec3 ivf::Grid::color3() const
 {
     return glm::vec3(m_tickColor[0], m_tickColor[1], m_tickColor[2]);
 }
@@ -569,7 +569,7 @@ glm::vec4 ivf::Grid::lineColor() const
     return glm::vec4(m_lineColor[0], m_lineColor[1], m_lineColor[2], m_lineColor[3]);
 }
 
-glm::vec3 ivf::Grid::lineColor3()
+glm::vec3 ivf::Grid::lineColor3() const
 {
     return glm::vec3(m_lineColor[0], m_lineColor[1], m_lineColor[2]);
 }

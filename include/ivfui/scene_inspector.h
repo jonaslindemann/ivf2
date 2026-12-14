@@ -265,6 +265,6 @@ private:
  * @typedef SceneInspectorPtr
  * @brief Shared pointer type for SceneInspector.
  */
-typedef std::shared_ptr<SceneInspector> SceneInspectorPtr;
+using SceneInspectorPtr = std::shared_ptr<SceneInspector>;
 
 } // namespace ivfui

@@ -19,7 +19,7 @@ void ivf::VignetteEffect::setSize(float size)
     m_vignetteSize = size;
 }
 
-float ivf::VignetteEffect::size()
+float ivf::VignetteEffect::size() const
 {
     return m_vignetteSize;
 }
@@ -29,7 +29,7 @@ void ivf::VignetteEffect::setSmoothness(float smoothness)
     m_vignetteSmoothness = smoothness;
 }
 
-float ivf::VignetteEffect::smoothness()
+float ivf::VignetteEffect::smoothness() const
 {
     return m_vignetteSmoothness;
 }

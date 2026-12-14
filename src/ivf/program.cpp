@@ -37,7 +37,7 @@ void Program::clear()
     m_shaders.clear();
 }
 
-size_t Program::shaderCount()
+size_t Program::shaderCount() const
 {
     return m_shaders.size();
 }

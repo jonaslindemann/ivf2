@@ -73,13 +73,13 @@ public:
      * @brief Check if ImGui wants to capture mouse input.
      * @return bool True if ImGui wants to capture mouse input.
      */
-    bool wantCaptureMouse();
+    bool wantCaptureMouse() const;
 
     /**
      * @brief Check if ImGui wants to capture keyboard input.
      * @return bool True if ImGui wants to capture keyboard input.
      */
-    bool wantCaptureKeyboard();
+    bool wantCaptureKeyboard() const;
 
     void scaleAllSizes(float scale);
 
@@ -91,6 +91,6 @@ public:
  * @typedef UiRendererPtr
  * @brief Shared pointer type for UiRenderer.
  */
-typedef std::shared_ptr<UiRenderer> UiRendererPtr;
+using UiRendererPtr = std::shared_ptr<UiRenderer>;
 
 } // namespace ivfui

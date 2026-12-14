@@ -148,7 +148,7 @@ private:
     bool m_valid{false};
     int m_cubemapSize{512};
 
-    Result<void> precompute(GLuint equirectTexture, int cubemapSize);
+    [[nodiscard]] Result<void> precompute(GLuint equirectTexture, int cubemapSize);
 };
 
 using EnvironmentMapPtr = std::shared_ptr<EnvironmentMap>;

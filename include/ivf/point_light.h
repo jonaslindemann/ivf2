@@ -50,7 +50,8 @@ public:
      * @brief Get the linear attenuation factor.
      * @return float Linear attenuation.
      */
-    float linearAttenutation();
+    float linearAttenuation() const;
+    [[deprecated("Use linearAttenuation()")]] float linearAttenutation() const { return linearAttenuation(); }
 
     /**
      * @brief Get the quadratic attenuation factor.
@@ -80,6 +81,6 @@ public:
  * @typedef PointLightPtr
  * @brief Shared pointer type for PointLight.
  */
-typedef std::shared_ptr<PointLight> PointLightPtr;
+using PointLightPtr = std::shared_ptr<PointLight>;
 
 } // namespace ivf

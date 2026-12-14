@@ -30,6 +30,6 @@ protected:
     virtual void setupProperties() override;
 };
 
-typedef std::shared_ptr<GlitchEffect> GlitchEffectPtr;
+using GlitchEffectPtr = std::shared_ptr<GlitchEffect>;
 
 } // namespace ivf

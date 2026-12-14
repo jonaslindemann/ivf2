@@ -29,8 +29,8 @@ using namespace std;
 
 class ExampleWindow : public GLFWSceneWindow {
 private:
-    TextureManagerPtr m_texMgr;
-    LightManagerPtr m_lightMgr;
+    TextureManager *m_texMgr;
+    LightManager *m_lightMgr;
 
     bool m_showDemoWindow{false};
     float m_blendFactor{1.0};

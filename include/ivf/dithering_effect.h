@@ -43,6 +43,6 @@ protected:
  * @typedef DitheringEffectPtr
  * @brief Shared pointer type for DitheringEffect.
  */
-typedef std::shared_ptr<DitheringEffect> DitheringEffectPtr;
+using DitheringEffectPtr = std::shared_ptr<DitheringEffect>;
 
 } // namespace ivf

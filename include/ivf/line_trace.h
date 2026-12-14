@@ -140,6 +140,6 @@ protected:
  * @typedef LineTracePtr
  * @brief Shared pointer type for LineTrace.
  */
-typedef std::shared_ptr<LineTrace> LineTracePtr;
+using LineTracePtr = std::shared_ptr<LineTrace>;
 
 }; // namespace ivf

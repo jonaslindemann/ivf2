@@ -181,7 +181,7 @@ public:
     }
 };
 
-typedef Logger *LoggerPtr;
+using LoggerPtr [[deprecated("A raw pointer: use Logger *")]] = Logger *;
 
 void logDebug(const std::string &message, const std::string &context = "");
 void logInfo(const std::string &message, const std::string &context = "");

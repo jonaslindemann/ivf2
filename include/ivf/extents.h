@@ -56,5 +56,5 @@ protected:
  * @typedef CubePtr
  * @brief Shared pointer type for Cube.
  */
-typedef std::shared_ptr<Extents> ExtentsPtr;
+using ExtentsPtr = std::shared_ptr<Extents>;
 }; // namespace ivf

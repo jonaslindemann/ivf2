@@ -77,7 +77,7 @@ private:
 
     std::vector<Entry> m_entries;
 
-    static Result<void> tryReload(const Entry &e);
+    [[nodiscard]] static Result<void> tryReload(const Entry &e);
 };
 
 } // namespace ivf

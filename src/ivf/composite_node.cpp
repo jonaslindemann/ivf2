@@ -29,7 +29,7 @@ void CompositeNode::add(std::shared_ptr<Node> node)
     node->setParent(shared_from_this());
 }
 
-std::vector<std::shared_ptr<Node>> ivf::CompositeNode::nodes()
+std::vector<std::shared_ptr<Node>> ivf::CompositeNode::nodes() const
 {
     return m_nodes;
 }

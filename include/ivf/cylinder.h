@@ -92,6 +92,6 @@ protected:
  * @typedef CylinderPtr
  * @brief Shared pointer type for Cylinder.
  */
-typedef std::shared_ptr<Cylinder> CylinderPtr;
+using CylinderPtr = std::shared_ptr<Cylinder>;
 
 } // namespace ivf

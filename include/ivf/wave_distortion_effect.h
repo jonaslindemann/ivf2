@@ -30,6 +30,6 @@ protected:
     virtual void setupProperties() override;
 };
 
-typedef std::shared_ptr<WaveDistortionEffect> WaveDistortionEffectPtr;
+using WaveDistortionEffectPtr = std::shared_ptr<WaveDistortionEffect>;
 
 } // namespace ivf

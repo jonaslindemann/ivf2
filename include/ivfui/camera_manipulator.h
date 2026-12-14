@@ -240,6 +240,6 @@ public:
  * @typedef CameraManipulatorPtr
  * @brief Shared pointer type for CameraManipulator.
  */
-typedef std::shared_ptr<CameraManipulator> CameraManipulatorPtr;
+using CameraManipulatorPtr = std::shared_ptr<CameraManipulator>;
 
 } // namespace ivfui

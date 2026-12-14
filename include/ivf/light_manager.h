@@ -152,19 +152,19 @@ public:
      * @brief Get the number of point lights in the scene.
      * @return size_t Number of point lights.
      */
-    size_t pointLightCount();
+    size_t pointLightCount() const;
 
     /**
      * @brief Get the number of directional lights in the scene.
      * @return size_t Number of directional lights.
      */
-    size_t dirLightCount();
+    size_t dirLightCount() const;
 
     /**
      * @brief Get the number of spot lights in the scene.
      * @return size_t Number of spot lights.
      */
-    size_t spotLightCount();
+    size_t spotLightCount() const;
 
     /**
      * @brief Remove all point lights from the scene.
@@ -426,5 +426,5 @@ public:
  * @typedef LightManagerPtr
  * @brief Pointer type for LightManager singleton.
  */
-typedef LightManager *LightManagerPtr;
+using LightManagerPtr [[deprecated("A raw pointer: use LightManager *")]] = LightManager *;
 }; // namespace ivf

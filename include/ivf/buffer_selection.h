@@ -129,6 +129,6 @@ public:
  * @typedef BufferSelectionPtr
  * @brief Shared pointer type for BufferSelection.
  */
-typedef std::shared_ptr<BufferSelection> BufferSelectionPtr;
+using BufferSelectionPtr = std::shared_ptr<BufferSelection>;
 
 }; // namespace ivf

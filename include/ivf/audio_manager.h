@@ -263,7 +263,7 @@ public:
      * @brief Get the RMS amplitude of the most-recent capture window.
      * @return Amplitude in [0, 1].
      */
-    float amplitude();
+    float amplitude() const;
 
     /**
      * @brief Compute a frequency spectrum of the most recent analysis samples.

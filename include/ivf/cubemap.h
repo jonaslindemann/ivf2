@@ -33,7 +33,7 @@ public:
      * @brief Load 6 face images (right, left, top, bottom, front, back).
      * @return Success, or the error of the first face that failed (also logged).
      */
-    Result<void> load(std::string_view posX, std::string_view negX,
+    [[nodiscard]] Result<void> load(std::string_view posX, std::string_view negX,
               std::string_view posY, std::string_view negY,
               std::string_view posZ, std::string_view negZ);
 
@@ -41,7 +41,7 @@ public:
      * @brief Scan a directory for right/left/top/bottom/front/back files
      *        with common extensions (.jpg, .png, .hdr).
      */
-    Result<void> loadFromDirectory(std::string_view dir);
+    [[nodiscard]] Result<void> loadFromDirectory(std::string_view dir);
 
     /**
      * @brief Generate a procedural gradient sky cubemap (no file assets needed).
@@ -93,7 +93,7 @@ private:
     int m_size{0};   ///< See size().
     int m_levels{1}; ///< See levels().
 
-    static Result<void> loadFace(GLenum target, std::string_view path);
+    [[nodiscard]] static Result<void> loadFace(GLenum target, std::string_view path);
     static std::string findFile(std::string_view dir, std::string_view stem);
 };
 

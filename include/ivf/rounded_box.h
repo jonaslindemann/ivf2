@@ -132,6 +132,6 @@ protected:
  * @typedef RoundedBoxPtr
  * @brief Shared pointer type for RoundedBox.
  */
-typedef std::shared_ptr<RoundedBox> RoundedBoxPtr;
+using RoundedBoxPtr = std::shared_ptr<RoundedBox>;
 
 } // namespace ivf

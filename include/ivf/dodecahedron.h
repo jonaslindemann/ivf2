@@ -73,6 +73,6 @@ protected:
  * @typedef DodecahedronPtr
  * @brief Shared pointer type for Dodecahedron.
  */
-typedef std::shared_ptr<Dodecahedron> DodecahedronPtr;
+using DodecahedronPtr = std::shared_ptr<Dodecahedron>;
 
 } // namespace ivf

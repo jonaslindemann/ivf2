@@ -77,19 +77,19 @@ public:
      * @brief Get the number of matrices in the stack.
      * @return size_t Number of matrices.
      */
-    size_t size();
+    size_t size() const;
 
     /**
      * @brief Get the top matrix on the stack.
      * @return glm::mat4 Top matrix.
      */
-    glm::mat4 top();
+    glm::mat4 top() const;
 
     /**
      * @brief Get the global transformation matrix (top of the stack).
      * @return glm::mat4 Global transformation matrix.
      */
-    glm::mat4 globalTransform();
+    glm::mat4 globalTransform() const;
 };
 
 } // namespace ivf

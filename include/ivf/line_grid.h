@@ -159,6 +159,6 @@ protected:
  * @typedef LineGridPtr
  * @brief Shared pointer type for LineGrid.
  */
-typedef std::shared_ptr<LineGrid> LineGridPtr;
+using LineGridPtr = std::shared_ptr<LineGrid>;
 
 }; // namespace ivf

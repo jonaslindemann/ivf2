@@ -81,6 +81,6 @@ protected:
     virtual void setupProperties() override;
 };
 
-typedef std::shared_ptr<FogEffect> FogEffectPtr;
+using FogEffectPtr = std::shared_ptr<FogEffect>;
 
 } // namespace ivf

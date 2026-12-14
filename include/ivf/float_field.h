@@ -95,7 +95,7 @@ public:
      * @brief Get the memory size of the field in bytes.
      * @return size_t Memory size in bytes.
      */
-    virtual size_t memSize();
+    virtual size_t memSize() const;
 
     /**
      * @brief Set all field data to zero.
@@ -112,7 +112,7 @@ public:
      * @brief Get the OpenGL data type of the field's elements.
      * @return GLenum OpenGL data type (GL_FLOAT).
      */
-    virtual GLenum dataType();
+    virtual GLenum dataType() const;
 
     /**
      * @brief Print the field's contents for debugging.
@@ -124,6 +124,6 @@ public:
  * @typedef FloatFieldPtr
  * @brief Shared pointer type for FloatField.
  */
-typedef std::shared_ptr<FloatField> FloatFieldPtr;
+using FloatFieldPtr = std::shared_ptr<FloatField>;
 
 }; // namespace ivf

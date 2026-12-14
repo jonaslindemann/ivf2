@@ -264,6 +264,6 @@ public:
  * @typedef LightPtr
  * @brief Shared pointer type for Light.
  */
-typedef std::shared_ptr<Light> LightPtr;
+using LightPtr = std::shared_ptr<Light>;
 
 } // namespace ivf

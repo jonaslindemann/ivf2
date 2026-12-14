@@ -220,7 +220,7 @@ public:
      * @brief Check if the window is closing.
      * @return bool True if the window is closing.
      */
-    bool isClosing();
+    bool isClosing() const;
 
     /**
      * @brief Request the window to close.
@@ -310,7 +310,7 @@ public:
      * @brief Check if the window is enabled.
      * @return bool True if enabled.
      */
-    bool isEnabled();
+    bool isEnabled() const;
 
     /**
      * @brief Draw the window contents (calls doDraw and doDrawUi).
@@ -391,31 +391,31 @@ public:
      * @brief Check if any mouse button is currently pressed.
      * @return bool True if any mouse button is down.
      */
-    bool isAnyMouseButtonDown();
+    bool isAnyMouseButtonDown() const;
 
     /**
      * @brief Check if the Shift key is currently pressed.
      * @return bool True if Shift is down.
      */
-    bool isShiftDown();
+    bool isShiftDown() const;
 
     /**
      * @brief Check if the Control key is currently pressed.
      * @return bool True if Control is down.
      */
-    bool isCtrlDown();
+    bool isCtrlDown() const;
 
     /**
      * @brief Check if the Alt key is currently pressed.
      * @return bool True if Alt is down.
      */
-    bool isAltDown();
+    bool isAltDown() const;
 
     /**
      * @brief Check if ESC key closes the window.
      * @return bool True if ESC closes the window.
      */
-    bool useEscQuit();
+    bool useEscQuit() const;
 
     /**
      * @brief Set whether ESC key closes the window.
@@ -777,6 +777,6 @@ public:
  * @typedef GLFWWindowPtr
  * @brief Shared pointer type for GLFWWindow.
  */
-typedef std::shared_ptr<GLFWWindow> GLFWWindowPtr;
+using GLFWWindowPtr = std::shared_ptr<GLFWWindow>;
 
 }; // namespace ivfui

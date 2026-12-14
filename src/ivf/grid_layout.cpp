@@ -73,7 +73,7 @@ float GridLayout::zSpacing() const
     return m_zSpacing;
 }
 
-size_t GridLayout::size()
+size_t GridLayout::size() const
 {
     return m_cols * m_rows * m_layers;
 }

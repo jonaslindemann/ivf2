@@ -202,7 +202,7 @@ void GLFWWindow::makeCurrent()
         m_uiRenderer->makeCurrent();
 }
 
-bool GLFWWindow::isClosing()
+bool GLFWWindow::isClosing() const
 {
     if (m_window)
         return glfwWindowShouldClose(m_window);
@@ -275,29 +275,29 @@ int GLFWWindow::mouseY() const
     return m_mouseY;
 }
 
-bool GLFWWindow::isAnyMouseButtonDown()
+bool GLFWWindow::isAnyMouseButtonDown() const
 {
     return ((m_mouseButton == ivf::MouseButton::Left) || (m_mouseButton == ivf::MouseButton::Right) ||
             (m_mouseButton == ivf::MouseButton::Middle)) &&
            (m_mouseAction == ivf::InputAction::Press);
 }
 
-bool GLFWWindow::isShiftDown()
+bool GLFWWindow::isShiftDown() const
 {
     return m_shiftDown;
 }
 
-bool GLFWWindow::isCtrlDown()
+bool GLFWWindow::isCtrlDown() const
 {
     return m_ctrlDown;
 }
 
-bool GLFWWindow::isAltDown()
+bool GLFWWindow::isAltDown() const
 {
     return m_altDown;
 }
 
-bool GLFWWindow::useEscQuit()
+bool GLFWWindow::useEscQuit() const
 {
     return m_escQuit;
 }
@@ -424,7 +424,7 @@ void GLFWWindow::disable()
     m_enabled = false;
 }
 
-bool GLFWWindow::isEnabled()
+bool GLFWWindow::isEnabled() const
 {
     return m_enabled;
 }

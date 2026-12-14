@@ -28,7 +28,7 @@ enum class InputType {
  * @typedef InputValue
  * @brief Variant type that can hold any supported input value type.
  */
-typedef std::variant<float*, int*, std::string*, double*> InputValue;
+using InputValue = std::variant<float*, int*, std::string*, double*>;
 
 /**
  * @typedef DialogCallback
@@ -36,7 +36,7 @@ typedef std::variant<float*, int*, std::string*, double*> InputValue;
  * @param accepted True if the user clicked OK, false if cancelled.
  * @param value The input value (valid only if accepted is true).
  */
-typedef std::function<void(bool accepted, const InputValue& value)> DialogCallback;
+using DialogCallback = std::function<void(bool accepted, const InputValue& value)>;
 
 /**
  * @class UiInputDialog
@@ -217,6 +217,6 @@ private:
  * @typedef UiInputDialogPtr
  * @brief Shared pointer type for UiInputDialog.
  */
-typedef std::shared_ptr<UiInputDialog> UiInputDialogPtr;
+using UiInputDialogPtr = std::shared_ptr<UiInputDialog>;
 
 } // namespace ivfui

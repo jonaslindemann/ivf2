@@ -23,6 +23,6 @@ protected:
     virtual void setupProperties() override;
 };
 
-typedef std::shared_ptr<PosterizeEffect> PosterizeEffectPtr;
+using PosterizeEffectPtr = std::shared_ptr<PosterizeEffect>;
 
 } // namespace ivf

@@ -94,7 +94,7 @@ public:
  * @typedef GLFWApplicationPtr
  * @brief Shared pointer type for GLFWApplication.
  */
-typedef std::shared_ptr<GLFWApplication> GLFWApplicationPtr;
+using GLFWApplicationPtr = std::shared_ptr<GLFWApplication>;
 
 /**
  * @class GLFWWindowTracker

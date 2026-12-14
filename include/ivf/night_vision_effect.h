@@ -31,6 +31,6 @@ protected:
     virtual void setupProperties() override;
 };
 
-typedef std::shared_ptr<NightVisionEffect> NightVisionEffectPtr;
+using NightVisionEffectPtr = std::shared_ptr<NightVisionEffect>;
 
 } // namespace ivf

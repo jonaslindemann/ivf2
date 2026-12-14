@@ -91,17 +91,17 @@ SpotLightPtr ivf::LightManager::spotLight(int idx)
         return nullptr;
 }
 
-size_t ivf::LightManager::pointLightCount()
+size_t ivf::LightManager::pointLightCount() const
 {
     return m_pointLights.size();
 }
 
-size_t ivf::LightManager::dirLightCount()
+size_t ivf::LightManager::dirLightCount() const
 {
     return m_dirLights.size();
 }
 
-size_t ivf::LightManager::spotLightCount()
+size_t ivf::LightManager::spotLightCount() const
 {
     return m_spotLights.size();
 }
@@ -214,7 +214,7 @@ LightsBlock LightManager::buildLightsBlock()
         data.diffuseColor = light.diffuseColor();
         data.specularColor = light.specularColor();
         data.constant = light.constAttenuation();
-        data.linear = light.linearAttenutation();
+        data.linear = light.linearAttenuation();
         data.quadratic = light.quadraticAttenuation();
         data.shadowIndex = shadowIndex(&light);
         data.shadowStrength = light.shadowStrength();
@@ -247,7 +247,7 @@ LightsBlock LightManager::buildLightsBlock()
         data.diffuseColor = light.diffuseColor();
         data.specularColor = light.specularColor();
         data.constant = light.constAttenuation();
-        data.linear = light.linearAttenutation();
+        data.linear = light.linearAttenuation();
         data.quadratic = light.quadraticAttenuation();
         data.cutOff = glm::cos(glm::radians(light.innerCutoff()));
         data.outerCutOff = glm::cos(glm::radians(light.outerCutoff()));

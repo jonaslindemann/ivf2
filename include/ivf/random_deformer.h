@@ -280,6 +280,6 @@ protected:
  * @typedef RandomDeformerPtr
  * @brief Shared pointer type for RandomDeformer.
  */
-typedef std::shared_ptr<RandomDeformer> RandomDeformerPtr;
+using RandomDeformerPtr = std::shared_ptr<RandomDeformer>;
 
 }; // namespace ivf

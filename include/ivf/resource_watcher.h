@@ -143,7 +143,7 @@ private:
     int m_reloadCount{0};
     ReloadCallback m_onReload;
 
-    Result<void> runReload(Entry &entry);
+    [[nodiscard]] Result<void> runReload(Entry &entry);
 };
 
 } // namespace ivf

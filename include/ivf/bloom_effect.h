@@ -76,6 +76,6 @@ protected:
  * @typedef BloomEffectPtr
  * @brief Shared pointer type for BloomEffect.
  */
-typedef std::shared_ptr<BloomEffect> BloomEffectPtr;
+using BloomEffectPtr = std::shared_ptr<BloomEffect>;
 
 } // namespace ivf

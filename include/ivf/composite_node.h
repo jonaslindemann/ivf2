@@ -54,7 +54,7 @@ public:
      * @brief Get the list of child nodes.
      * @return std::vector<std::shared_ptr<Node>> Vector of child nodes.
      */
-    [[nodiscard]] std::vector<std::shared_ptr<Node>> nodes();
+    [[nodiscard]] std::vector<std::shared_ptr<Node>> nodes() const;
 
     /**
      * @brief Remove all child nodes from the composite node.

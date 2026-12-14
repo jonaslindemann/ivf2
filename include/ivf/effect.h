@@ -143,6 +143,6 @@ protected:
  * @typedef EffectPtr
  * @brief Shared pointer type for Effect.
  */
-typedef std::shared_ptr<Effect> EffectPtr;
+using EffectPtr = std::shared_ptr<Effect>;
 
 } // namespace ivf

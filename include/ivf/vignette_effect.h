@@ -44,7 +44,7 @@ public:
      * @brief Get the current size (radius) of the vignette effect.
      * @return float Vignette size value.
      */
-    float size();
+    float size() const;
 
     /**
      * @brief Set the smoothness (falloff) of the vignette edge.
@@ -56,7 +56,7 @@ public:
      * @brief Get the current smoothness (falloff) of the vignette edge.
      * @return float Smoothness value.
      */
-    float smoothness();
+    float smoothness() const;
 
 protected:
     /**
@@ -79,6 +79,6 @@ protected:
  * @typedef VignetteEffectPtr
  * @brief Shared pointer type for VignetteEffect.
  */
-typedef std::shared_ptr<VignetteEffect> VignetteEffectPtr;
+using VignetteEffectPtr = std::shared_ptr<VignetteEffect>;
 
 } // namespace ivf

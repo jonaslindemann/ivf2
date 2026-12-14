@@ -81,6 +81,6 @@ public:
  * @typedef SpotLightWindowPtr
  * @brief Shared pointer type for SpotLightWindow.
  */
-typedef std::shared_ptr<SpotLightWindow> SpotLightWindowPtr;
+using SpotLightWindowPtr = std::shared_ptr<SpotLightWindow>;
 
 } // namespace ivfui

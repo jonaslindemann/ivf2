@@ -581,7 +581,7 @@ void AudioManager::stopCapture()
 // Analysis — snapshot the ring-buffer then release the lock before computing
 // ---------------------------------------------------------------------------
 
-float AudioManager::amplitude()
+float AudioManager::amplitude() const
 {
     // Snapshot write-cursor, then read the whole ring buffer without a lock
     // (floats are written atomically on all target platforms for 4-byte alignment)

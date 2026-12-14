@@ -28,8 +28,8 @@ using namespace std;
 
 class ExampleWindow : public GLFWSceneWindow {
 private:
-    TextureManagerPtr m_texMgr;
-    LightManagerPtr m_lightMgr;
+    TextureManager *m_texMgr;
+    LightManager *m_lightMgr;
 
     // Geometry
     BoxPtr m_box;

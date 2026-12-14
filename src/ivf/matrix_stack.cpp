@@ -48,17 +48,17 @@ void MatrixStack::clear()
     m_stack.push_back(glm::mat4(1.0));
 }
 
-size_t MatrixStack::size()
+size_t MatrixStack::size() const
 {
     return m_stack.size();
 }
 
-glm::mat4 MatrixStack::top()
+glm::mat4 MatrixStack::top() const
 {
     return m_stack.back();
 }
 
-glm::mat4 ivf::MatrixStack::globalTransform()
+glm::mat4 ivf::MatrixStack::globalTransform() const
 {
     glm::mat4 result(1.0f);
     for (const auto &matrix : m_stack)

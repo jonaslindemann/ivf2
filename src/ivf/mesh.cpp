@@ -760,7 +760,7 @@ void ivf::Mesh::setPos(glm::vec3 pos)
     m_position = pos;
 }
 
-glm::vec3 ivf::Mesh::pos()
+glm::vec3 ivf::Mesh::pos() const
 {
     return m_position;
 }
@@ -790,7 +790,7 @@ int ivf::Mesh::texCoordPos() const
     return m_texCoordPos;
 }
 
-GLuint ivf::Mesh::currentIndexPos()
+GLuint ivf::Mesh::currentIndexPos() const
 {
     return m_indexPos;
 }
@@ -800,7 +800,7 @@ std::shared_ptr<Normals> ivf::Mesh::normals() const
     return m_normals;
 }
 
-std::shared_ptr<Vertices> ivf::Mesh::vertices()
+std::shared_ptr<Vertices> ivf::Mesh::vertices() const
 {
     return m_verts;
 }

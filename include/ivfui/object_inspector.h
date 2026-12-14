@@ -159,6 +159,6 @@ private:
  * @typedef ObjectInspectorPtr
  * @brief Shared pointer type for ObjectInspector.
  */
-typedef std::shared_ptr<ObjectInspector> ObjectInspectorPtr;
+using ObjectInspectorPtr = std::shared_ptr<ObjectInspector>;
 
 } // namespace ivfui

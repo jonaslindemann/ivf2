@@ -260,12 +260,12 @@ GLuint ivf::FrameBuffer::colorTexture() const
     return m_colorTexture;
 }
 
-GLuint ivf::FrameBuffer::depthTexture()
+GLuint ivf::FrameBuffer::depthTexture() const
 {
     return m_depthBuffer;
 }
 
-GLuint ivf::FrameBuffer::id()
+GLuint ivf::FrameBuffer::id() const
 {
     return m_frameBuffer;
 }

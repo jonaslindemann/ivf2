@@ -75,7 +75,7 @@ public:
      * @brief Get the shader source code.
      * @return const std::string Shader source code.
      */
-    const std::string source();
+    const std::string source() const;
 
     /**
      * @brief Read the shader source code from the file.

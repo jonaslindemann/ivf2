@@ -89,6 +89,6 @@ protected:
  * @typedef CappedConePtr
  * @brief Shared pointer type for CappedCone.
  */
-typedef std::shared_ptr<CappedCone> CappedConePtr;
+using CappedConePtr = std::shared_ptr<CappedCone>;
 
 } // namespace ivf

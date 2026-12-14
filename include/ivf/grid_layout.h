@@ -119,7 +119,7 @@ public:
      * @brief Get the total number of grid positions (rows * cols * layers).
      * @return size_t Total grid size.
      */
-    size_t size();
+    size_t size() const;
 
     /**
      * @brief Apply the grid layout to a CompositeNode (raw pointer).

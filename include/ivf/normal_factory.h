@@ -40,6 +40,6 @@ public:
  * @typedef NormalFactoryPtr
  * @brief Shared pointer type for NormalFactory.
  */
-typedef std::shared_ptr<NormalFactory> NormalFactoryPtr;
+using NormalFactoryPtr = std::shared_ptr<NormalFactory>;
 
 } // namespace ivf

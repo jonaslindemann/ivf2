@@ -52,6 +52,6 @@ protected:
  * @typedef HalftoneEffectPtr
  * @brief Shared pointer type for HalftoneEffect.
  */
-typedef std::shared_ptr<HalftoneEffect> HalftoneEffectPtr;
+using HalftoneEffectPtr = std::shared_ptr<HalftoneEffect>;
 
 } // namespace ivf

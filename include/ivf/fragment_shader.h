@@ -47,6 +47,6 @@ public:
  * @typedef FragmentShaderPtr
  * @brief Shared pointer type for FragmentShader.
  */
-typedef std::shared_ptr<FragmentShader> FragmentShaderPtr;
+using FragmentShaderPtr = std::shared_ptr<FragmentShader>;
 
 }; // namespace ivf

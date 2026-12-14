@@ -19,7 +19,7 @@ void PBRMeshNode::setPBRMaterial(PBRMaterialPtr mat)
     setMaterial(mat);
 }
 
-PBRMaterialPtr PBRMeshNode::pbrMaterial()
+PBRMaterialPtr PBRMeshNode::pbrMaterial() const
 {
     return m_pbrMat;
 }

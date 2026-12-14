@@ -74,6 +74,6 @@ public:
  * @typedef PointLightWindowPtr
  * @brief Shared pointer type for PointLightWindow.
  */
-typedef std::shared_ptr<PointLightWindow> PointLightWindowPtr;
+using PointLightWindowPtr = std::shared_ptr<PointLightWindow>;
 
 } // namespace ivfui

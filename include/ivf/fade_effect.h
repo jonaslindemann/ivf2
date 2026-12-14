@@ -75,6 +75,6 @@ protected:
  * @typedef FadeEffectPtr
  * @brief Shared pointer type for FadeEffect.
  */
-typedef std::shared_ptr<FadeEffect> FadeEffectPtr;
+using FadeEffectPtr = std::shared_ptr<FadeEffect>;
 
 } // namespace ivf

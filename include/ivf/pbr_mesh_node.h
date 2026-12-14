@@ -41,7 +41,7 @@ public:
     /**
      * @brief Get the node's PBRMaterial (created automatically if none was assigned).
      */
-    PBRMaterialPtr pbrMaterial();
+    PBRMaterialPtr pbrMaterial() const;
 };
 
 using PBRMeshNodePtr = std::shared_ptr<PBRMeshNode>;

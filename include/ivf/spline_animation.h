@@ -104,7 +104,7 @@ public:
      * @brief Get the current animation playback mode.
      * @return SplineAnimMode Playback mode.
      */
-    SplineAnimMode animMode();
+    SplineAnimMode animMode() const;
 
     /**
      * @brief Set the interpolation mode (time or distance).

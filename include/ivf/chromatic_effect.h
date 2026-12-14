@@ -68,6 +68,6 @@ protected:
  * @typedef ChromaticEffectPtr
  * @brief Shared pointer type for ChromaticEffect.
  */
-typedef std::shared_ptr<ChromaticEffect> ChromaticEffectPtr;
+using ChromaticEffectPtr = std::shared_ptr<ChromaticEffect>;
 
 } // namespace ivf

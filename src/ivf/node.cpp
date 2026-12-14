@@ -100,7 +100,7 @@ void ivf::Node::setMaterial(std::shared_ptr<Material> material)
     m_material = material;
 }
 
-std::shared_ptr<Material> ivf::Node::material()
+std::shared_ptr<Material> ivf::Node::material() const
 {
     return m_material;
 }
@@ -122,7 +122,7 @@ void Node::setTexture(std::shared_ptr<Texture> texture)
     m_useTexture = true;
 }
 
-std::shared_ptr<Texture> ivf::Node::texture()
+std::shared_ptr<Texture> ivf::Node::texture() const
 {
     return m_texture;
 }

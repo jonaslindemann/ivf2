@@ -63,5 +63,5 @@ public:
  * @typedef IndexBufferPtr
  * @brief Shared pointer type for IndexBuffer.
  */
-typedef std::shared_ptr<IndexBuffer> IndexBufferPtr;
+using IndexBufferPtr = std::shared_ptr<IndexBuffer>;
 }; // namespace ivf

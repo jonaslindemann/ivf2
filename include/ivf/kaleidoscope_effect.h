@@ -27,6 +27,6 @@ protected:
     virtual void setupProperties() override;
 };
 
-typedef std::shared_ptr<KaleidoscopeEffect> KaleidoscopeEffectPtr;
+using KaleidoscopeEffectPtr = std::shared_ptr<KaleidoscopeEffect>;
 
 } // namespace ivf

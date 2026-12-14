@@ -451,7 +451,7 @@ public:
      * @brief Check if the axis overlay is enabled.
      * @return bool True if enabled.
      */
-    bool axisEnabled();
+    bool axisEnabled() const;
 
     /**
      * @brief Set the axis overlay visibility.
@@ -463,7 +463,7 @@ public:
      * @brief Check if the axis overlay is visible.
      * @return bool True if visible.
      */
-    bool axisVisible();
+    bool axisVisible() const;
 
     /**
      * @brief Enable the grid overlay.
@@ -479,7 +479,7 @@ public:
      * @brief Check if the grid overlay is enabled.
      * @return bool True if enabled.
      */
-    bool gridEnabled();
+    bool gridEnabled() const;
 
     /**
      * @brief Set the grid overlay visibility.
@@ -491,7 +491,7 @@ public:
      * @brief Check if the grid overlay is visible.
      * @return bool True if visible.
      */
-    bool gridVisible();
+    bool gridVisible() const;
 
     /**
      * @brief Set the length of the axis overlay.
@@ -537,7 +537,7 @@ public:
      * @brief Check if the cursor overlay is enabled.
      * @return bool True if enabled.
      */
-    bool cursorEnabled();
+    bool cursorEnabled() const;
 
     /**
      * @brief Set the cursor overlay visibility.
@@ -549,7 +549,7 @@ public:
      * @brief Check if the cursor overlay is visible.
      * @return bool True if visible.
      */
-    bool cursorVisible();
+    bool cursorVisible() const;
 
     /**
      * @brief Set the cursor position.
@@ -703,7 +703,7 @@ public:
      * @brief Get the camera manipulator.
      * @return ivfui::CameraManipulatorPtr Shared pointer to the camera manipulator.
      */
-    ivfui::CameraManipulatorPtr cameraManipulator();
+    ivfui::CameraManipulatorPtr cameraManipulator() const;
 
     /**
      * @brief Get the main menu UI.
@@ -872,6 +872,6 @@ protected:
  * @typedef GLFWSceneWindowPtr
  * @brief Shared pointer type for GLFWSceneWindow.
  */
-typedef std::shared_ptr<GLFWSceneWindow> GLFWSceneWindowPtr;
+using GLFWSceneWindowPtr = std::shared_ptr<GLFWSceneWindow>;
 
 }; // namespace ivfui

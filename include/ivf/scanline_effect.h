@@ -30,6 +30,6 @@ protected:
     virtual void setupProperties() override;
 };
 
-typedef std::shared_ptr<ScanlineEffect> ScanlineEffectPtr;
+using ScanlineEffectPtr = std::shared_ptr<ScanlineEffect>;
 
 } // namespace ivf

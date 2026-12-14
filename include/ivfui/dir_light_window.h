@@ -68,6 +68,6 @@ public:
  * @typedef DirectionalLightWindowPtr
  * @brief Shared pointer type for DirectionalLightWindow.
  */
-typedef std::shared_ptr<DirectionalLightWindow> DirectionalLightWindowPtr;
+using DirectionalLightWindowPtr = std::shared_ptr<DirectionalLightWindow>;
 
 } // namespace ivfui

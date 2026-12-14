@@ -118,7 +118,7 @@ protected:
  * @typedef UiMenuItemPtr
  * @brief Shared pointer type for UiMenuItem.
  */
-typedef std::shared_ptr<UiMenuItem> UiMenuItemPtr;
+using UiMenuItemPtr = std::shared_ptr<UiMenuItem>;
 
 /**
  * @class UiMenu
@@ -188,7 +188,7 @@ protected:
  * @typedef UiMenuPtr
  * @brief Shared pointer type for UiMenu.
  */
-typedef std::shared_ptr<UiMenu> UiMenuPtr;
+using UiMenuPtr = std::shared_ptr<UiMenu>;
 
 /**
  * @class UiMainMenu
@@ -256,6 +256,6 @@ protected:
  * @typedef UiMainMenuPtr
  * @brief Shared pointer type for UiMainMenu.
  */
-typedef std::shared_ptr<UiMainMenu> UiMainMenuPtr;
+using UiMainMenuPtr = std::shared_ptr<UiMainMenu>;
 
 } // namespace ivfui

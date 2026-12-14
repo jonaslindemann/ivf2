@@ -87,33 +87,33 @@ public:
      * @brief Load the basic default shader program, registered as "basic", and make it current.
      * @return The program, or an error if it failed to compile or link.
      */
-    Result<ProgramPtr> loadBasicShader();
+    [[nodiscard]] Result<ProgramPtr> loadBasicShader();
 
     /**
      * @brief Load the PBR (physically-based rendering) shader program.
      * Registered under the name "pbr". Does not change the current program.
      * @return The program, or an error if it failed to compile or link.
      */
-    Result<ProgramPtr> loadPBRShader();
+    [[nodiscard]] Result<ProgramPtr> loadPBRShader();
 
     /**
      * @brief Load the bump-mapping (normal-map Phong) shader program.
      * Registered under the name "bump". Does not change the current program.
      * @return The program, or an error if it failed to compile or link.
      */
-    Result<ProgramPtr> loadBumpShader();
+    [[nodiscard]] Result<ProgramPtr> loadBumpShader();
 
     /**
      * @brief Load a shader program for rendering to a texture, registered as "render_to_texture".
      * @return The program, or an error if it failed to compile or link.
      */
-    Result<ProgramPtr> loadRenderToTextureShader();
+    [[nodiscard]] Result<ProgramPtr> loadRenderToTextureShader();
 
     /**
      * @brief Get the currently active shader program.
      * @return ProgramPtr Shared pointer to the current program.
      */
-    ProgramPtr currentProgram();
+    ProgramPtr currentProgram() const;
 
     /**
      * @brief Set the current shader program by name.
@@ -164,7 +164,7 @@ public:
     void applyProgram(const std::string &name);
 
 private:
-    Result<ProgramPtr> buildProgram(std::shared_ptr<VertexShader> vertexShader,
+    [[nodiscard]] Result<ProgramPtr> buildProgram(std::shared_ptr<VertexShader> vertexShader,
                                     std::shared_ptr<FragmentShader> fragmentShader, const std::string &name,
                                     bool makeCurrent);
 };
@@ -173,27 +173,27 @@ private:
  * @typedef ShaderManagerPtr
  * @brief Pointer type for ShaderManager singleton.
  */
-typedef ShaderManager *ShaderManagerPtr;
+using ShaderManagerPtr [[deprecated("A raw pointer: use ShaderManager *")]] = ShaderManager *;
 
 /**
  * @brief Load a basic default shader program using the global ShaderManager.
  */
-Result<ProgramPtr> smLoadBasicShader();
+[[nodiscard]] Result<ProgramPtr> smLoadBasicShader();
 
 /**
  * @brief Load the PBR shader program using the global ShaderManager.
  */
-Result<ProgramPtr> smLoadPBRShader();
+[[nodiscard]] Result<ProgramPtr> smLoadPBRShader();
 
 /**
  * @brief Load the bump-mapping shader program using the global ShaderManager.
  */
-Result<ProgramPtr> smLoadBumpShader();
+[[nodiscard]] Result<ProgramPtr> smLoadBumpShader();
 
 /**
  * @brief Load a render-to-texture shader program using the global ShaderManager.
  */
-Result<ProgramPtr> smLoadRenderToTextureShader();
+[[nodiscard]] Result<ProgramPtr> smLoadRenderToTextureShader();
 
 /**
  * @brief Get the currently active shader program using the global ShaderManager.

@@ -67,6 +67,6 @@ protected:
  * @typedef BlurEffectPtr
  * @brief Shared pointer type for BlurEffect.
  */
-typedef std::shared_ptr<BlurEffect> BlurEffectPtr;
+using BlurEffectPtr = std::shared_ptr<BlurEffect>;
 
 } // namespace ivf

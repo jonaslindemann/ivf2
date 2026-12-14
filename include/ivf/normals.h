@@ -66,6 +66,6 @@ public:
  * @typedef NormalsPtr
  * @brief Shared pointer type for Normals.
  */
-typedef std::shared_ptr<Normals> NormalsPtr;
+using NormalsPtr = std::shared_ptr<Normals>;
 
 }; // namespace ivf

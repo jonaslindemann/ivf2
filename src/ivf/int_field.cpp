@@ -108,12 +108,12 @@ void IntField::set(GLuint row, GLuint col, GLuint value)
         m_data[col + m_size[1] * row] = value;
 }
 
-size_t IntField::memSize()
+size_t IntField::memSize() const
 {
     return this->size() * sizeof(GLint);
 }
 
-GLenum IntField::dataType()
+GLenum IntField::dataType() const
 {
     return GL_UNSIGNED_INT;
 }

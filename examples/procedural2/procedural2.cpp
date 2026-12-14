@@ -28,7 +28,7 @@ using namespace std;
 
 class ExampleWindow : public GLFWSceneWindow {
 private:
-    LightManagerPtr m_lightMgr;
+    LightManager *m_lightMgr;
 
     // Three boxes with different procedural textures
     BoxPtr m_checkerBox;
@@ -103,7 +103,7 @@ public:
         m_lightMgr->apply();
         
         // Create and configure the TextureManager to enable textures globally
-        TextureManagerPtr texMgr = renderContext()->textures();
+        TextureManager *texMgr = renderContext()->textures();
         //texMgr->setUseTexture(true);
         texMgr->setTextureBlendMode(TextureBlendMode::Multiply);
         texMgr->setBlendFactor(1.0f);

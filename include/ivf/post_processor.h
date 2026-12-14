@@ -141,18 +141,12 @@ public:
      * @param texture OpenGL texture ID to process.
      */
     void apply(GLuint texture);
-
-    /**
-     * @brief Get the OpenGL ID of the final output texture.
-     * @return GLuint Texture ID.
-     */
-    GLuint id();
 };
 
 /**
  * @typedef PostProcessorPtr
  * @brief Shared pointer type for PostProcessor.
  */
-typedef std::shared_ptr<PostProcessor> PostProcessorPtr;
+using PostProcessorPtr = std::shared_ptr<PostProcessor>;
 
 }; // namespace ivf

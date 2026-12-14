@@ -92,6 +92,6 @@ private:
  * @typedef KeyframeAnimationPtr
  * @brief Shared pointer type for KeyframeAnimation.
  */
-typedef std::shared_ptr<KeyframeAnimation> KeyframeAnimationPtr;
+using KeyframeAnimationPtr = std::shared_ptr<KeyframeAnimation>;
 
 } // namespace ivf

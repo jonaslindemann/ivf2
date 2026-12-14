@@ -78,19 +78,19 @@ public:
      * @brief Get the number of ticks along the X axis.
      * @return GLint Number of ticks along X.
      */
-    GLint tickCountX();
+    GLint tickCountX() const;
 
     /**
      * @brief Get the number of ticks along the Y axis.
      * @return GLint Number of ticks along Y.
      */
-    GLint tickCountY();
+    GLint tickCountY() const;
 
     /**
      * @brief Get the number of ticks along the Z axis.
      * @return GLint Number of ticks along Z.
      */
-    GLint tickCountZ();
+    GLint tickCountZ() const;
 
     /**
      * @brief Set the spacing between ticks along each axis.
@@ -128,7 +128,7 @@ public:
      * @brief Get the current grid rendering type.
      * @return GridType The rendering type.
      */
-    GridType type();
+    GridType type() const;
 
     /**
      * @brief Set the grid plane restriction.
@@ -175,13 +175,13 @@ public:
      * @brief Get the current color for grid ticks/markers as glm::vec4.
      * @return glm::vec4 RGBA color.
      */
-    glm::vec4 color();
+    glm::vec4 color() const;
 
     /**
      * @brief Get the current color for grid ticks/markers as glm::vec3.
      * @return glm::vec3 RGB color.
      */
-    glm::vec3 color3();
+    glm::vec3 color3() const;
 
     /**
      * @brief Set the color for grid lines.
@@ -222,7 +222,7 @@ public:
      * @brief Get the current color for grid lines as glm::vec3.
      * @return glm::vec3 RGB color.
      */
-    glm::vec3 lineColor3();
+    glm::vec3 lineColor3() const;
 
     /**
      * @brief Set the size of the grid markers.
@@ -273,5 +273,5 @@ private:
  * @typedef GridPtr
  * @brief Shared pointer type for Grid.
  */
-typedef std::shared_ptr<Grid> GridPtr;
+using GridPtr = std::shared_ptr<Grid>;
 }; // namespace ivf

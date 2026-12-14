@@ -66,7 +66,7 @@ public:
      * @param name Name to associate with the loaded font face.
      * @return Success, or an Error (FileNotFound, UnsupportedFormat, NotSupported). Errors are also logged.
      */
-    Result<void> loadFace(const std::string &filename, const std::string &name);
+    [[nodiscard]] Result<void> loadFace(const std::string &filename, const std::string &name);
 
     /**
      * @brief Get the currently active font face.
@@ -95,6 +95,6 @@ public:
  * @typedef FontManagerPtr
  * @brief Pointer type for FontManager singleton.
  */
-typedef FontManager *FontManagerPtr;
+using FontManagerPtr [[deprecated("A raw pointer: use FontManager *")]] = FontManager *;
 
 } // namespace ivf

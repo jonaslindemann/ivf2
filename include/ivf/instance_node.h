@@ -56,5 +56,5 @@ protected:
  * @typedef InstanceNodePtr
  * @brief Shared pointer type for InstanceNode.
  */
-typedef std::shared_ptr<InstanceNode> InstanceNodePtr;
+using InstanceNodePtr = std::shared_ptr<InstanceNode>;
 };

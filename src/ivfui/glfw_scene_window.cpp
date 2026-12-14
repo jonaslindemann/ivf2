@@ -554,7 +554,7 @@ void ivfui::GLFWSceneWindow::disableAxis()
     m_axis->setVisible(false);
 }
 
-bool ivfui::GLFWSceneWindow::axisEnabled()
+bool ivfui::GLFWSceneWindow::axisEnabled() const
 {
     return m_showAxis;
 }
@@ -565,7 +565,7 @@ void ivfui::GLFWSceneWindow::setAxisVisible(bool visible)
     m_axis->setVisible(visible);
 }
 
-bool ivfui::GLFWSceneWindow::axisVisible()
+bool ivfui::GLFWSceneWindow::axisVisible() const
 {
     return m_showAxis;
 }
@@ -582,7 +582,7 @@ void ivfui::GLFWSceneWindow::disableGrid()
     m_grid->setVisible(false);
 }
 
-bool ivfui::GLFWSceneWindow::gridEnabled()
+bool ivfui::GLFWSceneWindow::gridEnabled() const
 {
     return m_showGrid;
 }
@@ -593,7 +593,7 @@ void ivfui::GLFWSceneWindow::setGridVisible(bool visible)
     m_grid->setVisible(visible);
 }
 
-bool ivfui::GLFWSceneWindow::gridVisible()
+bool ivfui::GLFWSceneWindow::gridVisible() const
 {
     return m_showGrid;
 }
@@ -639,7 +639,7 @@ void ivfui::GLFWSceneWindow::disableCursor()
     }
 }
 
-bool ivfui::GLFWSceneWindow::cursorEnabled()
+bool ivfui::GLFWSceneWindow::cursorEnabled() const
 {
     return m_cursor ? m_cursor->visible() : false;
 }
@@ -652,7 +652,7 @@ void ivfui::GLFWSceneWindow::setCursorVisible(bool visible)
     }
 }
 
-bool ivfui::GLFWSceneWindow::cursorVisible()
+bool ivfui::GLFWSceneWindow::cursorVisible() const
 {
     return m_cursor ? m_cursor->visible() : false;
 }
@@ -870,7 +870,7 @@ ivf::CompositeNodePtr ivfui::GLFWSceneWindow::scene() const
     return m_scene;
 }
 
-ivfui::CameraManipulatorPtr ivfui::GLFWSceneWindow::cameraManipulator()
+ivfui::CameraManipulatorPtr ivfui::GLFWSceneWindow::cameraManipulator() const
 {
     return m_camManip;
 }

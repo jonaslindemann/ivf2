@@ -86,6 +86,6 @@ protected:
  * @typedef TubePtr
  * @brief Shared pointer type for Tube.
  */
-typedef std::shared_ptr<Tube> TubePtr;
+using TubePtr = std::shared_ptr<Tube>;
 
 } // namespace ivf

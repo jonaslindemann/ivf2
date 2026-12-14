@@ -125,6 +125,6 @@ protected:
  * @typedef SpherePtr
  * @brief Shared pointer type for Sphere.
  */
-typedef std::shared_ptr<Sphere> SpherePtr;
+using SpherePtr = std::shared_ptr<Sphere>;
 
 } // namespace ivf

@@ -57,7 +57,7 @@ public:
  * @typedef NodeMap
  * @brief Type alias for a map from node object IDs to Node pointers.
  */
-typedef std::map<unsigned int, Node *> NodeMap;
+using NodeMap = std::map<unsigned int, Node *>;
 
 /**
  * @class MapVisitor

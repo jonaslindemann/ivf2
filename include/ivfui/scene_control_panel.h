@@ -80,6 +80,6 @@ protected:
  * @typedef SceneControlPanelPtr
  * @brief Shared pointer type for SceneControlPanel.
  */
-typedef std::shared_ptr<SceneControlPanel> SceneControlPanelPtr;
+using SceneControlPanelPtr = std::shared_ptr<SceneControlPanel>;
 
 } // namespace ivfui

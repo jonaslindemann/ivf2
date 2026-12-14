@@ -77,13 +77,13 @@ public:
      * @return Success, or an Error (FileNotFound, UnsupportedFormat). Errors are also logged.
      *         Usable as a condition: `if (texture->load("brick.png")) ...`
      */
-    Result<void> load(std::string_view filename);
+    [[nodiscard]] Result<void> load(std::string_view filename);
 
     /**
      * @brief Load the texture from an image file held in memory (PNG, JPEG, ...).
      * @param name Used in messages and as the OpenGL debug label.
      */
-    Result<void> loadFromMemory(const unsigned char *bytes, std::size_t size, std::string_view name);
+    [[nodiscard]] Result<void> loadFromMemory(const unsigned char *bytes, std::size_t size, std::string_view name);
 
     /** @brief File the texture was last loaded from with load() (empty otherwise). */
     [[nodiscard]] const std::string &filename() const noexcept { return m_filename; }
@@ -207,7 +207,7 @@ public:
      * @param filename Path to a Radiance .hdr or other float-capable image.
      * @return Success, or an Error (FileNotFound, UnsupportedFormat). Errors are also logged.
      */
-    Result<void> loadHDR(std::string_view filename);
+    [[nodiscard]] Result<void> loadHDR(std::string_view filename);
 
     /**
      * @brief Get the OpenGL texture object ID.

@@ -190,6 +190,6 @@ public:
  * @typedef CameraPtr
  * @brief Shared pointer type for Camera.
  */
-typedef std::shared_ptr<Camera> CameraPtr;
+using CameraPtr = std::shared_ptr<Camera>;
 
 } // namespace ivf

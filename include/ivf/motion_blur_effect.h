@@ -43,6 +43,6 @@ protected:
  * @typedef MotionBlurEffectPtr
  * @brief Shared pointer type for MotionBlurEffect.
  */
-typedef std::shared_ptr<MotionBlurEffect> MotionBlurEffectPtr;
+using MotionBlurEffectPtr = std::shared_ptr<MotionBlurEffect>;
 
 } // namespace ivf

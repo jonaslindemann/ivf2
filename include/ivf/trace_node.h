@@ -64,6 +64,6 @@ protected:
  * @typedef TraceNodePtr
  * @brief Shared pointer type for TraceNode.
  */
-typedef std::shared_ptr<TraceNode> TraceNodePtr;
+using TraceNodePtr = std::shared_ptr<TraceNode>;
 
 }; // namespace ivf

@@ -99,12 +99,12 @@ GLfloat ivf::FloatField::get(GLuint row, GLuint col)
         return 0.0f;
 }
 
-size_t FloatField::memSize()
+size_t FloatField::memSize() const
 {
     return this->size() * sizeof(GLfloat);
 }
 
-GLenum FloatField::dataType()
+GLenum FloatField::dataType() const
 {
     return GL_FLOAT;
 }

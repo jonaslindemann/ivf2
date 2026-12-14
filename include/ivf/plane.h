@@ -74,6 +74,6 @@ protected:
  * @typedef PlanePtr
  * @brief Shared pointer type for Plane.
  */
-typedef std::shared_ptr<Plane> PlanePtr;
+using PlanePtr = std::shared_ptr<Plane>;
 
 } // namespace ivf

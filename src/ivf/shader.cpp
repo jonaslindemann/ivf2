@@ -39,7 +39,7 @@ void ivf::Shader::setSource(std::string_view source)
     m_shaderCode = source;
 }
 
-const std::string ivf::Shader::source()
+const std::string ivf::Shader::source() const
 {
     return m_shaderCode;
 }

@@ -113,6 +113,6 @@ protected:
  * @typedef CappedTubePtr
  * @brief Shared pointer type for CappedTube.
  */
-typedef std::shared_ptr<CappedTube> CappedTubePtr;
+using CappedTubePtr = std::shared_ptr<CappedTube>;
 
 } // namespace ivf

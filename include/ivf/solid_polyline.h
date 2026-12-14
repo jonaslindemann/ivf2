@@ -95,7 +95,7 @@ public:
      * @brief Get the number of points in the polyline.
      * @return int Point count.
      */
-    int pointCount();
+    int pointCount() const;
 
 protected:
     /**
@@ -108,6 +108,6 @@ protected:
  * @typedef SolidPolyLinePtr
  * @brief Shared pointer type for SolidPolyLine.
  */
-typedef std::shared_ptr<SolidPolyLine> SolidPolyLinePtr;
+using SolidPolyLinePtr = std::shared_ptr<SolidPolyLine>;
 
 } // namespace ivf

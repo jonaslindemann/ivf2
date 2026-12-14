@@ -44,7 +44,7 @@ float ivf::PointLight::constAttenuation() const
     return m_constAttenuation;
 }
 
-float ivf::PointLight::linearAttenutation()
+float ivf::PointLight::linearAttenuation() const
 {
     return m_linearAttenuation;
 }
@@ -69,6 +69,6 @@ void ivf::PointLight::apply()
     RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformVec3(prefix + "position", position());
     RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool(prefix + "enabled", enabled());
     RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformFloat(prefix + "constant", constAttenuation());
-    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformFloat(prefix + "linear", linearAttenutation());
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformFloat(prefix + "linear", linearAttenuation());
     RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformFloat(prefix + "quadratic", quadraticAttenuation());
 }

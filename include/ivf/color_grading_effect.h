@@ -37,6 +37,6 @@ protected:
     virtual void setupProperties() override;
 };
 
-typedef std::shared_ptr<ColorGradingEffect> ColorGradingEffectPtr;
+using ColorGradingEffectPtr = std::shared_ptr<ColorGradingEffect>;
 
 } // namespace ivf

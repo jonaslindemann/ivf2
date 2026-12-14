@@ -61,6 +61,6 @@ public:
  * @typedef VertexArrayPtr
  * @brief Shared pointer type for VertexArray.
  */
-typedef std::shared_ptr<VertexArray> VertexArrayPtr;
+using VertexArrayPtr = std::shared_ptr<VertexArray>;
 
 }; // namespace ivf

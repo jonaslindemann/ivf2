@@ -51,6 +51,6 @@ public:
  * @typedef VertexShaderPtr
  * @brief Shared pointer type for VertexShader.
  */
-typedef std::shared_ptr<VertexShader> VertexShaderPtr;
+using VertexShaderPtr = std::shared_ptr<VertexShader>;
 
 }; // namespace ivf

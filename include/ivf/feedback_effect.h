@@ -65,6 +65,6 @@ protected:
  * @typedef FeedbackEffectPtr
  * @brief Shared pointer type for FeedbackEffect.
  */
-typedef std::shared_ptr<FeedbackEffect> FeedbackEffectPtr;
+using FeedbackEffectPtr = std::shared_ptr<FeedbackEffect>;
 
 } // namespace ivf

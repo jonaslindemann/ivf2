@@ -319,6 +319,6 @@ private:
  * @typedef EffectInspectorPtr
  * @brief Shared pointer type for EffectInspector.
  */
-typedef std::shared_ptr<EffectInspector> EffectInspectorPtr;
+using EffectInspectorPtr = std::shared_ptr<EffectInspector>;
 
 } // namespace ivfui

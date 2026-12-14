@@ -174,19 +174,19 @@ public:
      * enabled, it is resolved from the multisampled buffer in end().
      * @return GLuint Texture ID.
      */
-    GLuint depthTexture();
+    GLuint depthTexture() const;
 
     /**
      * @brief Get the OpenGL framebuffer object ID.
      * @return GLuint Framebuffer object ID.
      */
-    GLuint id();
+    GLuint id() const;
 };
 
 /**
  * @typedef FrameBufferPtr
  * @brief Shared pointer type for FrameBuffer.
  */
-typedef std::shared_ptr<FrameBuffer> FrameBufferPtr;
+using FrameBufferPtr = std::shared_ptr<FrameBuffer>;
 
 }; // namespace ivf

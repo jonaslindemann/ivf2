@@ -105,6 +105,6 @@ protected:
  * @typedef ExtrusionPtr
  * @brief Shared pointer type for Extrusion.
  */
-typedef std::shared_ptr<Extrusion> ExtrusionPtr;
+using ExtrusionPtr = std::shared_ptr<Extrusion>;
 
 }; // namespace ivf

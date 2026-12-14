@@ -48,7 +48,7 @@ void ivf::SplineAnimation::setAnimMode(SplineAnimMode mode)
     m_mode = mode;
 }
 
-SplineAnimMode ivf::SplineAnimation::animMode()
+SplineAnimMode ivf::SplineAnimation::animMode() const
 {
     return m_mode;
 }

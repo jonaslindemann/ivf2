@@ -89,7 +89,7 @@ public:
                          const BodyDesc &desc = {});
 
     /** @brief Add a body with the shape of @p node (`Shape::fromNode()`). */
-    ivf::Result<RigidBodyPtr> addBody(const std::shared_ptr<ivf::TransformNode> &node, const BodyDesc &desc = {});
+    [[nodiscard]] ivf::Result<RigidBodyPtr> addBody(const std::shared_ptr<ivf::TransformNode> &node, const BodyDesc &desc = {});
 
     /** @brief Remove @p body and its joints; it becomes invalid. The node stays where it is. */
     void removeBody(const RigidBodyPtr &body);

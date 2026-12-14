@@ -46,7 +46,7 @@ std::shared_ptr<Mesh> ivf::MeshNode::mesh(int idx)
         return nullptr;
 }
 
-std::shared_ptr<Mesh> ivf::MeshNode::lastMesh()
+std::shared_ptr<Mesh> ivf::MeshNode::lastMesh() const
 {
     if (m_meshes.size() != 0)
         return m_meshes[m_meshes.size() - 1];
@@ -54,7 +54,7 @@ std::shared_ptr<Mesh> ivf::MeshNode::lastMesh()
         return nullptr;
 }
 
-std::shared_ptr<Mesh> ivf::MeshNode::currentMesh()
+std::shared_ptr<Mesh> ivf::MeshNode::currentMesh() const
 {
     return lastMesh();
 }

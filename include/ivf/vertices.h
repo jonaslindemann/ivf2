@@ -65,6 +65,6 @@ public:
  * @typedef VerticesPtr
  * @brief Shared pointer type for Vertices.
  */
-typedef std::shared_ptr<Vertices> VerticesPtr;
+using VerticesPtr = std::shared_ptr<Vertices>;
 
 }; // namespace ivf

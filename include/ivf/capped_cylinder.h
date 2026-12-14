@@ -91,6 +91,6 @@ protected:
  * @typedef CappedCylinderPtr
  * @brief Shared pointer type for CappedCylinder.
  */
-typedef std::shared_ptr<CappedCylinder> CappedCylinderPtr;
+using CappedCylinderPtr = std::shared_ptr<CappedCylinder>;
 
 } // namespace ivf

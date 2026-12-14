@@ -59,7 +59,7 @@ public:
      * @brief Get the memory size of the field in bytes.
      * @return size_t Memory size in bytes.
      */
-    virtual size_t memSize();
+    virtual size_t memSize() const;
 
     /**
      * @brief Get a pointer to the field's raw data.
@@ -71,7 +71,7 @@ public:
      * @brief Get the OpenGL data type of the field's elements.
      * @return GLenum OpenGL data type (e.g., GL_FLOAT, GL_UNSIGNED_INT).
      */
-    virtual GLenum dataType();
+    virtual GLenum dataType() const;
 
     /**
      * @brief Print the field's contents for debugging.

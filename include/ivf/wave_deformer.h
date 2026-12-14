@@ -139,6 +139,6 @@ protected:
  * @typedef WaveDeformerPtr
  * @brief Shared pointer type for WaveDeformer.
  */
-typedef std::shared_ptr<WaveDeformer> WaveDeformerPtr;
+using WaveDeformerPtr = std::shared_ptr<WaveDeformer>;
 
 }; // namespace ivf

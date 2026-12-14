@@ -102,5 +102,5 @@ public:
  * @typedef IndicesPtr
  * @brief Shared pointer type for Indices.
  */
-typedef std::shared_ptr<Indices> IndicesPtr;
+using IndicesPtr = std::shared_ptr<Indices>;
 }; // namespace ivf

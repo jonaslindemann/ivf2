@@ -77,6 +77,6 @@ protected:
  * @typedef FilmgrainEffectPtr
  * @brief Shared pointer type for FilmgrainEffect.
  */
-typedef std::shared_ptr<FilmgrainEffect> FilmgrainEffectPtr;
+using FilmgrainEffectPtr = std::shared_ptr<FilmgrainEffect>;
 
 } // namespace ivf

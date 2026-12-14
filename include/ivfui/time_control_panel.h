@@ -32,6 +32,6 @@ protected:
     void doDraw() override;
 };
 
-typedef std::shared_ptr<TimeControlPanel> TimeControlPanelPtr;
+using TimeControlPanelPtr = std::shared_ptr<TimeControlPanel>;
 
 } // namespace ivfui

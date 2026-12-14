@@ -90,6 +90,6 @@ protected:
  * @typedef CapsulePtr
  * @brief Shared pointer type for Capsule.
  */
-typedef std::shared_ptr<Capsule> CapsulePtr;
+using CapsulePtr = std::shared_ptr<Capsule>;
 
 } // namespace ivf

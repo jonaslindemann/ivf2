@@ -67,6 +67,6 @@ protected:
  * @typedef AxisPtr
  * @brief Shared pointer type for Axis.
  */
-typedef std::shared_ptr<Axis> AxisPtr;
+using AxisPtr = std::shared_ptr<Axis>;
 
 }; // namespace ivf

@@ -61,7 +61,7 @@ float ivf::SpotLight::constAttenuation() const
     return m_constAttenuation;
 }
 
-float ivf::SpotLight::linearAttenutation()
+float ivf::SpotLight::linearAttenuation() const
 {
     return m_linearAttenuation;
 }
@@ -71,7 +71,7 @@ float ivf::SpotLight::quadraticAttenuation() const
     return m_quadraticAttenuation;
 }
 
-float ivf::SpotLight::innerCutoff()
+float ivf::SpotLight::innerCutoff() const
 {
     return m_cutoff;
 }
@@ -97,7 +97,7 @@ void ivf::SpotLight::apply()
     RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformVec3(prefix + "direction", direction());
     RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformBool(prefix + "enabled", enabled());
     RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformFloat(prefix + "constant", constAttenuation());
-    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformFloat(prefix + "linear", linearAttenutation());
+    RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformFloat(prefix + "linear", linearAttenuation());
     RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformFloat(prefix + "quadratic", quadraticAttenuation());
     RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformFloat(prefix + "cutOff", glm::cos(glm::radians(innerCutoff())));
     RenderContext::currentOrFallback()->shaders()->currentProgram()->uniformFloat(prefix + "outerCutOff",

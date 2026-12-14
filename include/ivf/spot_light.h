@@ -72,7 +72,8 @@ public:
      * @brief Get the linear attenuation factor.
      * @return float Linear attenuation.
      */
-    float linearAttenutation();
+    float linearAttenuation() const;
+    [[deprecated("Use linearAttenuation()")]] float linearAttenutation() const { return linearAttenuation(); }
 
     /**
      * @brief Get the quadratic attenuation factor.
@@ -84,7 +85,7 @@ public:
      * @brief Get the inner cutoff angle.
      * @return float Inner cutoff angle.
      */
-    float innerCutoff();
+    float innerCutoff() const;
 
     /**
      * @brief Get the outer cutoff angle.
@@ -114,6 +115,6 @@ public:
  * @typedef SpotLightPtr
  * @brief Shared pointer type for SpotLight.
  */
-typedef std::shared_ptr<SpotLight> SpotLightPtr;
+using SpotLightPtr = std::shared_ptr<SpotLight>;
 
 } // namespace ivf

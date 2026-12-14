@@ -67,6 +67,6 @@ protected:
  * @typedef PixelationEffectPtr
  * @brief Shared pointer type for PixelationEffect.
  */
-typedef std::shared_ptr<PixelationEffect> PixelationEffectPtr;
+using PixelationEffectPtr = std::shared_ptr<PixelationEffect>;
 
 } // namespace ivf

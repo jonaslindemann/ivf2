@@ -149,6 +149,6 @@ private:
  * @typedef CursorPtr
  * @brief Shared pointer type for Cursor.
  */
-typedef std::shared_ptr<Cursor> CursorPtr;
+using CursorPtr = std::shared_ptr<Cursor>;
 
 }; // namespace ivf

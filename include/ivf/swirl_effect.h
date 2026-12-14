@@ -27,6 +27,6 @@ protected:
     virtual void setupProperties() override;
 };
 
-typedef std::shared_ptr<SwirlEffect> SwirlEffectPtr;
+using SwirlEffectPtr = std::shared_ptr<SwirlEffect>;
 
 } // namespace ivf

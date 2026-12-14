@@ -68,6 +68,6 @@ protected:
  * @typedef SolidPathPtr
  * @brief Shared pointer type for SolidPath.
  */
-typedef std::shared_ptr<SolidPath> SolidPathPtr;
+using SolidPathPtr = std::shared_ptr<SolidPath>;
 
 } // namespace ivf

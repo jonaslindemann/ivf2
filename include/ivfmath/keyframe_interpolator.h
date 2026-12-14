@@ -54,6 +54,6 @@ private:
     float m_defaultTension; // Renamed from m_splineTension
 };
 
-typedef std::shared_ptr<KeyframeInterpolator> KeyframeInterpolatorPtr;
+using KeyframeInterpolatorPtr = std::shared_ptr<KeyframeInterpolator>;
 
 } // namespace ivfmath

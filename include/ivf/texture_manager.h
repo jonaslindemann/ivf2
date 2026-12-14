@@ -122,6 +122,6 @@ public:
  * @typedef TextureManagerPtr
  * @brief Pointer type for TextureManager singleton.
  */
-typedef TextureManager *TextureManagerPtr;
+using TextureManagerPtr [[deprecated("A raw pointer: use TextureManager *")]] = TextureManager *;
 
 }; // namespace ivf

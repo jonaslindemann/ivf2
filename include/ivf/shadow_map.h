@@ -92,6 +92,6 @@ public:
  * @typedef ShadowMapPtr
  * @brief Shared pointer type for ShadowMap.
  */
-typedef std::shared_ptr<ShadowMap> ShadowMapPtr;
+using ShadowMapPtr = std::shared_ptr<ShadowMap>;
 
 } // namespace ivf

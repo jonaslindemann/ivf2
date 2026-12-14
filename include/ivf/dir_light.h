@@ -94,6 +94,6 @@ public:
  * @typedef DirectionalLightPtr
  * @brief Shared pointer type for DirectionalLight.
  */
-typedef std::shared_ptr<DirectionalLight> DirectionalLightPtr;
+using DirectionalLightPtr = std::shared_ptr<DirectionalLight>;
 
 } // namespace ivf

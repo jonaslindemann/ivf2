@@ -49,7 +49,7 @@ void ivf::TextNode::setSize(const float size)
     m_scale = size;
 }
 
-float ivf::TextNode::size()
+float ivf::TextNode::size() const
 {
     return m_scale;
 }
@@ -109,12 +109,12 @@ void ivf::TextNode::setAlignY(const TextAlignY align)
     m_textAlignY = align;
 }
 
-TextAlignX ivf::TextNode::alignX()
+TextAlignX ivf::TextNode::alignX() const
 {
     return m_textAlignX;
 }
 
-TextAlignY ivf::TextNode::alignY()
+TextAlignY ivf::TextNode::alignY() const
 {
     return m_textAlignY;
 }

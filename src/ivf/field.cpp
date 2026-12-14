@@ -23,7 +23,7 @@ GLuint Field::size() const
 void Field::zero()
 {}
 
-size_t Field::memSize()
+size_t Field::memSize() const
 {
     return 0;
 }
@@ -33,7 +33,7 @@ void *Field::data()
     return nullptr;
 }
 
-GLenum Field::dataType()
+GLenum Field::dataType() const
 {
     return GL_NONE;
 }

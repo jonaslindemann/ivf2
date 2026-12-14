@@ -82,6 +82,6 @@ void mmPopState();
  * @typedef MeshManagerPtr
  * @brief Pointer type for MeshManager singleton.
  */
-typedef MeshManager *MeshManagerPtr;
+using MeshManagerPtr [[deprecated("A raw pointer: use MeshManager *")]] = MeshManager *;
 
 } // namespace ivf

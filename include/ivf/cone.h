@@ -86,6 +86,6 @@ protected:
  * @typedef ConePtr
  * @brief Shared pointer type for Cone.
  */
-typedef std::shared_ptr<Cone> ConePtr;
+using ConePtr = std::shared_ptr<Cone>;
 
 } // namespace ivf

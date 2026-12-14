@@ -139,6 +139,6 @@ protected:
  * @typedef BoxPtr
  * @brief Shared pointer type for Box.
  */
-typedef std::shared_ptr<Box> BoxPtr;
+using BoxPtr = std::shared_ptr<Box>;
 
 } // namespace ivf

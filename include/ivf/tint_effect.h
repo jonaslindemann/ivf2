@@ -87,6 +87,6 @@ protected:
  * @typedef TintEffectPtr
  * @brief Shared pointer type for TintEffect.
  */
-typedef std::shared_ptr<TintEffect> TintEffectPtr;
+using TintEffectPtr = std::shared_ptr<TintEffect>;
 
 } // namespace ivf

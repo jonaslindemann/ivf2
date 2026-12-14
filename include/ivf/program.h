@@ -79,7 +79,7 @@ public:
      * @brief Get the number of attached shaders.
      * @return size_t Number of shaders.
      */
-    size_t shaderCount();
+    size_t shaderCount() const;
 
     /**
      * @brief Link the attached shaders into a complete program.

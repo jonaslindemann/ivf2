@@ -73,6 +73,6 @@ protected:
     virtual void setupProperties() override;
 };
 
-typedef std::shared_ptr<DepthOfFieldEffect> DepthOfFieldEffectPtr;
+using DepthOfFieldEffectPtr = std::shared_ptr<DepthOfFieldEffect>;
 
 } // namespace ivf

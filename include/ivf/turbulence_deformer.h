@@ -163,6 +163,6 @@ protected:
  * @typedef TurbulenceDeformerPtr
  * @brief Shared pointer type for TurbulenceDeformer.
  */
-typedef std::shared_ptr<TurbulenceDeformer> TurbulenceDeformerPtr;
+using TurbulenceDeformerPtr = std::shared_ptr<TurbulenceDeformer>;
 
 } // namespace ivf

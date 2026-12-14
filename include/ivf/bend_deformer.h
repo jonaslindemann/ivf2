@@ -86,6 +86,6 @@ protected:
  * @typedef BendDeformerPtr
  * @brief Shared pointer to a BendDeformer.
  */
-typedef std::shared_ptr<BendDeformer> BendDeformerPtr;
+using BendDeformerPtr = std::shared_ptr<BendDeformer>;
 
 }; // namespace ivf

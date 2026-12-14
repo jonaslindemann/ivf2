@@ -28,7 +28,6 @@ namespace ivf {
  * dof->setFocusDistance(8.0f);
  * dof->setFocusRange(1.5f);
  * dof->setBlurRange(6.0f);
- * dof->load();
  * addEffect(dof);
  * @endcode
  */

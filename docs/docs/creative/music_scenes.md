@@ -347,7 +347,6 @@ bloom->setThreshold(0.6f); // where the glow starts
 bloom->setIntensity(0.8f); // how much is added
 bloom->setSpread(0.75f);   // weight per blur level: higher gives wider halos
 bloom->setExposure(1.0f);  // scale before tone mapping
-bloom->load();
 addEffect(bloom);
 setRenderToTexture(true);
 ```

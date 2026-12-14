@@ -17,8 +17,11 @@
  * add(*model);
  * watcher->watchModel(*model, "assets/models/robot.glb");
  *
- * // Anything else: files and a function that reloads them (return false to keep the old state)
- * watcher->watch({"data/level.json"}, [this] { return loadLevel(); }, "level");
+ * // Anything else: files and a function that reloads them (an error keeps the old state)
+ * watcher->watch({"data/level.json"}, [this]() -> ivf::Result<void> { return loadLevel(); }, "level");
+ *
+ * // What was reloaded, for a status line; result.error().message says why a reload failed
+ * watcher->setOnReload([](const std::string &name, const ivf::Result<void> &result) { ... });
  * @endcode
  *
  * GLFWSceneWindow calls update() every frame. Files are checked twice a second; a file is
@@ -29,6 +32,7 @@
  */
 
 #include <ivf/composite_node.h>
+#include <ivf/result.h>
 #include <ivf/texture.h>
 
 #include <cstdint>
@@ -44,15 +48,22 @@ class ResourceWatcher {
 
 public:
     using WatchId = std::uint64_t;
-    using ReloadFunction = std::function<bool()>;
+    /// Reloads a resource; returns an error if that failed (the old state is then kept).
+    using ReloadFunction = std::function<Result<void>()>;
+    /// Called after a reload attempt with the resource's name and the result.
+    using ReloadCallback = std::function<void(const std::string &name, const Result<void> &result)>;
 
     /**
      * @brief Watch @p files and call @p reload when one of them changes.
-     * @param reload Reloads the resource; returns false if that failed (the old state is kept).
+     * @param reload Reloads the resource; returns an error if that failed (the old state is kept).
      * @param name Name used in log messages (default: the first file).
      * @return Id for unwatch() and reloadNow().
      */
     WatchId watch(std::vector<std::string> files, ReloadFunction reload, std::string name = {});
+
+    /** @brief A reload function returning false on failure (before 2.0). */
+    [[deprecated("Return ivf::Result<void> from the reload function")]]
+    WatchId watch(std::vector<std::string> files, std::function<bool()> reload, std::string name = {});
 
     /**
      * @brief Reload @p texture from @p path when the file changes (into the same OpenGL
@@ -89,8 +100,11 @@ public:
     /** @brief Check the files now (a changed file is reloaded on the next check that finds it unchanged). */
     void check();
 
-    /** @brief Reload a resource now, changed or not. @return Whether the reload succeeded. */
-    bool reloadNow(WatchId id);
+    /**
+     * @brief Reload a resource now, changed or not.
+     * @return The reload function's result; InvalidArgument if @p id is not watched.
+     */
+    [[nodiscard]] Result<void> reloadNow(WatchId id);
 
     /** @brief Switch watching on or off (default on). */
     void setEnabled(bool flag);
@@ -99,7 +113,14 @@ public:
     /** @brief Number of successful reloads so far. */
     [[nodiscard]] int reloadCount() const;
 
-    /** @brief Called after every reload attempt with the resource's name and the result (e.g. for a status line). */
+    /**
+     * @brief Called after every reload attempt with the resource's name and the result (e.g.
+     *        for a status line); a failed result has the reason in `error().message`.
+     */
+    void setOnReload(ReloadCallback callback);
+
+    /** @brief A callback taking whether the reload succeeded (before 2.0). */
+    [[deprecated("Take const ivf::Result<void> & instead of bool")]]
     void setOnReload(std::function<void(const std::string &name, bool ok)> callback);
 
 private:
@@ -120,9 +141,9 @@ private:
     float m_accum{0.0f};
     bool m_enabled{true};
     int m_reloadCount{0};
-    std::function<void(const std::string &, bool)> m_onReload;
+    ReloadCallback m_onReload;
 
-    bool runReload(Entry &entry);
+    Result<void> runReload(Entry &entry);
 };
 
 } // namespace ivf

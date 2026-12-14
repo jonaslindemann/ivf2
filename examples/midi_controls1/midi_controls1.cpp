@@ -125,18 +125,15 @@ public:
         bloom->setName("Bloom");
         bloom->setThreshold(0.6f);
         bloom->setIntensity(0.4f);
-        bloom->load();
         addEffect(bloom);
 
         auto chromatic = ChromaticEffect::create();
         chromatic->setName("Chromatic");
         chromatic->setOffset(0.0f);
-        chromatic->load();
         addEffect(chromatic);
 
         auto vignette = VignetteEffect::create();
         vignette->setName("Vignette");
-        vignette->load();
         addEffect(vignette);
 
         cameraManipulator()->setCameraPosition(glm::vec3(0.0f, 3.0f, 14.0f));

@@ -7,6 +7,7 @@
 
 #include <ivf/texture.h>
 #include <ivf/program.h>
+#include <ivf/result.h>
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 #include <memory>
@@ -14,14 +15,18 @@
 namespace ivf {
 
 /**
- * @class GPUProceduralTexture
+ * @class GpuProceduralTexture
  * @brief Base class for GPU-generated procedural textures.
  *
  * This class uses render-to-texture (RTT) to generate procedural patterns
  * using fragment shaders. The generated texture can be used like any normal
  * texture in the rendering pipeline.
+ *
+ * Setters only mark the texture as changed; update() (for example once per frame) renders
+ * it again when something changed, and regenerate() renders it at once and reports errors.
+ * Both need a current OpenGL context.
  */
-class GPUProceduralTexture : public Texture {
+class GpuProceduralTexture : public Texture {
 protected:
     int m_width{512};                      ///< Texture width in pixels.
     int m_height{512};                     ///< Texture height in pixels.
@@ -48,12 +53,12 @@ public:
     /**
      * @brief Constructor.
      */
-    GPUProceduralTexture();
+    GpuProceduralTexture();
     
     /**
      * @brief Destructor.
      */
-    virtual ~GPUProceduralTexture();
+    virtual ~GpuProceduralTexture();
     
     /**
      * @brief Set texture size.
@@ -81,9 +86,20 @@ public:
     void setNeedsRegeneration(bool flag = true);
     
     /**
-     * @brief Generate the texture by rendering with the procedural shader.
+     * @brief Generate the texture now by rendering with the procedural shader.
+     * @return An error if there is no generator shader (InvalidArgument) or the framebuffer
+     *         cannot be used (NotSupported); the texture keeps its previous contents.
      */
-    virtual void regenerate();
+    [[nodiscard]] virtual Result<void> regenerate();
+
+    /**
+     * @brief Generate the texture again if a setting changed since it was last generated
+     *        (or it never was). Errors are logged; use regenerate() to handle them.
+     */
+    void update();
+
+    /** @brief Whether a setting changed since the texture was last generated. */
+    [[nodiscard]] bool needsRegeneration() const { return m_needsRegeneration; }
     
     /**
      * @brief Set the generator shader.
@@ -112,10 +128,10 @@ protected:
 };
 
 /**
- * @class GPUCheckerboardTexture
+ * @class GpuCheckerboardTexture
  * @brief GPU-generated checkerboard pattern texture.
  */
-class GPUCheckerboardTexture : public GPUProceduralTexture {
+class GpuCheckerboardTexture : public GpuProceduralTexture {
 private:
     glm::vec4 m_color1{1.0f, 1.0f, 1.0f, 1.0f};  ///< First checker color.
     glm::vec4 m_color2{0.0f, 0.0f, 0.0f, 1.0f};  ///< Second checker color.
@@ -128,13 +144,13 @@ public:
     /**
      * @brief Constructor.
      */
-    GPUCheckerboardTexture();
+    GpuCheckerboardTexture();
     
     /**
      * @brief Factory method to create a shared pointer.
-     * @return std::shared_ptr<GPUCheckerboardTexture> New instance.
+     * @return std::shared_ptr<GpuCheckerboardTexture> New instance.
      */
-    [[nodiscard]] static std::shared_ptr<GPUCheckerboardTexture> create();
+    [[nodiscard]] static std::shared_ptr<GpuCheckerboardTexture> create();
     
     /**
      * @brief Set the checker colors.
@@ -151,10 +167,10 @@ public:
 };
 
 /**
- * @class GPUNoiseTexture
+ * @class GpuNoiseTexture
  * @brief GPU-generated Perlin noise texture.
  */
-class GPUNoiseTexture : public GPUProceduralTexture {
+class GpuNoiseTexture : public GpuProceduralTexture {
 private:
     glm::vec4 m_colorLow{0.0f, 0.0f, 0.0f, 1.0f};   ///< Color for low noise values.
     glm::vec4 m_colorHigh{1.0f, 1.0f, 1.0f, 1.0f};  ///< Color for high noise values.
@@ -170,13 +186,13 @@ public:
     /**
      * @brief Constructor.
      */
-    GPUNoiseTexture();
+    GpuNoiseTexture();
     
     /**
      * @brief Factory method to create a shared pointer.
-     * @return std::shared_ptr<GPUNoiseTexture> New instance.
+     * @return std::shared_ptr<GpuNoiseTexture> New instance.
      */
-    [[nodiscard]] static std::shared_ptr<GPUNoiseTexture> create();
+    [[nodiscard]] static std::shared_ptr<GpuNoiseTexture> create();
     
     /**
      * @brief Set noise scale.
@@ -211,10 +227,10 @@ public:
 };
 
 /**
- * @class GPUGradientTexture
+ * @class GpuGradientTexture
  * @brief GPU-generated gradient texture.
  */
-class GPUGradientTexture : public GPUProceduralTexture {
+class GpuGradientTexture : public GpuProceduralTexture {
 public:
     enum class Type { Linear, Radial };
     
@@ -232,13 +248,13 @@ public:
     /**
      * @brief Constructor.
      */
-    GPUGradientTexture();
+    GpuGradientTexture();
     
     /**
      * @brief Factory method to create a shared pointer.
-     * @return std::shared_ptr<GPUGradientTexture> New instance.
+     * @return std::shared_ptr<GpuGradientTexture> New instance.
      */
-    [[nodiscard]] static std::shared_ptr<GPUGradientTexture> create();
+    [[nodiscard]] static std::shared_ptr<GpuGradientTexture> create();
     
     /**
      * @brief Set gradient type.
@@ -267,27 +283,39 @@ public:
 };
 
 /**
- * @typedef GPUProceduralTexturePtr
- * @brief Shared pointer type for GPUProceduralTexture.
+ * @typedef GpuProceduralTexturePtr
+ * @brief Shared pointer type for GpuProceduralTexture.
  */
-using GPUProceduralTexturePtr = std::shared_ptr<GPUProceduralTexture>;
+using GpuProceduralTexturePtr = std::shared_ptr<GpuProceduralTexture>;
 
 /**
- * @typedef GPUCheckerboardTexturePtr
- * @brief Shared pointer type for GPUCheckerboardTexture.
+ * @typedef GpuCheckerboardTexturePtr
+ * @brief Shared pointer type for GpuCheckerboardTexture.
  */
-using GPUCheckerboardTexturePtr = std::shared_ptr<GPUCheckerboardTexture>;
+using GpuCheckerboardTexturePtr = std::shared_ptr<GpuCheckerboardTexture>;
 
 /**
- * @typedef GPUNoiseTexturePtr
- * @brief Shared pointer type for GPUNoiseTexture.
+ * @typedef GpuNoiseTexturePtr
+ * @brief Shared pointer type for GpuNoiseTexture.
  */
-using GPUNoiseTexturePtr = std::shared_ptr<GPUNoiseTexture>;
+using GpuNoiseTexturePtr = std::shared_ptr<GpuNoiseTexture>;
 
 /**
- * @typedef GPUGradientTexturePtr
- * @brief Shared pointer type for GPUGradientTexture.
+ * @typedef GpuGradientTexturePtr
+ * @brief Shared pointer type for GpuGradientTexture.
  */
-using GPUGradientTexturePtr = std::shared_ptr<GPUGradientTexture>;
+using GpuGradientTexturePtr = std::shared_ptr<GpuGradientTexture>;
+
+/// @name Names before 2.0 (deprecated)
+///@{
+using GPUProceduralTexture [[deprecated("Use ivf::GpuProceduralTexture")]] = GpuProceduralTexture;
+using GPUCheckerboardTexture [[deprecated("Use ivf::GpuCheckerboardTexture")]] = GpuCheckerboardTexture;
+using GPUNoiseTexture [[deprecated("Use ivf::GpuNoiseTexture")]] = GpuNoiseTexture;
+using GPUGradientTexture [[deprecated("Use ivf::GpuGradientTexture")]] = GpuGradientTexture;
+using GPUProceduralTexturePtr [[deprecated("Use ivf::GpuProceduralTexturePtr")]] = GpuProceduralTexturePtr;
+using GPUCheckerboardTexturePtr [[deprecated("Use ivf::GpuCheckerboardTexturePtr")]] = GpuCheckerboardTexturePtr;
+using GPUNoiseTexturePtr [[deprecated("Use ivf::GpuNoiseTexturePtr")]] = GpuNoiseTexturePtr;
+using GPUGradientTexturePtr [[deprecated("Use ivf::GpuGradientTexturePtr")]] = GpuGradientTexturePtr;
+///@}
 
 } // namespace ivf

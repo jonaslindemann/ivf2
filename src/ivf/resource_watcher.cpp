@@ -6,6 +6,7 @@
 #include <ivf/render_context.h>
 
 #include <algorithm>
+#include <string>
 
 using namespace ivf;
 
@@ -38,6 +39,19 @@ ResourceWatcher::WatchId ResourceWatcher::watch(std::vector<std::string> files, 
     return m_entries.back().id;
 }
 
+ResourceWatcher::WatchId ResourceWatcher::watch(std::vector<std::string> files, std::function<bool()> reload,
+                                                std::string name)
+{
+    return watch(
+        std::move(files),
+        [reload = std::move(reload)]() -> Result<void> {
+            if (reload && reload())
+                return {};
+            return silentError(ErrorCode::Unknown, "the reload function returned false");
+        },
+        std::move(name));
+}
+
 ResourceWatcher::WatchId ResourceWatcher::watchTexture(TexturePtr texture, std::string path)
 {
     if (path.empty() && texture)
@@ -47,7 +61,7 @@ ResourceWatcher::WatchId ResourceWatcher::watchTexture(TexturePtr texture, std::
         logWarning("watchTexture(): no texture or file to watch", "ResourceWatcher");
         return 0;
     }
-    return watch({path}, [texture, path] { return texture->load(path).has_value(); }, path);
+    return watch({path}, [texture, path] { return texture->load(path); }, path);
 }
 
 ResourceWatcher::WatchId ResourceWatcher::watchModel(CompositeNodePtr node, std::string path,
@@ -59,27 +73,27 @@ ResourceWatcher::WatchId ResourceWatcher::watchModel(CompositeNodePtr node, std:
         return 0;
     }
     std::weak_ptr<CompositeNode> weak = node;
-    auto reload = [weak, path, onReload]() {
+    auto reload = [weak, path, onReload]() -> Result<void> {
         auto target = weak.lock();
         if (!target)
-            return false;
+            return silentError(ErrorCode::InvalidArgument, "the node no longer exists");
         if (auto *model = dynamic_cast<GltfModel *>(target.get()))
         {
-            if (!model->reload(path))
-                return false;
+            if (auto reloaded = model->reload(path); !reloaded)
+                return reloaded;
         }
         else
         {
             auto loaded = ModelLoader::load(path);
             if (!loaded)
-                return false;
+                return std::unexpected(loaded.error());
             target->clear();
             for (auto &child : (*loaded)->nodes())
                 target->add(child);
         }
         if (onReload)
             onReload(*target);
-        return true;
+        return {};
     };
     return watch({path}, std::move(reload), path);
 }
@@ -137,7 +151,7 @@ void ResourceWatcher::check()
         {
             it->hasPending = false;
             it->times = current; // also after a failure: the next save tries again
-            runReload(*it);
+            static_cast<void>(runReload(*it)); // logged and passed to the callback
         }
         else
         {
@@ -147,27 +161,30 @@ void ResourceWatcher::check()
     }
 }
 
-bool ResourceWatcher::runReload(Entry &entry)
+Result<void> ResourceWatcher::runReload(Entry &entry)
 {
     const std::string name = entry.name;
-    const bool ok = entry.reload ? entry.reload() : false;
-    if (ok)
+    const Result<void> result =
+        entry.reload ? entry.reload() : silentError(ErrorCode::InvalidArgument, "no reload function");
+    if (result)
     {
         ++m_reloadCount;
         logInfo("Reloaded " + name, "ResourceWatcher");
     }
     else
-        logWarning("Reloading " + name + " failed; keeping the previous version", "ResourceWatcher");
+        logWarning("Reloading " + name + " failed (" + result.error().message + "); keeping the previous version",
+                   "ResourceWatcher");
     if (m_onReload)
-        m_onReload(name, ok);
-    return ok;
+        m_onReload(name, result);
+    return result;
 }
 
-bool ResourceWatcher::reloadNow(WatchId id)
+Result<void> ResourceWatcher::reloadNow(WatchId id)
 {
     auto it = std::find_if(m_entries.begin(), m_entries.end(), [id](const Entry &e) { return e.id == id; });
     if (it == m_entries.end())
-        return false;
+        return makeError(ErrorCode::InvalidArgument, "reloadNow(): id " + std::to_string(id) + " is not watched",
+                         "ResourceWatcher");
     readTimes(it->files, it->times);
     it->hasPending = false;
     return runReload(*it);
@@ -188,7 +205,19 @@ int ResourceWatcher::reloadCount() const
     return m_reloadCount;
 }
 
-void ResourceWatcher::setOnReload(std::function<void(const std::string &, bool)> callback)
+void ResourceWatcher::setOnReload(ReloadCallback callback)
 {
     m_onReload = std::move(callback);
+}
+
+void ResourceWatcher::setOnReload(std::function<void(const std::string &, bool)> callback)
+{
+    if (!callback)
+    {
+        m_onReload = nullptr;
+        return;
+    }
+    m_onReload = [callback = std::move(callback)](const std::string &name, const Result<void> &result) {
+        callback(name, result.has_value());
+    };
 }

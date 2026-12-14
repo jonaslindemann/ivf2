@@ -8,7 +8,7 @@ Subclass `ivf::Effect` and override up to three methods:
 
 | Method | Called | Purpose |
 |--------|--------|---------|
-| `doLoad()` | Once, by `load()` | Compile the shader program into `m_program` |
+| `doLoad()` | Once, by `load()` (which `addEffect()` calls) | Compile the shader program into `m_program` |
 | `doUpdateParams()` | Every frame, before the chain runs | Send your parameters to the shader as uniforms |
 | `setupProperties()` | When an inspector first asks | Expose parameters to the [effect inspector](index.md#effect-inspector) |
 
@@ -97,7 +97,6 @@ setRenderToTexture(true);
 
 auto twoTone = TwoToneEffect::create();
 twoTone->setThreshold(0.4f);
-twoTone->load();
 addEffect(twoTone);
 ```
 
@@ -138,7 +137,7 @@ A depth of 1.0 means nothing was drawn at that pixel (the background).
 - **Start from a built-in effect.** All of their shaders are in `<ivf/post_shaders.h>`, and copying one is the quickest way to get the boilerplate right.
 - **Keep loops small.** The shader runs for every pixel, every frame. A 20×20 sampling loop at 1080p is 800 million texture reads per frame.
 - **Animate from C++.** Change parameters in `onUpdateEffects()` rather than hard-coding time-based behaviour in the shader, so the effect can be driven by tweens, automation or music.
-- **Check the console.** Shader compile errors are printed when `load()` runs.
+- **Check the console.** Shader compile errors are logged when the effect is loaded; `load()` also returns them as an `ivf::Result`.
 
 ## Related
 

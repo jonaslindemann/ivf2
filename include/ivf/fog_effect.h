@@ -28,7 +28,6 @@ namespace ivf {
  * fog->setColor({0.05f, 0.04f, 0.10f});
  * fog->setDensity(0.08f);
  * fog->setHeightFalloff(0.6f);
- * fog->load();
  * addEffect(fog);
  * @endcode
  */

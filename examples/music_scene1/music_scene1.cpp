@@ -79,7 +79,6 @@ protected:
         }
 
         m_bloom = MipBloomEffect::create();
-        m_bloom->load();
         addEffect(m_bloom);
         setRenderToTexture(true);
 

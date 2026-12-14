@@ -2,6 +2,7 @@
 
 #include <ivf/gl.h>
 #include <ivf/property_inspectable.h>
+#include <ivf/result.h>
 
 namespace ivf {
 
@@ -82,9 +83,14 @@ public:
     int height() const;
 
     /**
-     * @brief Load and initialize the effect's resources (e.g., shaders).
+     * @brief Load and initialize the effect's resources (compiles its shaders with doLoad()).
+     *
+     * GLFWSceneWindow::addEffect() loads effects that are not loaded yet; call load() first
+     * to react to a failure. Loading again compiles the shaders again (in the current context).
+     * @return An error (CompileFailed) if the effect has no shader program afterwards; the
+     *         compiler's messages are logged.
      */
-    void load();
+    [[nodiscard]] Result<void> load();
 
     /**
      * @brief Activate the effect for rendering (binds the shader program, etc.).

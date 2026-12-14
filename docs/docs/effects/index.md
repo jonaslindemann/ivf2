@@ -13,7 +13,7 @@ Post-processing effects work on the finished image rather than on individual obj
 
 ## Adding an effect
 
-Effects belong to the `GLFWSceneWindow`. Turn on render-to-texture, create the effect, set its parameters, call `load()` to compile its shader, then add it:
+Effects belong to the `GLFWSceneWindow`. Turn on render-to-texture, create the effect, set its parameters and add it. `addEffect()` compiles the effect's shader (`load()`) if that has not been done:
 
 ```cpp
 #include <ivf/vignette_effect.h>
@@ -25,15 +25,20 @@ int onSetup() override
     auto vignette = ivf::VignetteEffect::create();
     vignette->setSize(1.2f);
     vignette->setSmoothness(0.8f);
-    vignette->load();            // compile the shader before adding
     addEffect(vignette);
 
     return 0;
 }
 ```
 
-!!! warning "Remember `load()`"
-    `addEffect()` registers the effect's compiled shader, so `load()` must be called first. An effect added without it is silently skipped.
+!!! note "When a shader does not compile"
+    `addEffect()` logs the compiler's messages and leaves the effect out. To react to that yourself, call `load()` first: it returns an `ivf::Result<void>` with the error.
+
+    ```cpp
+    if (auto loaded = vignette->load(); !loaded)
+        return -1; // loaded.error().message says which effect failed
+    addEffect(vignette);
+    ```
 
 ## The effect chain
 

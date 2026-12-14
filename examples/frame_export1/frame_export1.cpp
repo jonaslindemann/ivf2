@@ -102,7 +102,6 @@ public:
         auto fog = FogEffect::create();
         fog->setColor({0.03f, 0.03f, 0.07f});
         fog->setDensity(0.04f);
-        fog->load();
         addEffect(fog);
         setRenderToTexture(true);
 

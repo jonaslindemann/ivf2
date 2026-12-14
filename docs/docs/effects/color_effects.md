@@ -1,6 +1,6 @@
 # Colour Effects
 
-These effects change the colours and tones of the image: from subtle grading to strongly stylised looks such as posterised, printed or night-vision images. All of them follow the pattern from the [overview](index.md): create, set parameters, `load()`, `addEffect()`.
+These effects change the colours and tones of the image: from subtle grading to strongly stylised looks such as posterised, printed or night-vision images. All of them follow the pattern from the [overview](index.md): create, set parameters, `addEffect()`.
 
 ## TintEffect
 
@@ -10,7 +10,6 @@ Converts the image towards greyscale and then colours it, like a photo filter. W
 auto tint = ivf::TintEffect::create();
 tint->setTintColor({1.2f, 0.9f, 0.7f});   // warm sepia
 tint->setTintStrength(0.5f);
-tint->load();
 addEffect(tint);
 ```
 
@@ -30,7 +29,6 @@ grade->setShadows({0.45f, 0.5f, 0.6f});     // cool shadows
 grade->setHighlights({0.6f, 0.5f, 0.45f});  // warm highlights
 grade->setContrast(1.1f);
 grade->setSaturation(0.9f);
-grade->load();
 addEffect(grade);
 ```
 

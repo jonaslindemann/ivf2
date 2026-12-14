@@ -52,15 +52,17 @@ Shader materials made from files reload when created with `watch = true`:
 auto material = ivf::ShaderMaterial::createFromFiles("shaders/glow.vert", "shaders/glow.frag", "glow", true);
 ```
 
-See [Shader Materials](../core/shader_materials.md). `ShaderWatcher` registers these programs with the resource watcher.
+See [Shader Materials](../core/shader_materials.md). `ShaderWatcher` registers these programs with the resource watcher; `shaderWatcher()->watch(program, vertPath, fragPath)` does the same for other programs and returns an error if a file does not exist. A new version is linked separately first, so a shader that does not compile or link leaves the running program as it was.
 
 ## Anything else
 
-Watch any files with a function that reloads them:
+Watch any files with a function that reloads them. It returns an `ivf::Result<void>`: an error keeps the current state, and its message is logged and passed to the `setOnReload()` callback.
 
 ```cpp
-watcher->watch({"data/level.json", "data/items.json"}, [this] {
-    return loadLevel();   // false: loading failed, keep the current state
+watcher->watch({"data/level.json", "data/items.json"}, [this]() -> ivf::Result<void> {
+    if (!loadLevel())
+        return ivf::silentError(ivf::ErrorCode::InvalidData, "the level does not parse");
+    return {};
 }, "level");
 ```
 
@@ -69,8 +71,8 @@ watcher->watch({"data/level.json", "data/items.json"}, [this] {
 - Files are checked every half second (`update(dt, interval)`; `check()` checks at once).
 - A change is reloaded when the file's modification time has stayed the same for one check, so an editor that saves in several steps does not produce a half-written file. A reload takes 0.5 to 1 second after saving.
 - If a reload fails (a broken image, a model that does not parse, a shader with an error), the previous version stays and a warning is logged. The next save tries again.
-- `setOnReload(callback)` reports every reload with the resource's name and whether it worked, for example for a status line. `reloadCount()` counts the successful ones.
-- `reloadNow(id)` reloads at once, `unwatch(id)` and `clear()` stop watching, `setEnabled(false)` pauses the watcher.
+- `setOnReload(callback)` reports every reload with the resource's name and its `ivf::Result<void>`, for example for a status line; a failed one has the reason (for shaders the compiler's messages) in `result.error().message`. `reloadCount()` counts the successful ones.
+- `reloadNow(id)` reloads at once and returns the result, `unwatch(id)` and `clear()` stop watching, `setEnabled(false)` pauses the watcher.
 
 Each window has its own watcher (`renderContext()->resourceWatcher()`), because the reloaded textures and programs belong to that window's OpenGL context.
 

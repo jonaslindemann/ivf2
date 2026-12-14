@@ -47,20 +47,27 @@ Open (decided December 2026; each on its own branch; renames keep `[[deprecated]
 1. **API changes that must come before the freeze:**
    - a. `Material::apply()`/`unapply()` take the `RenderContext &` being drawn into.
      *Done* (December 2026): the renderer, `Node` and `Mesh` pass it; the stock materials use it
-     instead of `RenderContext::currentOrFallback()`. Open: `Node::doPreDraw()`/`doPostDraw()`
-     still have no context (decide before 2.0 whether they get one); lights and managers still
-     use `currentOrFallback()` internally (no API change, 2.x).
-   - b. `Effect::load()` returns `Result<void>` (checks the program after `doLoad()`, which
-     stays `void`); `addEffect()` loads effects that are not loaded yet.
-   - c. `GPUProceduralTexture::regenerate()` returns `Result<void>`; the `GPU*` texture classes
-     are renamed `Gpu*` (deprecated aliases).
-   - d. `ShaderWatcher::watch()` returns `Result<void>`; reload errors through `lastError()` or
-     a callback (in step with `ResourceWatcher`).
+     instead of `RenderContext::currentOrFallback()`. `Node::doPreDraw()`/`doDraw()`/
+     `doPostDraw()` keep their signatures (decided: nodes that need the context override
+     `doDrawPass(const DrawContext &)`); lights and managers still use `currentOrFallback()`
+     internally (no API change, 2.x).
+   - b-d. *Done* (December 2026): `Effect::load()` returns `Result<void>` (checks the program
+     after `doLoad()`, which stays `void`); `addEffect()` loads effects that are not loaded yet,
+     so examples and guide no longer call `load()`. `GpuProceduralTexture::regenerate()` returns
+     `Result<void>`, `update()` regenerates when a setting changed; the `GPU*` texture classes
+     are renamed `Gpu*` (deprecated aliases). `ShaderWatcher::watch()` returns `Result<void>`;
+     `ResourceWatcher`'s reload functions, `reloadNow()` and the `setOnReload()` callback carry
+     `Result<void>`, so reload errors (compiler messages) reach the callback (the `bool` forms
+     are deprecated overloads); a shader reload that does not link keeps the old program.
    - e. ImGui out of the core: `DebugDraw` keeps its labels as data (`labels()`), ivfui draws
      them; `ivf` no longer links ImGui.
    - f. A review of the public headers (abbreviations in names, `typedef`, `get` prefixes,
      `const`, `[[nodiscard]]` on `Result`, string parameters; clang-tidy
-     `readability-identifier-naming`), including names the Python bindings work around.
+     `readability-identifier-naming`), including names the Python bindings work around. Found
+     so far: `Texture::load()` and `GltfModel::reload()` return `Result` without
+     `[[nodiscard]]` (MSVC's `std::expected` warns anyway, GCC and Clang do not); the low-level
+     `Shader::compile()`/`read()` and `Program::link()` return `bool` (keep, or `Result` with the
+     info log).
 2. **Python:** windows on a real Mac (`first_scene.py`, `run()` on the main thread, `render()` on
    Retina displays, notebooks, Ctrl+C, the stock shaders on OpenGL 4.1); a release check script
    that installs the wheel from TestPyPI and runs `python/tests`, the examples and the notebook

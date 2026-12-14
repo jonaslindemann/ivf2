@@ -131,7 +131,6 @@ public:
 
         setRenderToTexture(true);
         m_ssao = SsaoEffect::create();
-        m_ssao->load();
         addEffect(m_ssao);
 
         cameraManipulator()->setCameraPosition({4.5f, 5.0f, 9.5f});

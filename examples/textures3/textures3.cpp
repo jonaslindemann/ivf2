@@ -36,12 +36,12 @@ private:
     MaterialPtr m_material;
     
     // GPU Procedural textures
-    GPUCheckerboardTexturePtr m_checkerTexture;
-    GPUNoiseTexturePtr m_noiseTexture;
-    GPUGradientTexturePtr m_gradientTexture;
+    GpuCheckerboardTexturePtr m_checkerTexture;
+    GpuNoiseTexturePtr m_noiseTexture;
+    GpuGradientTexturePtr m_gradientTexture;
     
     // Current texture pointer
-    GPUProceduralTexturePtr m_currentTexture;
+    GpuProceduralTexturePtr m_currentTexture;
     
     // UI state
     bool m_showControlPanel{true};
@@ -114,21 +114,21 @@ public:
         m_material->setShininess(100.0);
 
         // Create GPU procedural textures
-        m_checkerTexture = GPUCheckerboardTexture::create();
+        m_checkerTexture = GpuCheckerboardTexture::create();
         m_checkerTexture->setSize(512, 512);
         m_checkerTexture->setCheckerSize(8.0f);
-        m_checkerTexture->regenerate();
+        m_checkerTexture->update();
 
-        m_noiseTexture = GPUNoiseTexture::create();
+        m_noiseTexture = GpuNoiseTexture::create();
         m_noiseTexture->setSize(512, 512);
         m_noiseTexture->setScale(4.0f);
         m_noiseTexture->setOctaves(4);
-        m_noiseTexture->regenerate();
+        m_noiseTexture->update();
 
-        m_gradientTexture = GPUGradientTexture::create();
+        m_gradientTexture = GpuGradientTexture::create();
         m_gradientTexture->setSize(512, 512);
-        m_gradientTexture->setType(GPUGradientTexture::Type::Linear);
-        m_gradientTexture->regenerate();
+        m_gradientTexture->setType(GpuGradientTexture::Type::Linear);
+        m_gradientTexture->update();
 
         // Create box with checkerboard texture as default
         m_box = Box::create();
@@ -207,7 +207,7 @@ public:
                     m_textureSize[0] = std::max(64, std::min(4096, m_textureSize[0]));
                     m_textureSize[1] = std::max(64, std::min(4096, m_textureSize[1]));
                     m_currentTexture->setSize(m_textureSize[0], m_textureSize[1]);
-                    m_currentTexture->regenerate();
+                    m_currentTexture->update();
                 }
 
                 ImGui::Spacing();
@@ -220,7 +220,7 @@ public:
                     if (ImGui::SliderFloat("Checker Size", &m_checkerSize, 2.0f, 32.0f))
                     {
                         m_checkerTexture->setCheckerSize(m_checkerSize);
-                        m_checkerTexture->regenerate();
+                        m_checkerTexture->update();
                     }
                     
                     if (ImGui::ColorEdit4("Color 1", m_checkerColor1))
@@ -229,7 +229,7 @@ public:
                             glm::vec4(m_checkerColor1[0], m_checkerColor1[1], m_checkerColor1[2], m_checkerColor1[3]),
                             glm::vec4(m_checkerColor2[0], m_checkerColor2[1], m_checkerColor2[2], m_checkerColor2[3])
                         );
-                        m_checkerTexture->regenerate();
+                        m_checkerTexture->update();
                     }
                     
                     if (ImGui::ColorEdit4("Color 2", m_checkerColor2))
@@ -238,7 +238,7 @@ public:
                             glm::vec4(m_checkerColor1[0], m_checkerColor1[1], m_checkerColor1[2], m_checkerColor1[3]),
                             glm::vec4(m_checkerColor2[0], m_checkerColor2[1], m_checkerColor2[2], m_checkerColor2[3])
                         );
-                        m_checkerTexture->regenerate();
+                        m_checkerTexture->update();
                     }
                 }
                 else if (m_currentTextureType == 1) // Noise
@@ -248,25 +248,25 @@ public:
                     if (ImGui::SliderFloat("Scale", &m_noiseScale, 0.1f, 20.0f))
                     {
                         m_noiseTexture->setScale(m_noiseScale);
-                        m_noiseTexture->regenerate();
+                        m_noiseTexture->update();
                     }
                     
                     if (ImGui::SliderInt("Octaves", &m_noiseOctaves, 1, 8))
                     {
                         m_noiseTexture->setOctaves(m_noiseOctaves);
-                        m_noiseTexture->regenerate();
+                        m_noiseTexture->update();
                     }
                     
                     if (ImGui::SliderFloat("Persistence", &m_noisePersistence, 0.1f, 0.9f))
                     {
                         m_noiseTexture->setPersistence(m_noisePersistence);
-                        m_noiseTexture->regenerate();
+                        m_noiseTexture->update();
                     }
                     
                     if (ImGui::SliderFloat("Lacunarity", &m_noiseLacunarity, 1.0f, 4.0f))
                     {
                         m_noiseTexture->setLacunarity(m_noiseLacunarity);
-                        m_noiseTexture->regenerate();
+                        m_noiseTexture->update();
                     }
                     
                     if (ImGui::ColorEdit4("Color Low", m_noiseColorLow))
@@ -275,7 +275,7 @@ public:
                             glm::vec4(m_noiseColorLow[0], m_noiseColorLow[1], m_noiseColorLow[2], m_noiseColorLow[3]),
                             glm::vec4(m_noiseColorHigh[0], m_noiseColorHigh[1], m_noiseColorHigh[2], m_noiseColorHigh[3])
                         );
-                        m_noiseTexture->regenerate();
+                        m_noiseTexture->update();
                     }
                     
                     if (ImGui::ColorEdit4("Color High", m_noiseColorHigh))
@@ -284,7 +284,7 @@ public:
                             glm::vec4(m_noiseColorLow[0], m_noiseColorLow[1], m_noiseColorLow[2], m_noiseColorLow[3]),
                             glm::vec4(m_noiseColorHigh[0], m_noiseColorHigh[1], m_noiseColorHigh[2], m_noiseColorHigh[3])
                         );
-                        m_noiseTexture->regenerate();
+                        m_noiseTexture->update();
                     }
                 }
                 else if (m_currentTextureType == 2) // Gradient
@@ -295,9 +295,9 @@ public:
                     if (ImGui::Combo("Gradient Type", &m_gradientType, gradientTypes, 2))
                     {
                         m_gradientTexture->setType(m_gradientType == 0 ? 
-                            GPUGradientTexture::Type::Linear : 
-                            GPUGradientTexture::Type::Radial);
-                        m_gradientTexture->regenerate();
+                            GpuGradientTexture::Type::Linear : 
+                            GpuGradientTexture::Type::Radial);
+                        m_gradientTexture->update();
                     }
                     
                     if (m_gradientType == 0) // Linear
@@ -305,7 +305,7 @@ public:
                         if (ImGui::SliderAngle("Angle", &m_gradientAngle))
                         {
                             m_gradientTexture->setAngle(m_gradientAngle);
-                            m_gradientTexture->regenerate();
+                            m_gradientTexture->update();
                         }
                     }
                     else // Radial
@@ -313,7 +313,7 @@ public:
                         if (ImGui::SliderFloat2("Center", m_gradientCenter, 0.0f, 1.0f))
                         {
                             m_gradientTexture->setCenter(glm::vec2(m_gradientCenter[0], m_gradientCenter[1]));
-                            m_gradientTexture->regenerate();
+                            m_gradientTexture->update();
                         }
                     }
                     
@@ -323,7 +323,7 @@ public:
                             glm::vec4(m_gradientColorStart[0], m_gradientColorStart[1], m_gradientColorStart[2], m_gradientColorStart[3]),
                             glm::vec4(m_gradientColorEnd[0], m_gradientColorEnd[1], m_gradientColorEnd[2], m_gradientColorEnd[3])
                         );
-                        m_gradientTexture->regenerate();
+                        m_gradientTexture->update();
                     }
                     
                     if (ImGui::ColorEdit4("End Color", m_gradientColorEnd))
@@ -332,7 +332,7 @@ public:
                             glm::vec4(m_gradientColorStart[0], m_gradientColorStart[1], m_gradientColorStart[2], m_gradientColorStart[3]),
                             glm::vec4(m_gradientColorEnd[0], m_gradientColorEnd[1], m_gradientColorEnd[2], m_gradientColorEnd[3])
                         );
-                        m_gradientTexture->regenerate();
+                        m_gradientTexture->update();
                     }
                 }
 
@@ -357,8 +357,18 @@ public:
                     
                     m_gradientType = 0;
                     m_gradientAngle = 0.0f;
-                    
-                    m_currentTexture->regenerate();
+
+                    m_checkerTexture->setCheckerSize(m_checkerSize);
+                    m_checkerTexture->setColors(
+                        glm::vec4(m_checkerColor1[0], m_checkerColor1[1], m_checkerColor1[2], m_checkerColor1[3]),
+                        glm::vec4(m_checkerColor2[0], m_checkerColor2[1], m_checkerColor2[2], m_checkerColor2[3]));
+                    m_noiseTexture->setScale(m_noiseScale);
+                    m_noiseTexture->setOctaves(m_noiseOctaves);
+                    m_noiseTexture->setPersistence(m_noisePersistence);
+                    m_noiseTexture->setLacunarity(m_noiseLacunarity);
+                    m_gradientTexture->setType(GpuGradientTexture::Type::Linear);
+                    m_gradientTexture->setAngle(m_gradientAngle);
+                    m_currentTexture->update();
                 }
             }
             ImGui::End();

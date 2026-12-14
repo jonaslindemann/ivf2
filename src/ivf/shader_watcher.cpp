@@ -11,11 +11,18 @@
 
 namespace ivf {
 
-void ShaderWatcher::watch(ProgramPtr program, std::string vertPath, std::string fragPath)
+Result<void> ShaderWatcher::watch(ProgramPtr program, std::string vertPath, std::string fragPath)
 {
+    if (!program)
+        return makeError(ErrorCode::InvalidArgument, "watch(): no program", "ShaderWatcher");
+    for (const auto &path : {vertPath, fragPath})
+        if (!std::filesystem::exists(path))
+            return makeError(ErrorCode::FileNotFound, "Cannot watch '" + path + "': file not found", "ShaderWatcher");
+
     // Don't double-register the same program
-    for (auto& e : m_entries)
-        if (e.program == program) return;
+    for (auto &e : m_entries)
+        if (e.program == program)
+            return {};
 
     Entry entry;
     entry.program  = program;
@@ -25,6 +32,7 @@ void ShaderWatcher::watch(ProgramPtr program, std::string vertPath, std::string 
         {entry.vertPath, entry.fragPath}, [entry] { return tryReload(entry); },
         entry.vertPath + " / " + entry.fragPath);
     m_entries.push_back(std::move(entry));
+    return {};
 }
 
 void ShaderWatcher::unwatch(ProgramPtr program)
@@ -50,38 +58,37 @@ void ShaderWatcher::update(float dt, float checkInterval)
     RenderContext::currentOrFallback()->resourceWatcher()->update(dt, checkInterval);
 }
 
-bool ShaderWatcher::tryReload(const Entry& e)
+Result<void> ShaderWatcher::tryReload(const Entry &e)
 {
+    // Errors are logged by ResourceWatcher (with the message) and passed to its callback
     auto vert = std::make_shared<VertexShader>(e.vertPath);
-    if (!vert->read()) {
-        ivf::logError(ivf::logStr("Cannot read: ", e.vertPath), "ShaderWatcher");
-        return false;
-    }
-    if (!vert->compile()) {
-        ivf::logError(ivf::logStr("Vertex compile error: ", e.vertPath), "ShaderWatcher");
-        return false;
-    }
+    if (!vert->read())
+        return silentError(ErrorCode::ReadFailed, "cannot read " + e.vertPath);
+    if (!vert->compile())
+        return silentError(ErrorCode::CompileFailed, e.vertPath + ": " + vert->infoLog());
 
     auto frag = std::make_shared<FragmentShader>(e.fragPath);
-    if (!frag->read()) {
-        ivf::logError(ivf::logStr("Cannot read: ", e.fragPath), "ShaderWatcher");
-        return false;
-    }
-    if (!frag->compile()) {
-        ivf::logError(ivf::logStr("Fragment compile error: ", e.fragPath), "ShaderWatcher");
-        return false;
-    }
+    if (!frag->read())
+        return silentError(ErrorCode::ReadFailed, "cannot read " + e.fragPath);
+    if (!frag->compile())
+        return silentError(ErrorCode::CompileFailed, e.fragPath + ": " + frag->infoLog());
+
+    // Link a separate program first: Program::link() replaces the GL program, so a failed link
+    // of the watched one would leave it without a working program
+    auto test = Program::create();
+    test->setName(e.program->name() + " (reload test)");
+    test->addShader(vert);
+    test->addShader(frag);
+    if (!test->link())
+        return silentError(ErrorCode::LinkFailed, e.vertPath + " / " + e.fragPath + ": " + test->infoLog());
 
     e.program->clear();
     e.program->addShader(vert);
     e.program->addShader(frag);
+    if (!e.program->link())
+        return silentError(ErrorCode::LinkFailed, e.vertPath + " / " + e.fragPath + ": " + e.program->infoLog());
 
-    if (!e.program->link()) {
-        ivf::logError(ivf::logStr("Link error for: ", e.vertPath, " / ", e.fragPath), "ShaderWatcher");
-        return false;
-    }
-
-    return true;
+    return {};
 }
 
 } // namespace ivf

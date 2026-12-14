@@ -339,7 +339,10 @@ public:
     ///@}
 
     /**
-     * @brief Add a post-processing effect to the scene.
+     * @brief Add a post-processing effect to the scene, after the ones added before.
+     *
+     * Loads the effect if it is not loaded yet (Effect::load()). An effect whose shaders do
+     * not compile is logged and not added; call Effect::load() first to react to that.
      * @param effect Shared pointer to the effect.
      */
     void addEffect(ivf::EffectPtr effect);

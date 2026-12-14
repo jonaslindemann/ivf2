@@ -261,14 +261,14 @@ void ivfui::GLFWSceneWindow::addUiWindow(ivfui::UiWindowPtr uiWindow)
 
 void ivfui::GLFWSceneWindow::addEffect(ivf::EffectPtr effect)
 {
-    if (!effect || !effect->program())
+    if (!effect)
     {
-        // Not loaded, or its shader failed to compile (the reason is logged when it was loaded).
-        ivf::logError("Effect '" + (effect ? effect->name() : std::string("null")) +
-                          "' has no shader program and is not added. Was load() called?",
-                      "GLFWSceneWindow");
+        ivf::logError("addEffect(): no effect", "GLFWSceneWindow");
         return;
     }
+    // Not loaded yet: load it here. A failure is logged by load(); the effect is left out.
+    if (!effect->program() && !effect->load())
+        return;
 
     m_effects.push_back(effect);
     m_postProcessor->addEffect(effect->program(), effect->prePassProgram());

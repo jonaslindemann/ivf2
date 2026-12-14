@@ -73,8 +73,9 @@ std::shared_ptr<ShaderMaterial> ShaderMaterial::createFromFiles(const std::strin
 {
     auto program = RenderContext::currentOrFallback()->shaders()->compileProgramFromFiles(vertPath, fragPath, name, false);
     auto material = checkedMaterial(program);
+    // The files were just compiled, so they exist; an error would be logged by watch()
     if (material && watch)
-        RenderContext::currentOrFallback()->shaderWatcher()->watch(*program, vertPath, fragPath);
+        static_cast<void>(RenderContext::currentOrFallback()->shaderWatcher()->watch(*program, vertPath, fragPath));
     return material;
 }
 

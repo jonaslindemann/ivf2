@@ -526,11 +526,10 @@ template <typename Cls> void bindWindowImage(Cls &cls)
             "add_effect",
             [](Window &self, std::shared_ptr<ivf::Effect> effect) {
                 open(self);
-                effect->load(); // also again: the program belongs to this window
-                if (!effect->program())
-                    throw IvfError(ivf::Error{ivf::ErrorCode::CompileFailed,
-                                              "The shader of the effect did not compile; the log has the compiler's "
-                                              "messages"});
+                // Loaded again also when loaded before: the program belongs to this window
+                if (auto loaded = effect->load(); !loaded)
+                    throw IvfError(ivf::Error{loaded.error().code, loaded.error().message +
+                                                                       "; the log has the compiler's messages"});
                 self.setRenderToTexture(true);
                 self.addEffect(effect);
             },

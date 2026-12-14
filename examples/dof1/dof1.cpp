@@ -81,7 +81,6 @@ public:
         }
 
         m_dof = DepthOfFieldEffect::create();
-        m_dof->load();
         addEffect(m_dof);
         setRenderToTexture(true);
 

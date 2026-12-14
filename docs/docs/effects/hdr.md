@@ -58,7 +58,6 @@ A tone mapping other than `None`, or FXAA, switches render to texture on by itse
 
 ```cpp
 auto bloom = ivf::MipBloomEffect::create();
-bloom->load();
 bloom->setThreshold(1.0f);    // only values brighter than white glow
 bloom->setToneMapping(false); // the window maps the result
 addEffect(bloom);

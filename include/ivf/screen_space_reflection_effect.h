@@ -24,7 +24,6 @@ namespace ivf {
  * auto ssr = ScreenSpaceReflectionEffect::create();
  * ssr->setStrength(0.5f);
  * ssr->setRoughness(0.2f);
- * ssr->load();
  * addEffect(ssr);
  * @endcode
  */

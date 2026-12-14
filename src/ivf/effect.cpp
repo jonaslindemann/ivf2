@@ -51,9 +51,13 @@ std::string ivf::Effect::name() const
     return m_name;
 }
 
-void ivf::Effect::load()
+Result<void> ivf::Effect::load()
 {
     doLoad();
+    if (!m_program)
+        return makeError(ErrorCode::CompileFailed,
+                         "Effect '" + m_name + "': its shader program did not compile or link", "Effect");
+    return {};
 }
 
 void ivf::Effect::use()

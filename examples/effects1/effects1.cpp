@@ -205,7 +205,6 @@ public:
 
         auto blurEffect = BlurEffect::create();
         blurEffect->setBlurRadius(2.0);
-        blurEffect->load();
 
         // Tint effect
 
@@ -214,45 +213,38 @@ public:
         tintEffect->setTintColor(glm::vec3(1.2, 0.9, 0.7));
         tintEffect->setTintStrength(0.5);
         tintEffect->setGrayScaleWeights(glm::vec3(0.299, 0.587, 0.114));
-        tintEffect->load();
 
         // Film grain effect
 
         auto filmgrainEffect = FilmgrainEffect::create();
         filmgrainEffect->setNoiseIntensity(0.5);
         filmgrainEffect->setGrainBlending(0.5);
-        filmgrainEffect->load();
 
         // Chromatic aberration effect
 
         auto chromaticEffect = ChromaticEffect::create();
         chromaticEffect->setOffset(0.01f);
-        chromaticEffect->load();
 
         // Vignette effect
 
         auto vignetteEffect = VignetteEffect::create();
         vignetteEffect->setSize(1.0);
         vignetteEffect->setSmoothness(0.7f);
-        vignetteEffect->load();
 
         // Bloom effect
 
         auto bloomEffect = BloomEffect::create();
         bloomEffect->setThreshold(1.0);
         bloomEffect->setIntensity(1.0);
-        bloomEffect->load();
 
         // Dithering effect
 
         auto ditheringEffect = DitheringEffect::create();
-        ditheringEffect->load();
 
         // Pixelation effect
 
         auto pixelationEffect = PixelationEffect::create();
         pixelationEffect->setPixelSize(4.0);
-        pixelationEffect->load();
 
         // Wave distortion effect
 
@@ -260,21 +252,18 @@ public:
         waveDistortionEffect->setFrequency(10.0f);
         waveDistortionEffect->setAmplitude(0.01f);
         waveDistortionEffect->setSpeed(1.0f);
-        waveDistortionEffect->load();
 
         // Swirl effect
 
         auto swirlEffect = SwirlEffect::create();
         swirlEffect->setRadius(0.5f);
         swirlEffect->setAngle(3.14159f);
-        swirlEffect->load();
 
         // Kaleidoscope effect
 
         auto kaleidoscopeEffect = KaleidoscopeEffect::create();
         kaleidoscopeEffect->setSegments(6.0f);
         kaleidoscopeEffect->setRotation(0.0f);
-        kaleidoscopeEffect->load();
 
         // Glitch effect
 
@@ -282,7 +271,6 @@ public:
         glitchEffect->setIntensity(0.05f);
         glitchEffect->setBlockSize(0.05f);
         glitchEffect->setSpeed(4.0f);
-        glitchEffect->load();
 
         // Scanline effect
 
@@ -290,13 +278,11 @@ public:
         scanlineEffect->setLineSpacing(4.0f);
         scanlineEffect->setLineIntensity(0.4f);
         scanlineEffect->setScrollSpeed(0.0f);
-        scanlineEffect->load();
 
         // Posterize effect
 
         auto posterizeEffect = PosterizeEffect::create();
         posterizeEffect->setLevels(4.0f);
-        posterizeEffect->load();
 
         // Color grading effect
 
@@ -306,7 +292,6 @@ public:
         colorGradingEffect->setHighlights(glm::vec3(0.5f, 0.5f, 0.6f));
         colorGradingEffect->setContrast(1.1f);
         colorGradingEffect->setSaturation(1.2f);
-        colorGradingEffect->load();
 
         // Night vision effect
 
@@ -314,7 +299,6 @@ public:
         nightVisionEffect->setNoiseIntensity(0.05f);
         nightVisionEffect->setGlowStrength(0.3f);
         nightVisionEffect->setPhosphorColor(glm::vec3(0.1f, 1.0f, 0.1f));
-        nightVisionEffect->load();
 
         // Feedback / trails effect
 
@@ -323,13 +307,11 @@ public:
         feedbackEffect->setZoom(1.02f);
         feedbackEffect->setRotation(0.01f);
         feedbackEffect->setColorDecay(glm::vec3(0.98f));
-        feedbackEffect->load();
 
         // Motion blur effect
 
         auto motionBlurEffect = MotionBlurEffect::create();
         motionBlurEffect->setBlendFactor(0.7f);
-        motionBlurEffect->load();
 
         // Halftone effect
 
@@ -337,7 +319,6 @@ public:
         halftoneEffect->setDotSize(6.0f);
         halftoneEffect->setAngle(0.0f);
         halftoneEffect->setGrayscale(false);
-        halftoneEffect->load();
 
         // Add effects to the window (order matters for compositing)
 

@@ -8,11 +8,16 @@
 #include <ivf/gl.h>
 #include <ivf/instanced_mesh_node.h>
 #include <ivf/nodes.h>
+#include <ivf/resource_watcher.h>
+#include <ivf/shader_watcher.h>
 #include <ivf/skybox.h>
 #include <ivf/tint_effect.h>
 #include <ivfui/glfw_application.h>
 #include <ivfui/glfw_scene_window.h>
 
+#include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <stdexcept>
 #include <string>
 
@@ -183,7 +188,7 @@ IVF_TEST(prepare_allows_setup_without_a_subclass)
     // What is set up before the first frame stays, and nothing is created twice
     lights->clearLights();
     auto bloom = ivf::TintEffect::create();
-    bloom->load();
+    IVF_CHECK(bloom->load().has_value());
     window->setRenderToTexture(true);
     window->addEffect(bloom);
     IVF_CHECK(window->prepare());
@@ -201,7 +206,7 @@ IVF_TEST(gl_objects_outlive_their_window)
     auto texture = ivf::Texture::create();
     texture->setImage(1, 1, 3, red);
     auto tint = ivf::TintEffect::create();
-    tint->load();
+    IVF_CHECK(tint->load().has_value());
     auto environment = ivf::EnvironmentMap::create();
     ivf::SkySettings settings;
     settings.width = 64;
@@ -426,6 +431,78 @@ IVF_TEST(removed_windows_are_freed)
     app->removeWindow(window);
     window.reset();
     IVF_CHECK(weak.expired());
+}
+
+IVF_TEST(shader_reload_keeps_the_program_when_a_save_is_broken)
+{
+    namespace fs = std::filesystem;
+    auto window = makeWindow();
+    IVF_CHECK(window->prepare());
+    window->makeCurrent();
+    auto ctx = window->renderContext();
+
+    const auto vert = (fs::temp_directory_path() / "ivf2_test_reload.vert").string();
+    const auto frag = (fs::temp_directory_path() / "ivf2_test_reload.frag").string();
+    int saves = 0;
+    auto save = [&](const std::string &path, const char *source) {
+        std::ofstream(path) << source;
+        // A later modification time than any before (quick writes can get the same one)
+        fs::last_write_time(path, fs::file_time_type::clock::now() + std::chrono::seconds(10 + 2 * ++saves));
+    };
+    save(vert, "#version 330 core\nlayout(location = 0) in vec3 aPos;\n"
+               "void main() { gl_Position = vec4(aPos, 1.0); }\n");
+    const char *good = "#version 330 core\nout vec4 fragColor;\nvoid main() { fragColor = vec4(1.0); }\n";
+    save(frag, good);
+
+    auto program = ctx->shaders()->compileProgramFromFiles(vert, frag, "reload_test", false);
+    IVF_CHECK(program.has_value());
+    if (!program)
+        return;
+    auto *shaders = ctx->shaderWatcher();
+    IVF_CHECK(!shaders->watch(*program, vert, "ivf2_no_such_file.frag").has_value());
+    IVF_CHECK(!shaders->watch(nullptr, vert, frag).has_value());
+    IVF_CHECK(shaders->watch(*program, vert, frag).has_value());
+
+    auto *watcher = ctx->resourceWatcher();
+    ivf::Result<void> last;
+    int attempts = 0;
+    watcher->setOnReload([&](const std::string &, const ivf::Result<void> &result) {
+        last = result;
+        ++attempts;
+    });
+    auto linked = [&] {
+        GLint status = GL_FALSE;
+        if (glIsProgram((*program)->id()))
+            glGetProgramiv((*program)->id(), GL_LINK_STATUS, &status);
+        return status == GL_TRUE;
+    };
+    auto reload = [&](const char *source) {
+        save(frag, source);
+        watcher->check(); // changed
+        watcher->check(); // settled: reloaded
+    };
+
+    // A compile error: the error has the compiler's message, the program is unchanged
+    const GLuint before = (*program)->id();
+    reload("#version 330 core\nout vec4 fragColor;\nvoid main() { fragColor = vec4(1.0) }\n");
+    IVF_CHECK(attempts == 1 && !last && last.error().code == ivf::ErrorCode::CompileFailed);
+    IVF_CHECK(!last && !last.error().message.empty());
+    IVF_CHECK((*program)->id() == before && linked());
+
+    // A link error (a shader without main() compiles but does not link): the program still works
+    reload("#version 330 core\nout vec4 fragColor;\nvoid shade() { fragColor = vec4(1.0); }\n");
+    IVF_CHECK(attempts == 2 && !last && last.error().code == ivf::ErrorCode::LinkFailed);
+    IVF_CHECK((*program)->id() == before && linked());
+
+    // A good save is reloaded into the same Program object
+    reload(good);
+    IVF_CHECK(attempts == 3 && last.has_value());
+    IVF_CHECK(linked());
+
+    watcher->setOnReload(ivf::ResourceWatcher::ReloadCallback{});
+    shaders->clear();
+    fs::remove(vert);
+    fs::remove(frag);
 }
 
 int main()

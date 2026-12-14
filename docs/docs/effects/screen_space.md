@@ -23,7 +23,6 @@ Ambient light reaches open surfaces from all sides, but less of it gets into cor
 setRenderToTexture(true);
 auto ssao = ivf::SsaoEffect::create();
 ssao->setRadius(0.5f);   // world units: the size of the creases that darken
-ssao->load();
 addEffect(ssao);
 ```
 
@@ -51,7 +50,6 @@ For each pixel of a reflecting surface, `ScreenSpaceReflectionEffect` follows th
 auto ssr = ivf::ScreenSpaceReflectionEffect::create();
 ssr->setStrength(0.7f);
 ssr->setRoughness(0.1f);
-ssr->load();
 addEffect(ssr);
 ```
 

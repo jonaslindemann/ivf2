@@ -136,26 +136,21 @@ public:
         auto openingTint = TintEffect::create();
         openingTint->setTintColor(glm::vec3(1.12f, 0.94f, 0.72f));
         openingTint->setTintStrength(0.22f);
-        openingTint->load();
 
         auto openingVignette = VignetteEffect::create();
         openingVignette->setSize(0.95f);
         openingVignette->setSmoothness(0.55f);
-        openingVignette->load();
 
         auto buildBloom = BloomEffect::create();
         buildBloom->setThreshold(0.85f);
         buildBloom->setIntensity(0.55f);
-        buildBloom->load();
 
         auto finaleChromatic = ChromaticEffect::create();
         finaleChromatic->setOffset(0.006f);
-        finaleChromatic->load();
 
         auto finaleVignette = VignetteEffect::create();
         finaleVignette->setSize(0.78f);
         finaleVignette->setSmoothness(0.38f);
-        finaleVignette->load();
 
         m_timeline = SceneTimeline::create();
         m_timeline->setLoop(true);

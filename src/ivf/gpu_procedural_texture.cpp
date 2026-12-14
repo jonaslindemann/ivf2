@@ -6,24 +6,26 @@
 #include <ivf/logger.h>
 #include <ivf/utils.h>
 
+#include <string>
+
 using namespace ivf;
 
 // ============================================================================
-// GPUProceduralTexture Base Class
+// GpuProceduralTexture Base Class
 // ============================================================================
 
-GPUProceduralTexture::GPUProceduralTexture()
+GpuProceduralTexture::GpuProceduralTexture()
     : Texture()
 {
     createQuad();
 }
 
-GPUProceduralTexture::~GPUProceduralTexture()
+GpuProceduralTexture::~GpuProceduralTexture()
 {
     cleanup();
 }
 
-void GPUProceduralTexture::createQuad()
+void GpuProceduralTexture::createQuad()
 {
     // Fullscreen quad vertices: position (xyz) + texcoord (uv)
     float quadVertices[] = {
@@ -63,10 +65,10 @@ void GPUProceduralTexture::createQuad()
     
     glBindVertexArray(0);
     
-    GL_ERR_END("GPUProceduralTexture::createQuad()");
+    GL_ERR_END("GpuProceduralTexture::createQuad()");
 }
 
-void GPUProceduralTexture::cleanup()
+void GpuProceduralTexture::cleanup()
 {
     if (m_fbo != 0) {
         glDeleteFramebuffers(1, &m_fbo);
@@ -81,7 +83,7 @@ void GPUProceduralTexture::cleanup()
     }
 }
 
-void GPUProceduralTexture::setSize(int width, int height)
+void GpuProceduralTexture::setSize(int width, int height)
 {
     if (width != m_width || height != m_height) {
         m_width = width;
@@ -90,17 +92,17 @@ void GPUProceduralTexture::setSize(int width, int height)
     }
 }
 
-void GPUProceduralTexture::setNeedsRegeneration(bool flag)
+void GpuProceduralTexture::setNeedsRegeneration(bool flag)
 {
     m_needsRegeneration = flag;
 }
 
-void GPUProceduralTexture::setGeneratorShader(ProgramPtr shader)
+void GpuProceduralTexture::setGeneratorShader(ProgramPtr shader)
 {
     m_generatorShader = shader;
 }
 
-void GPUProceduralTexture::setTime(float time)
+void GpuProceduralTexture::setTime(float time)
 {
     if (m_time != time) {
         m_time = time;
@@ -108,14 +110,21 @@ void GPUProceduralTexture::setTime(float time)
     }
 }
 
-void GPUProceduralTexture::regenerate()
+void GpuProceduralTexture::update()
 {
-    if (!m_generatorShader) {
-        logErrorfc("GPUProceduralTexture", "No generator shader set");
-        return;
+    if (m_needsRegeneration)
+        static_cast<void>(regenerate()); // an error is logged by regenerate()
+}
+
+Result<void> GpuProceduralTexture::regenerate()
+{
+    if (!m_generatorShader)
+    {
+        m_needsRegeneration = false; // reported once, not every update()
+        return makeError(ErrorCode::InvalidArgument, "No generator shader set", "GpuProceduralTexture");
     }
-    
-    logInfofc("GPUProceduralTexture", "Regenerating GPU texture: {}x{}", m_width, m_height);
+
+    logDebugfc("GpuProceduralTexture", "Regenerating GPU texture: {}x{}", m_width, m_height);
     
     // Save current OpenGL state
     GLint oldFBO;
@@ -147,10 +156,12 @@ void GPUProceduralTexture::regenerate()
     // Check FBO status
     GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
     if (status != GL_FRAMEBUFFER_COMPLETE) {
-        logErrorfc("GPUProceduralTexture", "Framebuffer not complete: {}", status);
         glBindFramebuffer(GL_FRAMEBUFFER, oldFBO);
-        GL_ERR_END("GPUProceduralTexture::regenerate() - FBO error");
-        return;
+        GL_ERR_END("GpuProceduralTexture::regenerate() - FBO error");
+        m_needsRegeneration = false; // reported once, not every update()
+        return makeError(ErrorCode::NotSupported,
+                         "Framebuffer not complete (status " + std::to_string(status) + ")",
+                         "GpuProceduralTexture");
     }
     
     // Set viewport to texture size
@@ -191,19 +202,18 @@ void GPUProceduralTexture::regenerate()
     glViewport(oldViewport[0], oldViewport[1], oldViewport[2], oldViewport[3]);
     glUseProgram(oldProgram);
     
-    GL_ERR_END("GPUProceduralTexture::regenerate()");
+    GL_ERR_END("GpuProceduralTexture::regenerate()");
     
     m_needsRegeneration = false;
-    
-    logInfofc("GPUProceduralTexture", "GPU texture generation complete");
+    return {};
 }
 
 // ============================================================================
-// GPUCheckerboardTexture
+// GpuCheckerboardTexture
 // ============================================================================
 
-GPUCheckerboardTexture::GPUCheckerboardTexture()
-    : GPUProceduralTexture()
+GpuCheckerboardTexture::GpuCheckerboardTexture()
+    : GpuProceduralTexture()
 {
     // Create and compile procedural shader
     auto vertShader = VertexShader::create();
@@ -215,7 +225,7 @@ GPUCheckerboardTexture::GPUCheckerboardTexture()
     fragShader->compile();
     
     auto program = Program::create();
-    program->setName("GPUCheckerboardShader");
+    program->setName("GpuCheckerboardShader");
     program->addShader(vertShader);
     program->addShader(fragShader);
     program->link();
@@ -223,25 +233,25 @@ GPUCheckerboardTexture::GPUCheckerboardTexture()
     setGeneratorShader(program);
 }
 
-std::shared_ptr<GPUCheckerboardTexture> GPUCheckerboardTexture::create()
+std::shared_ptr<GpuCheckerboardTexture> GpuCheckerboardTexture::create()
 {
-    return std::make_shared<GPUCheckerboardTexture>();
+    return std::make_shared<GpuCheckerboardTexture>();
 }
 
-void GPUCheckerboardTexture::setColors(const glm::vec4 &color1, const glm::vec4 &color2)
+void GpuCheckerboardTexture::setColors(const glm::vec4 &color1, const glm::vec4 &color2)
 {
     m_color1 = color1;
     m_color2 = color2;
     m_needsRegeneration = true;
 }
 
-void GPUCheckerboardTexture::setCheckerSize(float size)
+void GpuCheckerboardTexture::setCheckerSize(float size)
 {
     m_checkerSize = size;
     m_needsRegeneration = true;
 }
 
-void GPUCheckerboardTexture::setShaderUniforms()
+void GpuCheckerboardTexture::setShaderUniforms()
 {
     m_generatorShader->uniformVec4("color1", m_color1);
     m_generatorShader->uniformVec4("color2", m_color2);
@@ -249,11 +259,11 @@ void GPUCheckerboardTexture::setShaderUniforms()
 }
 
 // ============================================================================
-// GPUNoiseTexture
+// GpuNoiseTexture
 // ============================================================================
 
-GPUNoiseTexture::GPUNoiseTexture()
-    : GPUProceduralTexture()
+GpuNoiseTexture::GpuNoiseTexture()
+    : GpuProceduralTexture()
 {
     // Create and compile procedural shader
     auto vertShader = VertexShader::create();
@@ -265,7 +275,7 @@ GPUNoiseTexture::GPUNoiseTexture()
     fragShader->compile();
     
     auto program = Program::create();
-    program->setName("GPUNoiseShader");
+    program->setName("GpuNoiseShader");
     program->addShader(vertShader);
     program->addShader(fragShader);
     program->link();
@@ -273,43 +283,43 @@ GPUNoiseTexture::GPUNoiseTexture()
     setGeneratorShader(program);
 }
 
-std::shared_ptr<GPUNoiseTexture> GPUNoiseTexture::create()
+std::shared_ptr<GpuNoiseTexture> GpuNoiseTexture::create()
 {
-    return std::make_shared<GPUNoiseTexture>();
+    return std::make_shared<GpuNoiseTexture>();
 }
 
-void GPUNoiseTexture::setScale(float scale)
+void GpuNoiseTexture::setScale(float scale)
 {
     m_scale = scale;
     m_needsRegeneration = true;
 }
 
-void GPUNoiseTexture::setOctaves(int octaves)
+void GpuNoiseTexture::setOctaves(int octaves)
 {
     m_octaves = octaves;
     m_needsRegeneration = true;
 }
 
-void GPUNoiseTexture::setPersistence(float persistence)
+void GpuNoiseTexture::setPersistence(float persistence)
 {
     m_persistence = persistence;
     m_needsRegeneration = true;
 }
 
-void GPUNoiseTexture::setLacunarity(float lacunarity)
+void GpuNoiseTexture::setLacunarity(float lacunarity)
 {
     m_lacunarity = lacunarity;
     m_needsRegeneration = true;
 }
 
-void GPUNoiseTexture::setColorRange(const glm::vec4 &colorLow, const glm::vec4 &colorHigh)
+void GpuNoiseTexture::setColorRange(const glm::vec4 &colorLow, const glm::vec4 &colorHigh)
 {
     m_colorLow = colorLow;
     m_colorHigh = colorHigh;
     m_needsRegeneration = true;
 }
 
-void GPUNoiseTexture::setShaderUniforms()
+void GpuNoiseTexture::setShaderUniforms()
 {
     m_generatorShader->uniformVec4("colorLow", m_colorLow);
     m_generatorShader->uniformVec4("colorHigh", m_colorHigh);
@@ -320,11 +330,11 @@ void GPUNoiseTexture::setShaderUniforms()
 }
 
 // ============================================================================
-// GPUGradientTexture
+// GpuGradientTexture
 // ============================================================================
 
-GPUGradientTexture::GPUGradientTexture()
-    : GPUProceduralTexture()
+GpuGradientTexture::GpuGradientTexture()
+    : GpuProceduralTexture()
 {
     // Create and compile procedural shader
     auto vertShader = VertexShader::create();
@@ -336,7 +346,7 @@ GPUGradientTexture::GPUGradientTexture()
     fragShader->compile();
     
     auto program = Program::create();
-    program->setName("GPUGradientShader");
+    program->setName("GpuGradientShader");
     program->addShader(vertShader);
     program->addShader(fragShader);
     program->link();
@@ -344,37 +354,37 @@ GPUGradientTexture::GPUGradientTexture()
     setGeneratorShader(program);
 }
 
-std::shared_ptr<GPUGradientTexture> GPUGradientTexture::create()
+std::shared_ptr<GpuGradientTexture> GpuGradientTexture::create()
 {
-    return std::make_shared<GPUGradientTexture>();
+    return std::make_shared<GpuGradientTexture>();
 }
 
-void GPUGradientTexture::setType(Type type)
+void GpuGradientTexture::setType(Type type)
 {
     m_type = type;
     m_needsRegeneration = true;
 }
 
-void GPUGradientTexture::setColors(const glm::vec4 &colorStart, const glm::vec4 &colorEnd)
+void GpuGradientTexture::setColors(const glm::vec4 &colorStart, const glm::vec4 &colorEnd)
 {
     m_colorStart = colorStart;
     m_colorEnd = colorEnd;
     m_needsRegeneration = true;
 }
 
-void GPUGradientTexture::setAngle(float angle)
+void GpuGradientTexture::setAngle(float angle)
 {
     m_angle = angle;
     m_needsRegeneration = true;
 }
 
-void GPUGradientTexture::setCenter(const glm::vec2 &center)
+void GpuGradientTexture::setCenter(const glm::vec2 &center)
 {
     m_center = center;
     m_needsRegeneration = true;
 }
 
-void GPUGradientTexture::setShaderUniforms()
+void GpuGradientTexture::setShaderUniforms()
 {
     m_generatorShader->uniformVec4("colorStart", m_colorStart);
     m_generatorShader->uniformVec4("colorEnd", m_colorEnd);

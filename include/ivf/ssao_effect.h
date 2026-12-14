@@ -19,7 +19,6 @@ namespace ivf {
  * auto ssao = SsaoEffect::create();
  * ssao->setRadius(0.5f);     // world units: size of the creases that get darker
  * ssao->setIntensity(1.0f);
- * ssao->load();
  * addEffect(ssao);
  * @endcode
  *

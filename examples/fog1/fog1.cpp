@@ -77,7 +77,6 @@ public:
         }
 
         m_fog = FogEffect::create();
-        m_fog->load();
         addEffect(m_fog);
         setRenderToTexture(true);
 

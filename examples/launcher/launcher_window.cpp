@@ -153,7 +153,6 @@ int LauncherWindow::onSetup()
     setRenderToTexture(true);
     setMsaaSamples(4);
     m_ssao = ivf::SsaoEffect::create();
-    m_ssao->load();
     addEffect(m_ssao);
 
     m_builder = std::make_unique<CorridorBuilder>(m_catalog);

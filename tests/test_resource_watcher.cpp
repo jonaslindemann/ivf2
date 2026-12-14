@@ -55,7 +55,7 @@ IVF_TEST(reloads_once_the_file_has_settled)
     const auto file = tempFile("ivf2_test_watch.txt", "one");
 
     int calls = 0;
-    watcher->watch({file}, [&] { ++calls; return true; }, "text");
+    watcher->watch({file}, [&]() -> Result<void> { ++calls; return {}; }, "text");
     IVF_CHECK(watcher->size() == 1);
 
     watcher->check();
@@ -91,15 +91,22 @@ IVF_TEST(failed_reloads_wait_for_the_next_save)
 
     int calls = 0;
     std::string lastName;
-    bool lastOk = true;
-    watcher->setOnReload([&](const std::string &name, bool ok) { lastName = name; lastOk = ok; });
-    watcher->watch({file}, [&] { ++calls; return false; }, "broken");
+    Result<void> lastResult;
+    watcher->setOnReload([&](const std::string &name, const Result<void> &result) {
+        lastName = name;
+        lastResult = result;
+    });
+    watcher->watch(
+        {file}, [&]() -> Result<void> { ++calls; return silentError(ErrorCode::InvalidData, "line 3: bad value"); },
+        "broken");
 
     touch(file);
     watcher->check();
     watcher->check();
     IVF_CHECK(calls == 1);
-    IVF_CHECK(!lastOk && lastName == "broken");
+    IVF_CHECK(!lastResult && lastName == "broken");
+    IVF_CHECK(!lastResult && lastResult.error().code == ErrorCode::InvalidData &&
+              lastResult.error().message == "line 3: bad value"); // the reason reaches the callback
     IVF_CHECK(watcher->reloadCount() == 0);
     watcher->check();
     IVF_CHECK(calls == 1); // not retried until the file changes again
@@ -121,13 +128,13 @@ IVF_TEST(several_files_unwatch_update_and_enabled)
     const auto b = tempFile("ivf2_test_watch_b.txt", "b");
 
     int calls = 0;
-    const auto id = watcher->watch({a, b}, [&] { ++calls; return true; });
+    const auto id = watcher->watch({a, b}, [&]() -> Result<void> { ++calls; return {}; });
     touch(b); // either file
     watcher->check();
     watcher->check();
     IVF_CHECK(calls == 1);
 
-    IVF_CHECK(watcher->reloadNow(id));
+    IVF_CHECK(watcher->reloadNow(id).has_value());
     IVF_CHECK(calls == 2);
 
     // update() checks at the interval; disabled, it does nothing
@@ -148,10 +155,10 @@ IVF_TEST(several_files_unwatch_update_and_enabled)
     watcher->check();
     watcher->check();
     IVF_CHECK(calls == 3);
-    IVF_CHECK(!watcher->reloadNow(id));
+    IVF_CHECK(!watcher->reloadNow(id).has_value());
 
     // A missing file is skipped, not reloaded
-    watcher->watch({"ivf2_no_such_file.txt"}, [&] { ++calls; return true; });
+    watcher->watch({"ivf2_no_such_file.txt"}, [&]() -> Result<void> { ++calls; return {}; });
     watcher->check();
     watcher->check();
     IVF_CHECK(calls == 3);

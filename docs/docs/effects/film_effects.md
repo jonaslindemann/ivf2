@@ -1,6 +1,6 @@
 # Film and Distortion Effects
 
-These effects imitate cameras, lenses and screens, or bend the image in ways that are hard to get any other way. All of them follow the pattern from the [overview](index.md): create, set parameters, `load()`, `addEffect()`. Effects with a speed or noise parameter animate on their own using the scene time.
+These effects imitate cameras, lenses and screens, or bend the image in ways that are hard to get any other way. All of them follow the pattern from the [overview](index.md): create, set parameters, `addEffect()`. Effects with a speed or noise parameter animate on their own using the scene time.
 
 ## Film and lens
 
@@ -100,7 +100,6 @@ feedback->setFeedbackAmount(0.9f);
 feedback->setZoom(1.01f);          // zoom in a little each frame
 feedback->setRotation(0.005f);     // radians per frame
 feedback->setColorDecay({0.98f, 0.95f, 0.9f});
-feedback->load();
 addEffect(feedback);
 ```
 

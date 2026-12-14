@@ -40,7 +40,6 @@ class MyWindow : public ivfui::GLFWSceneWindow {
         // ... the scene ...
         auto bloom = ivf::BloomEffect::create();
         bloom->setName("Bloom"); // the target id becomes "effect:Bloom"
-        bloom->load();
         addEffect(bloom);
 
         m_midi = ivfmidi::ControlSurface::create(*this, "assets/my_bindings.json");

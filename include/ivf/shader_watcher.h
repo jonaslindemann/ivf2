@@ -6,15 +6,16 @@
  *
  * @code
  * auto prog = renderContext()->shaders()->compileProgramFromFiles("vs.glsl", "fs.glsl", "myShader");
- * if (prog)
- *     renderContext()->shaderWatcher()->watch(*prog, "vs.glsl", "fs.glsl");
+ * if (prog && !renderContext()->shaderWatcher()->watch(*prog, "vs.glsl", "fs.glsl"))
+ *     return -1; // a file is missing
  *
  * // In update loop (GLFWSceneWindow calls this automatically):
  * renderContext()->shaderWatcher()->update(dt);
  * @endcode
  *
  * On a file change, the watcher recompiles both shaders in place. If compilation
- * or linking fails the old program is kept and the error is logged.
+ * or linking fails the old program is kept and the error (with the compiler's messages) is
+ * logged and passed to ResourceWatcher::setOnReload()'s callback.
  * If it succeeds, the existing ProgramPtr's GL program is replaced transparently.
  *
  * The files are watched by the context's ResourceWatcher (ivf/resource_watcher.h), which
@@ -22,6 +23,7 @@
  */
 
 #include <ivf/program.h>
+#include <ivf/result.h>
 
 #include <cstdint>
 #include <filesystem>
@@ -42,8 +44,10 @@ public:
      * @param program  The program to keep updated.
      * @param vertPath Path to the vertex shader source file.
      * @param fragPath Path to the fragment shader source file.
+     * @return InvalidArgument without a program, FileNotFound if a file does not exist.
+     *         Watching a program again does nothing.
      */
-    void watch(ProgramPtr program, std::string vertPath, std::string fragPath);
+    [[nodiscard]] Result<void> watch(ProgramPtr program, std::string vertPath, std::string fragPath);
 
     /**
      * @brief Unwatch a specific program.
@@ -73,7 +77,7 @@ private:
 
     std::vector<Entry> m_entries;
 
-    static bool tryReload(const Entry& e);
+    static Result<void> tryReload(const Entry &e);
 };
 
 } // namespace ivf

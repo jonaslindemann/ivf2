@@ -16,7 +16,6 @@ Blurs the whole image evenly. Useful for dreamy backgrounds or as a transition, 
 ```cpp
 auto blur = ivf::BlurEffect::create();
 blur->setBlurRadius(2.0f);
-blur->load();
 addEffect(blur);
 ```
 
@@ -46,7 +45,6 @@ m_bloom = ivf::MipBloomEffect::create();
 m_bloom->setThreshold(0.6f);
 m_bloom->setIntensity(0.8f);
 m_bloom->setSpread(0.75f);
-m_bloom->load();
 addEffect(m_bloom);   // add last
 ```
 
@@ -70,7 +68,6 @@ auto dof = ivf::DepthOfFieldEffect::create();
 dof->setFocusDistance(8.0f);
 dof->setFocusRange(1.5f);
 dof->setBlurRange(6.0f);
-dof->load();
 addEffect(dof);
 ```
 
@@ -95,7 +92,6 @@ auto fog = ivf::FogEffect::create();
 fog->setColor({0.05f, 0.04f, 0.10f});
 fog->setDensity(0.08f);
 fog->setHeightFalloff(0.6f);
-fog->load();
 addEffect(fog);
 ```
 

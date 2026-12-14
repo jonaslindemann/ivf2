@@ -117,7 +117,6 @@ public:
 
         // Bloom on the HDR image; the window tone maps once, at the end
         m_bloom = MipBloomEffect::create();
-        m_bloom->load();
         m_bloom->setThreshold(1.0f);
         m_bloom->setIntensity(1.2f);
         m_bloom->setSpread(0.85f);

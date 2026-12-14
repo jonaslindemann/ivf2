@@ -180,8 +180,8 @@ public:
         lights->apply();
 
         auto *watcher = renderContext()->resourceWatcher();
-        watcher->setOnReload([this](const std::string &name, bool ok) {
-            m_log.push_front((ok ? "Reloaded " : "FAILED (old kept) ") + fs::path(name).filename().string());
+        watcher->setOnReload([this](const std::string &name, const ivf::Result<void> &result) {
+            m_log.push_front((result ? "Reloaded " : "FAILED (old kept) ") + fs::path(name).filename().string());
             if (m_log.size() > 8)
                 m_log.pop_back();
         });

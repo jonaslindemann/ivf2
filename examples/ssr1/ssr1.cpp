@@ -106,13 +106,11 @@ public:
         setRenderToTexture(true);
         m_ssao = SsaoEffect::create();
         m_ssao->setIntensity(0.8f);
-        m_ssao->load();
         addEffect(m_ssao);
 
         m_ssr = ScreenSpaceReflectionEffect::create();
         m_ssr->setStrength(0.7f);
         m_ssr->setRoughness(0.1f);
-        m_ssr->load();
         addEffect(m_ssr);
 
         cameraManipulator()->setCameraPosition({1.5f, 2.2f, 7.5f});

@@ -36,9 +36,9 @@ private:
     BoxPtr m_gradientBox;
     
     // GPU Procedural Textures
-    GPUCheckerboardTexturePtr m_checkerTexture;
-    GPUNoiseTexturePtr m_noiseTexture;
-    GPUGradientTexturePtr m_gradientTexture;
+    GpuCheckerboardTexturePtr m_checkerTexture;
+    GpuNoiseTexturePtr m_noiseTexture;
+    GpuGradientTexturePtr m_gradientTexture;
     
     // Materials
     MaterialPtr m_checkerMaterial;
@@ -135,20 +135,20 @@ public:
     void createProceduralTextures()
     {
         // Checkerboard Texture
-        m_checkerTexture = GPUCheckerboardTexture::create();
+        m_checkerTexture = GpuCheckerboardTexture::create();
         m_checkerTexture->setSize(512, 512);
         m_checkerTexture->setColors(
             glm::vec4(m_checkerColor1[0], m_checkerColor1[1], m_checkerColor1[2], m_checkerColor1[3]),
             glm::vec4(m_checkerColor2[0], m_checkerColor2[1], m_checkerColor2[2], m_checkerColor2[3])
         );
         m_checkerTexture->setCheckerSize(m_checkerSize);
-        m_checkerTexture->regenerate();
+        m_checkerTexture->update();
         
         // Set texture unit to 0 for proper binding
         m_checkerTexture->setTexUnit(0);
 
         // Noise Texture
-        m_noiseTexture = GPUNoiseTexture::create();
+        m_noiseTexture = GpuNoiseTexture::create();
         m_noiseTexture->setSize(512, 512);
         m_noiseTexture->setScale(m_noiseScale);
         m_noiseTexture->setOctaves(m_noiseOctaves);
@@ -158,21 +158,21 @@ public:
             glm::vec4(m_noiseColorLow[0], m_noiseColorLow[1], m_noiseColorLow[2], m_noiseColorLow[3]),
             glm::vec4(m_noiseColorHigh[0], m_noiseColorHigh[1], m_noiseColorHigh[2], m_noiseColorHigh[3])
         );
-        m_noiseTexture->regenerate();
+        m_noiseTexture->update();
         
         // Set texture unit to 0 for proper binding
         m_noiseTexture->setTexUnit(0);
 
         // Gradient Texture
-        m_gradientTexture = GPUGradientTexture::create();
+        m_gradientTexture = GpuGradientTexture::create();
         m_gradientTexture->setSize(512, 512);
-        m_gradientTexture->setType(GPUGradientTexture::Type::Linear);
+        m_gradientTexture->setType(GpuGradientTexture::Type::Linear);
         m_gradientTexture->setColors(
             glm::vec4(m_gradientColorStart[0], m_gradientColorStart[1], m_gradientColorStart[2], m_gradientColorStart[3]),
             glm::vec4(m_gradientColorEnd[0], m_gradientColorEnd[1], m_gradientColorEnd[2], m_gradientColorEnd[3])
         );
         m_gradientTexture->setAngle(m_gradientAngle);
-        m_gradientTexture->regenerate();
+        m_gradientTexture->update();
         
         // Set texture unit to 0 for proper binding
         m_gradientTexture->setTexUnit(0);
@@ -244,9 +244,9 @@ public:
             if (m_continuousRegeneration)
             {
                 // Regenerate every frame
-                m_checkerTexture->regenerate();
-                m_noiseTexture->regenerate();
-                m_gradientTexture->regenerate();
+                m_checkerTexture->update();
+                m_noiseTexture->update();
+                m_gradientTexture->update();
             }
             else
             {
@@ -255,9 +255,9 @@ public:
                 if (m_frameCounter >= m_regenerationInterval)
                 {
                     m_frameCounter = 0;
-                    m_checkerTexture->regenerate();
-                    m_noiseTexture->regenerate();
-                    m_gradientTexture->regenerate();
+                    m_checkerTexture->update();
+                    m_noiseTexture->update();
+                    m_gradientTexture->update();
                 }
             }
         }
@@ -287,13 +287,13 @@ public:
             glm::vec4(m_gradientColorStart[0], m_gradientColorStart[1], m_gradientColorStart[2], m_gradientColorStart[3]),
             glm::vec4(m_gradientColorEnd[0], m_gradientColorEnd[1], m_gradientColorEnd[2], m_gradientColorEnd[3])
         );
-        m_gradientTexture->setType(m_gradientType == 0 ? GPUGradientTexture::Type::Linear : GPUGradientTexture::Type::Radial);
+        m_gradientTexture->setType(m_gradientType == 0 ? GpuGradientTexture::Type::Linear : GpuGradientTexture::Type::Radial);
         m_gradientTexture->setAngle(m_gradientAngle);
 
-        // Force regeneration
-        m_checkerTexture->regenerate();
-        m_noiseTexture->regenerate();
-        m_gradientTexture->regenerate();
+        // Generate again (the setters marked the textures as changed)
+        m_checkerTexture->update();
+        m_noiseTexture->update();
+        m_gradientTexture->update();
     }
 
     void onUpdate() override

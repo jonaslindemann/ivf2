@@ -175,7 +175,6 @@ int SolarWindow::onSetup()
     // HDR output: bloom around the suns, ACES tone mapping
 
     m_bloom = MipBloomEffect::create();
-    m_bloom->load();
     m_bloom->setToneMapping(false);
     m_bloom->setIntensity(m_settings.bloom);
     this->addEffect(m_bloom);

@@ -8,6 +8,11 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 
 ## [Unreleased]
 
+### Added
+
+- `GpuProceduralTexture::update()` generates the texture again only if a setting changed (call it
+  every frame); `needsRegeneration()`.
+
 ### Changed
 
 - **Breaking:** `Material::apply()` and `unapply()` take the `RenderContext &` being drawn into
@@ -15,6 +20,27 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
   materials use it instead of `RenderContext::currentOrFallback()`. Custom materials change
   their overrides to the new signature and use `context.shaders()`, `context.lights()`, ... A
   call of the old form does not compile, so no override is skipped unnoticed.
+- **Breaking:** `Effect::load()` returns `ivf::Result<void>` (`CompileFailed` if the effect has no
+  shader program afterwards). `GLFWSceneWindow::addEffect()` loads effects that are not loaded yet
+  (and leaves out, with a logged error, those that fail), so `load()` is no longer needed before
+  it; call it to react to a failure.
+- **Breaking:** `GpuProceduralTexture::regenerate()` returns `ivf::Result<void>` (no generator
+  shader, unusable framebuffer) and logs at debug level instead of info.
+- `GPUProceduralTexture`, `GPUCheckerboardTexture`, `GPUNoiseTexture` and `GPUGradientTexture` (and
+  their `...Ptr` aliases) are renamed `GpuProceduralTexture`, ...; the old names are deprecated
+  aliases.
+- **Breaking:** `ShaderWatcher::watch()` returns `ivf::Result<void>` (no program, missing file).
+  `ResourceWatcher`'s reload functions return `ivf::Result<void>` (`ReloadFunction`), its
+  `setOnReload()` callback gets the `const ivf::Result<void> &` (`ReloadCallback`), so the
+  reason of a failed reload (for shaders the compiler's messages) reaches it, and `reloadNow()`
+  returns the result. Reload functions returning `bool` and callbacks taking `bool` still work
+  through deprecated overloads.
+
+### Fixed
+
+- A shader reload whose new version did not link left the watched program without a working
+  OpenGL program; the new version is now linked separately first, and the old one kept.
+- `textures3`: "Reset to Defaults" applies the defaults to the textures.
 
 ## [2.0.0-beta.4] - 2026-12-13
 

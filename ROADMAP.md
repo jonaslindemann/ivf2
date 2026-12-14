@@ -67,10 +67,17 @@ Open (decided December 2026; each on its own branch; renames keep `[[deprecated]
    - f. A review of the public headers (abbreviations in names, `typedef`, `get` prefixes,
      `const`, `[[nodiscard]]` on `Result`, string parameters; clang-tidy
      `readability-identifier-naming`), including names the Python bindings work around. Found
-     so far: `Texture::load()` and `GltfModel::reload()` return `Result` without
-     `[[nodiscard]]` (MSVC's `std::expected` warns anyway, GCC and Clang do not); the low-level
-     `Shader::compile()`/`read()` and `Program::link()` return `bool` (keep, or `Result` with the
-     info log).
+     *Done* (December 2026): `using` everywhere, `[[nodiscard]]` on all `Result` functions,
+     `const` getters; abbreviations as words (`PbrMaterial`, `GlBase`, `loadHdr()`, ...; `GLFW*`
+     kept, decided), CamelCase enum values, `sm*`/`mm*` and the raw-pointer manager aliases
+     deprecated (all with deprecated aliases); `Result` for file I/O and shaders (`Shader`,
+     `Program::link()`, `writePng()`/`writeHdr()`, the ivfmusic loaders; device functions such as
+     `AudioManager::init()` and `MidiController::openPort()` stay `bool`, decided). Strings by
+     value where they are kept are allowed (CONTRIBUTING.md). Left for 2.x:
+     `GLFWWindow::width()`/`height()` are not `const` (they return the framebuffer size and
+     update the stored size as they do; a pure getter and an explicit update would be cleaner),
+     `TextNode::textWidth()`/`textHeight()` compute lazily; clang-tidy
+     `readability-identifier-naming` as a CI job (with the other clang-tidy checks).
 2. **Python:** windows on a real Mac (`first_scene.py`, `run()` on the main thread, `render()` on
    Retina displays, notebooks, Ctrl+C, the stock shaders on OpenGL 4.1); a release check script
    that installs the wheel from TestPyPI and runs `python/tests`, the examples and the notebook

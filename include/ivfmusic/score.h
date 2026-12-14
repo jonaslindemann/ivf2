@@ -5,6 +5,8 @@
  * @brief Note events of a composition, and envelopes derived from them.
  */
 
+#include <ivf/result.h>
+
 #include <string>
 #include <string_view>
 #include <vector>
@@ -86,10 +88,18 @@ public:
     /**
      * @brief Load a score file. Supported: Renoise (.xrns), when built with IVF2_WITH_RENOISE.
      * @param path File path.
-     * @param error Receives a description when loading fails.
-     * @return true on success.
+     * @return Nothing, or UnsupportedFormat, ReadFailed or InvalidData; not logged (the caller reports it).
      */
-    bool load(const std::string &path, std::string *error = nullptr);
+    [[nodiscard]] ivf::Result<void> load(const std::string &path);
+
+    /** @brief Before 2.0: bool and an error string. */
+    [[deprecated("Use the overload returning ivf::Result")]] bool load(const std::string &path, std::string *error)
+    {
+        auto result = load(path);
+        if (!result && error)
+            *error = result.error().message;
+        return result.has_value();
+    }
 
     void clear();
 

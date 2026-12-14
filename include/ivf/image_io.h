@@ -9,6 +9,8 @@
  * statically linked assimp), and users of ivf do not need stb headers.
  */
 
+#include <ivf/result.h>
+
 namespace ivf {
 
 /**
@@ -53,14 +55,14 @@ const char *imageFailureReason();
 /**
  * @brief Write pixel data to a PNG file.
  * @param strideBytes Bytes between rows; may be negative to write bottom-up data.
- * @return true on success.
+ * @return Nothing, or WriteFailed (logged).
  */
-bool writePng(const char *filename, int width, int height, int channels, const void *data, int strideBytes);
+[[nodiscard]] Result<void> writePng(const char *filename, int width, int height, int channels, const void *data, int strideBytes);
 
 /**
  * @brief Write 32-bit float pixels (top row first) to a Radiance HDR (.hdr) file.
- * @return true on success.
+ * @return Nothing, or WriteFailed (logged).
  */
-bool writeHdr(const char *filename, int width, int height, int channels, const float *data);
+[[nodiscard]] Result<void> writeHdr(const char *filename, int width, int height, int channels, const float *data);
 
 } // namespace ivf

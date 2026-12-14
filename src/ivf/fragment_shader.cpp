@@ -25,7 +25,7 @@ std::shared_ptr<FragmentShader> ivf::FragmentShader::create(const std::string &f
     return std::make_shared<FragmentShader>(filename);
 }
 
-bool FragmentShader::compile()
+Result<void> FragmentShader::compile()
 {
     // Delete existing shader if any
     
@@ -70,7 +70,8 @@ bool FragmentShader::compile()
     }
 
     if (result == GL_FALSE)
-        return false;
+        return silentError(ErrorCode::CompileFailed,
+                           "Fragment shader failed to compile" + (m_infoLog.empty() ? std::string() : ": " + m_infoLog));
 
-    return true;
+    return {};
 }

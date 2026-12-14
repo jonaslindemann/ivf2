@@ -5,6 +5,7 @@
  * @brief Named parameters keyed by bar position, for continuous scene changes over a song.
  */
 
+#include <ivf/result.h>
 #include <ivf/tween.h>
 
 #include <glm/glm.hpp>
@@ -93,7 +94,16 @@ public:
      * On error the current contents are kept, so a typo while editing does not
      * reset a running scene.
      */
-    bool loadFile(const std::string &path, std::string *error = nullptr);
+    [[nodiscard]] ivf::Result<void> loadFile(const std::string &path);
+
+    /** @brief Before 2.0: bool and an error string. */
+    [[deprecated("Use the overload returning ivf::Result")]] bool loadFile(const std::string &path, std::string *error)
+    {
+        auto result = loadFile(path);
+        if (!result && error)
+            *error = result.error().message;
+        return result.has_value();
+    }
 
     /**
      * @brief Reload the file loaded with loadFile() if it changed on disk.
@@ -111,7 +121,16 @@ public:
      * GLFWMusicSceneWindow therefore saves recordings to a separate take file.
      * The automation then refers to @p path, so reloadIfChanged() watches it.
      */
-    bool saveFile(const std::string &path, std::string *error = nullptr);
+    [[nodiscard]] ivf::Result<void> saveFile(const std::string &path);
+
+    /** @brief Before 2.0: bool and an error string. */
+    [[deprecated("Use the overload returning ivf::Result")]] bool saveFile(const std::string &path, std::string *error)
+    {
+        auto result = saveFile(path);
+        if (!result && error)
+            *error = result.error().message;
+        return result.has_value();
+    }
 
     void clear();
 

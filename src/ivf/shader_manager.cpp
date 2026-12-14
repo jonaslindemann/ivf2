@@ -128,9 +128,8 @@ Result<ProgramPtr> ShaderManager::compileProgramFromFiles(const std::string &ver
             return makeError(ErrorCode::FileNotFound, "Shader program '" + name + "': file '" + file + "' not found",
                              "ShaderManager");
         shader.setFilename(file);
-        if (!shader.read())
-            return makeError(ErrorCode::ReadFailed, "Shader program '" + name + "': could not read '" + file + "'",
-                             "ShaderManager");
+        if (auto read = shader.read(); !read) // logged by read()
+            return silentError(ErrorCode::ReadFailed, "Shader program '" + name + "': " + read.error().message);
         return {};
     };
 

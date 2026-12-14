@@ -121,8 +121,8 @@ int GLFWMusicSceneWindow::onSetup()
     int beatsPerBar = m_config.beatsPerBar;
     if (!m_config.scoreFile.empty())
     {
-        std::string error;
-        if (m_score.load(m_config.resolve(m_config.scoreFile), &error))
+        auto loaded = m_score.load(m_config.resolve(m_config.scoreFile));
+        if (loaded)
         {
             ivf::logInfo("Loaded " + m_config.scoreFile + ": " + std::to_string(m_score.tracks().size()) +
                              " tracks, " + std::to_string(m_score.bpm()) + " BPM",
@@ -139,7 +139,7 @@ int GLFWMusicSceneWindow::onSetup()
         }
         else
         {
-            ivf::logError(error, "GLFWMusicSceneWindow");
+            ivf::logError(loaded.error().message, "GLFWMusicSceneWindow");
         }
     }
     m_transport.setTempo(bpm > 0.0 ? bpm : 120.0, m_config.firstBeat, beatsPerBar);
@@ -273,10 +273,15 @@ void GLFWMusicSceneWindow::loadAutomation()
     if (!m_config.automationFile.empty())
     {
         automationPath = m_config.resolve(m_config.automationFile);
-        if (m_baseAutomation.loadFile(automationPath, &m_automationError))
+        if (auto loaded = m_baseAutomation.loadFile(automationPath))
+        {
             ivf::logInfo("Loaded automation " + automationPath, "GLFWMusicSceneWindow");
+        }
         else
+        {
+            m_automationError = loaded.error().message;
             ivf::logError(m_automationError, "GLFWMusicSceneWindow");
+        }
     }
 
     // Takes are saved next to the automation file, in the project when it is read from there
@@ -290,11 +295,10 @@ void GLFWMusicSceneWindow::loadAutomation()
     std::error_code ec;
     if (std::filesystem::exists(m_takePath, ec))
     {
-        std::string error;
-        if (m_take.loadFile(m_takePath, &error))
+        if (auto loaded = m_take.loadFile(m_takePath))
             ivf::logInfo("Loaded take " + m_takePath, "GLFWMusicSceneWindow");
         else
-            ivf::logError(error, "GLFWMusicSceneWindow");
+            ivf::logError(loaded.error().message, "GLFWMusicSceneWindow");
     }
 
     m_automation = m_baseAutomation;
@@ -427,10 +431,9 @@ void GLFWMusicSceneWindow::setRecording(bool recording)
 
     Automation before = m_take;
     const std::vector<std::string> changed = m_recorder.commit(m_take);
-    std::string error;
-    if (!m_take.saveFile(m_takePath, &error))
+    if (auto saved = m_take.saveFile(m_takePath); !saved)
     {
-        ivf::logError("Take not saved: " + error, "GLFWMusicSceneWindow");
+        ivf::logError("Take not saved: " + saved.error().message, "GLFWMusicSceneWindow");
         m_take = std::move(before);
         return;
     }
@@ -449,12 +452,11 @@ void GLFWMusicSceneWindow::undoTake()
 {
     if (!m_hasTakeUndo)
         return;
-    std::string error;
     Automation current = m_take;
     m_take = m_takeUndo;
-    if (!m_take.saveFile(m_takePath, &error))
+    if (auto saved = m_take.saveFile(m_takePath); !saved)
     {
-        ivf::logError("Take not restored: " + error, "GLFWMusicSceneWindow");
+        ivf::logError("Take not restored: " + saved.error().message, "GLFWMusicSceneWindow");
         m_take = std::move(current);
         return;
     }

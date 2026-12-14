@@ -155,7 +155,16 @@ public:
      *
      * On error the current bindings are kept.
      */
-    bool loadFile(const std::string &path, std::string *error = nullptr);
+    [[nodiscard]] ivf::Result<void> loadFile(const std::string &path);
+
+    /** @brief Before 2.0: bool and an error string. */
+    [[deprecated("Use the overload returning ivf::Result")]] bool loadFile(const std::string &path, std::string *error)
+    {
+        auto result = loadFile(path);
+        if (!result && error)
+            *error = result.error().message;
+        return result.has_value();
+    }
 
     /** @brief Reload the file loaded with loadFile() if it changed on disk. */
     bool reloadIfChanged(std::string *error = nullptr);

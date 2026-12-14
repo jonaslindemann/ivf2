@@ -64,7 +64,7 @@ IVF_TEST(hdr_files_round_trip)
     settings.width = 64;
     const auto image = EnvironmentMap::skyImage(settings);
     const std::string path = (std::filesystem::temp_directory_path() / "ivf2_test_sky.hdr").string();
-    IVF_CHECK(writeHdr(path.c_str(), 64, 32, 3, image.data()));
+    IVF_CHECK(writeHdr(path.c_str(), 64, 32, 3, image.data()).has_value());
 
     int w = 0, h = 0, channels = 0;
     float *data = loadImageF(path.c_str(), &w, &h, &channels, 3);

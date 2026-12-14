@@ -74,14 +74,18 @@ const char *imageFailureReason()
     return stbi_failure_reason();
 }
 
-bool writePng(const char *filename, int width, int height, int channels, const void *data, int strideBytes)
+Result<void> writePng(const char *filename, int width, int height, int channels, const void *data, int strideBytes)
 {
-    return stbi_write_png(filename, width, height, channels, data, strideBytes) != 0;
+    if (stbi_write_png(filename, width, height, channels, data, strideBytes) == 0)
+        return makeError(ErrorCode::WriteFailed, std::string("Could not write '") + filename + "'", "ImageIO");
+    return {};
 }
 
-bool writeHdr(const char *filename, int width, int height, int channels, const float *data)
+Result<void> writeHdr(const char *filename, int width, int height, int channels, const float *data)
 {
-    return stbi_write_hdr(filename, width, height, channels, data) != 0;
+    if (stbi_write_hdr(filename, width, height, channels, data) == 0)
+        return makeError(ErrorCode::WriteFailed, std::string("Could not write '") + filename + "'", "ImageIO");
+    return {};
 }
 
 } // namespace ivf

@@ -71,10 +71,10 @@ void FrameWriter::workerLoop()
 
         // glReadPixels delivers the bottom row first; a negative stride flips it
         const int stride = job.width * 3;
-        bool ok = ivf::writePng(job.path.c_str(), job.width, job.height, 3,
-                                 job.rgb.data() + (job.height - 1) * stride, -stride);
-        if (!ok)
-            ivf::logError("Could not write frame: " + job.path, "FrameWriter");
+        // A failure is logged by writePng()
+        const bool ok = ivf::writePng(job.path.c_str(), job.width, job.height, 3,
+                                      job.rgb.data() + (job.height - 1) * stride, -stride)
+                            .has_value();
 
         lock.lock();
         --m_active;

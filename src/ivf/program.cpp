@@ -42,7 +42,7 @@ size_t Program::shaderCount() const
     return m_shaders.size();
 }
 
-bool Program::link()
+Result<void> Program::link()
 {
     if (m_id != static_cast<GLuint>(-1))
         m_glOwner.release([id = m_id]() { glDeleteProgram(id); });
@@ -108,7 +108,10 @@ bool Program::link()
             applyUniformDefaults(m_id, shader->uniformDefaults());
     }
 
-    return result == GL_TRUE;
+    if (result != GL_TRUE)
+        return silentError(ErrorCode::LinkFailed, "Program '" + m_name + "' failed to link" +
+                                                      (m_infoLog.empty() ? std::string() : ": " + m_infoLog));
+    return {};
 }
 
 const std::string &Program::infoLog() const

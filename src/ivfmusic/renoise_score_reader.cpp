@@ -81,19 +81,16 @@ bool RenoiseScoreReader::available()
     return true;
 }
 
-bool RenoiseScoreReader::read(const std::string &path, Score &score, std::string *error)
+ivf::Result<void> RenoiseScoreReader::read(const std::string &path, Score &score)
 {
     std::string xml;
-    if (!readZipEntry(path, "Song.xml", xml, error))
-        return false;
+    std::string error;
+    if (!readZipEntry(path, "Song.xml", xml, &error))
+        return ivf::silentError(ivf::ErrorCode::ReadFailed, error);
 
     pugi::xml_document doc;
     if (auto result = doc.load_buffer(xml.data(), xml.size()); !result)
-    {
-        if (error)
-            *error = std::string("Invalid Song.xml: ") + result.description();
-        return false;
-    }
+        return ivf::silentError(ivf::ErrorCode::InvalidData, std::string("Invalid Song.xml: ") + result.description());
 
     const pugi::xml_node root = doc.child("RenoiseSong");
     const pugi::xml_node global = root.child("GlobalSongData");
@@ -128,9 +125,8 @@ bool RenoiseScoreReader::read(const std::string &path, Score &score, std::string
         const int patternIndex = entry.child("Pattern").text().as_int(-1);
         if (patternIndex < 0 || patternIndex >= int(patterns.size()))
         {
-            if (error)
-                *error = "Sequence refers to missing pattern " + std::to_string(patternIndex);
-            return false;
+            return ivf::silentError(ivf::ErrorCode::InvalidData,
+                                    "Sequence refers to missing pattern " + std::to_string(patternIndex));
         }
         const pugi::xml_node pattern = patterns[patternIndex];
         const int numLines = pattern.child("NumberOfLines").text().as_int(64);
@@ -230,7 +226,7 @@ bool RenoiseScoreReader::read(const std::string &path, Score &score, std::string
                         "RenoiseScoreReader");
 
     score = std::move(result);
-    return true;
+    return {};
 }
 
 #else // IVF2_WITH_RENOISE
@@ -242,11 +238,10 @@ bool RenoiseScoreReader::available()
     return false;
 }
 
-bool RenoiseScoreReader::read(const std::string &path, Score &, std::string *error)
+ivf::Result<void> RenoiseScoreReader::read(const std::string &path, Score &)
 {
-    if (error)
-        *error = "Cannot read " + path + ": ivf2 was built without Renoise support (IVF2_WITH_RENOISE=OFF)";
-    return false;
+    return ivf::silentError(ivf::ErrorCode::NotSupported,
+                            "Cannot read " + path + ": ivf2 was built without Renoise support (IVF2_WITH_RENOISE=OFF)");
 }
 
 #endif // IVF2_WITH_RENOISE

@@ -63,18 +63,16 @@ float ScoreTrack::envelope(double time, const AdsrShape &shape) const
     return value;
 }
 
-bool Score::load(const std::string &path, std::string *error)
+ivf::Result<void> Score::load(const std::string &path)
 {
     std::string extension = std::filesystem::path(path).extension().string();
     std::transform(extension.begin(), extension.end(), extension.begin(),
                    [](unsigned char c) { return char(std::tolower(c)); });
 
     if (extension == ".xrns")
-        return RenoiseScoreReader::read(path, *this, error);
+        return RenoiseScoreReader::read(path, *this);
 
-    if (error)
-        *error = "Unsupported score format: " + path;
-    return false;
+    return ivf::silentError(ivf::ErrorCode::UnsupportedFormat, "Unsupported score format: " + path);
 }
 
 void Score::clear()

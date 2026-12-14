@@ -23,7 +23,7 @@ std::shared_ptr<VertexShader> ivf::VertexShader::create(const std::string &filen
     return std::make_shared<VertexShader>(filename);
 }
 
-bool VertexShader::compile()
+Result<void> VertexShader::compile()
 {
     // Delete existing shader if any
 
@@ -68,7 +68,8 @@ bool VertexShader::compile()
     }
 
     if (result == GL_FALSE)
-        return false;
+        return silentError(ErrorCode::CompileFailed,
+                           "Vertex shader failed to compile" + (m_infoLog.empty() ? std::string() : ": " + m_infoLog));
 
-    return true;
+    return {};
 }

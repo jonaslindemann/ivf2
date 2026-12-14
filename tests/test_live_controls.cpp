@@ -61,9 +61,7 @@ IVF_TEST(live_controls_file_and_bindings)
 {
     QuietLive live;
     const auto path = writeFile("controls.json", kControls);
-    std::string error;
-    IVF_CHECK(live.loadFile(path.string(), &error));
-    IVF_CHECK(error.empty());
+    IVF_CHECK(live.loadFile(path.string()).has_value());
     IVF_CHECK(live.path() == path.string());
 
     const auto &bindings = live.bindings();
@@ -82,8 +80,8 @@ IVF_TEST(live_controls_file_and_bindings)
 
     // A broken file keeps the bindings and says why
     const auto broken = writeFile("broken.json", R"({ "bindings": [ { "cc": 1 } ] })");
-    IVF_CHECK(!live.loadFile(broken.string(), &error));
-    IVF_CHECK(!error.empty());
+    auto failed = live.loadFile(broken.string());
+    IVF_CHECK(!failed.has_value() && !failed.error().message.empty());
     IVF_CHECK(live.bindings().size() == 10);
     std::filesystem::remove(path);
     std::filesystem::remove(broken);
@@ -93,7 +91,7 @@ IVF_TEST(live_controls_combine_with_automation)
 {
     QuietLive live;
     const auto path = writeFile("combine.json", kControls);
-    IVF_CHECK(live.loadFile(path.string()));
+    IVF_CHECK(live.loadFile(path.string()).has_value());
     std::filesystem::remove(path);
 
     // Nothing moved: the automation passes through unchanged
@@ -137,7 +135,7 @@ IVF_TEST(live_controls_pickup_against_automation)
 {
     QuietLive live;
     const auto path = writeFile("pickup.json", kControls);
-    IVF_CHECK(live.loadFile(path.string()));
+    IVF_CHECK(live.loadFile(path.string()).has_value());
     std::filesystem::remove(path);
 
     // The automation says 0.5; the fader starts low and only takes over when it passes 0.5
@@ -161,7 +159,7 @@ IVF_TEST(live_controls_pads_toggles_and_events)
 {
     QuietLive live;
     const auto path = writeFile("pads.json", kControls);
-    IVF_CHECK(live.loadFile(path.string()));
+    IVF_CHECK(live.loadFile(path.string()).has_value());
     std::filesystem::remove(path);
 
     // A pad: max while held, min when released

@@ -12,7 +12,7 @@ using namespace std;
 Shader::Shader(const std::string &filename) : m_filename(filename), m_id(static_cast<GLuint>(-1))
 {
     if (filename != "")
-        this->read();
+        static_cast<void>(this->read()); // logged; compile() then fails on the empty source
 }
 
 Shader::~Shader()
@@ -44,7 +44,7 @@ const std::string ivf::Shader::source() const
     return m_shaderCode;
 }
 
-bool Shader::read()
+Result<void> Shader::read()
 {
     ifstream in(m_filename.c_str(), ios::in);
 
@@ -55,18 +55,14 @@ bool Shader::read()
         while (getline(in, line))
             m_shaderCode += line + "\n";
         in.close();
-        return true;
+        return {};
     }
-    else
-    {
-        logErrorfc("Shader", "Couldn't read {}", m_filename.c_str());
-        return false;
-    }
+    return makeError(ErrorCode::ReadFailed, "Couldn't read '" + m_filename + "'", "Shader");
 }
 
-bool Shader::compile()
+Result<void> Shader::compile()
 {
-    return false;
+    return silentError(ErrorCode::NotSupported, "Shader::compile(): use VertexShader or FragmentShader");
 }
 
 const std::string &Shader::infoLog() const

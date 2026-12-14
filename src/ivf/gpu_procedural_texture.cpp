@@ -10,6 +10,30 @@
 
 using namespace ivf;
 
+namespace {
+
+// The generator program of the built-in textures; nullptr if it does not build (the errors are
+// logged, and regenerate() reports the missing shader)
+ProgramPtr buildGeneratorShader(const std::string &name, const std::string &fragmentSource)
+{
+    auto vertShader = VertexShader::create();
+    vertShader->setSource(proc_quad_vert_shader);
+    auto fragShader = FragmentShader::create();
+    fragShader->setSource(fragmentSource);
+    if (!vertShader->compile() || !fragShader->compile())
+        return nullptr;
+
+    auto program = Program::create();
+    program->setName(name);
+    program->addShader(vertShader);
+    program->addShader(fragShader);
+    if (!program->link())
+        return nullptr;
+    return program;
+}
+
+} // namespace
+
 // ============================================================================
 // GpuProceduralTexture Base Class
 // ============================================================================
@@ -215,22 +239,7 @@ Result<void> GpuProceduralTexture::regenerate()
 GpuCheckerboardTexture::GpuCheckerboardTexture()
     : GpuProceduralTexture()
 {
-    // Create and compile procedural shader
-    auto vertShader = VertexShader::create();
-    vertShader->setSource(proc_quad_vert_shader);
-    vertShader->compile();
-    
-    auto fragShader = FragmentShader::create();
-    fragShader->setSource(proc_checkerboard_frag_shader);
-    fragShader->compile();
-    
-    auto program = Program::create();
-    program->setName("GpuCheckerboardShader");
-    program->addShader(vertShader);
-    program->addShader(fragShader);
-    program->link();
-    
-    setGeneratorShader(program);
+    setGeneratorShader(buildGeneratorShader("GpuCheckerboardShader", proc_checkerboard_frag_shader));
 }
 
 std::shared_ptr<GpuCheckerboardTexture> GpuCheckerboardTexture::create()
@@ -265,22 +274,7 @@ void GpuCheckerboardTexture::setShaderUniforms()
 GpuNoiseTexture::GpuNoiseTexture()
     : GpuProceduralTexture()
 {
-    // Create and compile procedural shader
-    auto vertShader = VertexShader::create();
-    vertShader->setSource(proc_quad_vert_shader);
-    vertShader->compile();
-    
-    auto fragShader = FragmentShader::create();
-    fragShader->setSource(proc_noise_frag_shader);
-    fragShader->compile();
-    
-    auto program = Program::create();
-    program->setName("GpuNoiseShader");
-    program->addShader(vertShader);
-    program->addShader(fragShader);
-    program->link();
-    
-    setGeneratorShader(program);
+    setGeneratorShader(buildGeneratorShader("GpuNoiseShader", proc_noise_frag_shader));
 }
 
 std::shared_ptr<GpuNoiseTexture> GpuNoiseTexture::create()
@@ -336,22 +330,7 @@ void GpuNoiseTexture::setShaderUniforms()
 GpuGradientTexture::GpuGradientTexture()
     : GpuProceduralTexture()
 {
-    // Create and compile procedural shader
-    auto vertShader = VertexShader::create();
-    vertShader->setSource(proc_quad_vert_shader);
-    vertShader->compile();
-    
-    auto fragShader = FragmentShader::create();
-    fragShader->setSource(proc_gradient_frag_shader);
-    fragShader->compile();
-    
-    auto program = Program::create();
-    program->setName("GpuGradientShader");
-    program->addShader(vertShader);
-    program->addShader(fragShader);
-    program->link();
-    
-    setGeneratorShader(program);
+    setGeneratorShader(buildGeneratorShader("GpuGradientShader", proc_gradient_frag_shader));
 }
 
 std::shared_ptr<GpuGradientTexture> GpuGradientTexture::create()

@@ -84,8 +84,12 @@ ivf::Result<Heightmap> loadHeightmap(const std::string &path)
 | `ShaderManager::loadBasicShader()`, `loadPbrShader()`, `loadBumpShader()`, `loadRenderToTextureShader()` | `Result<ProgramPtr>` |
 | `SceneSerializer::loadFile(path)` | `Result<CompositeNodePtr>` |
 | `SceneSerializer::saveFile(root, path)` | `Result<void>` |
+| `Shader::read()`, `Shader::compile()` (`VertexShader`, `FragmentShader`), `Program::link()` | `Result<void>`; compile and link errors carry the driver's output (also in `infoLog()`) |
+| `writePng(...)`, `writeHdr(...)` (`ivf/image_io.h`) | `Result<void>` |
+| `Effect::load()`, `GpuProceduralTexture::regenerate()`, `ShaderWatcher::watch()`, `ResourceWatcher::reloadNow()` | `Result<void>` |
+| ivfmusic: `Automation::loadFile(path)`/`saveFile(path)`, `LiveControls::loadFile(path)`, `Score::load(path)`, `RenoiseScoreReader::read(path, score)` | `Result<void>`, not logged (the caller reports it) |
 
-`Texture::load`, `Cubemap::load` and `FontManager::loadFace` used to return `bool` or `void`; code that uses them in a condition, `if (texture->load(...))`, compiles unchanged.
+`Texture::load`, `Cubemap::load`, `FontManager::loadFace`, `Shader::compile`, `Program::link` and `writePng` used to return `bool` or `void`; code that uses them in a condition, `if (texture->load(...))`, compiles unchanged, while `bool ok = program->link();` needs `.has_value()`. The ivfmusic functions that took a `std::string *error` keep that form as a deprecated overload (without a default argument).
 
 The `load*Shader()` functions used to return the `ProgramPtr` directly. Code that ignores the return value compiles unchanged (with a warning); code that uses it now needs `*`: `(*shaderMgr->loadBumpShader())->use()`.
 

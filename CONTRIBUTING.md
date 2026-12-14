@@ -62,7 +62,11 @@ options.
 - Classes are created through `ClassName::create(...)` returning `std::shared_ptr`
   (`using ClassNamePtr = std::shared_ptr<ClassName>`); factories are `[[nodiscard]]`.
 - Getters are named after the property and are `const` when they only read (`texture()`),
-  setters are `setX()`. Strings are passed as `const std::string &` or `std::string_view`.
+  setters are `setX()`. Strings are passed as `const std::string &` or `std::string_view`, or
+  by value where the function keeps them (`std::string message`, moved into place). Names
+  spell abbreviations as words (`PbrMaterial`, `GlBase`, `loadHdr()`, `setUvRegion()`) and enum
+  values in CamelCase. `[[nodiscard]]` on functions returning `Result` (GCC and Clang do not
+  warn without it).
 - Expected failures (missing files, bad formats, shader compile errors) return
   `ivf::Result<T>` and are created with `ivf::makeError(...)`; exceptions are only for
   programming errors.

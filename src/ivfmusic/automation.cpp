@@ -111,12 +111,10 @@ bool Automation::parseEasing(std::string_view name, ivf::Easing &easing, bool &s
     return true;
 }
 
-bool Automation::loadFile(const std::string &path, std::string *error)
+ivf::Result<void> Automation::loadFile(const std::string &path)
 {
-    auto fail = [&](const std::string &message) {
-        if (error)
-            *error = path + ": " + message;
-        return false;
+    auto fail = [&](const std::string &message) -> ivf::Result<void> {
+        return ivf::silentError(ivf::ErrorCode::InvalidData, path + ": " + message);
     };
 
     std::ifstream file(path);
@@ -192,7 +190,7 @@ bool Automation::loadFile(const std::string &path, std::string *error)
     std::error_code ec;
     loaded.m_fileTime = std::filesystem::last_write_time(path, ec);
     *this = std::move(loaded);
-    return true;
+    return {};
 }
 
 bool Automation::reloadIfChanged(std::string *error)
@@ -208,10 +206,13 @@ bool Automation::reloadIfChanged(std::string *error)
     // Remember the time even on failure, so a broken file is reported once per save
     m_fileTime = time;
     const std::string path = m_path;
-    return loadFile(path, error);
+    auto loaded = loadFile(path);
+    if (!loaded && error)
+        *error = loaded.error().message;
+    return loaded.has_value();
 }
 
-bool Automation::saveFile(const std::string &path, std::string *error)
+ivf::Result<void> Automation::saveFile(const std::string &path)
 {
     // Values to float precision; positions with more digits, so keys just before a bar stay distinct
     auto number = [](double value, bool position = false) {
@@ -282,9 +283,7 @@ bool Automation::saveFile(const std::string &path, std::string *error)
         std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
         if (!file || !(file << out.str()) || !file.flush())
         {
-            if (error)
-                *error = path + ": cannot write";
-            return false;
+            return ivf::silentError(ivf::ErrorCode::WriteFailed, path + ": cannot write");
         }
     }
     std::error_code ec;
@@ -297,14 +296,12 @@ bool Automation::saveFile(const std::string &path, std::string *error)
     }
     if (ec)
     {
-        if (error)
-            *error = path + ": " + ec.message();
-        return false;
+        return ivf::silentError(ivf::ErrorCode::WriteFailed, path + ": " + ec.message());
     }
 
     m_path = path;
     m_fileTime = std::filesystem::last_write_time(path, ec);
-    return true;
+    return {};
 }
 
 void Automation::clear()

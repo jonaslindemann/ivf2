@@ -83,9 +83,9 @@ public:
 
     /**
      * @brief Link the attached shaders into a complete program.
-     * @return bool True if linking succeeded.
+     * @return Nothing, or LinkFailed with the linker output (also logged and kept in infoLog()).
      */
-    bool link();
+    [[nodiscard]] Result<void> link();
 
     /**
      * @brief Linker output (errors and warnings) of the last link(); empty if there was none.

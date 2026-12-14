@@ -39,6 +39,35 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 - **Breaking:** `ivf` (`ivf2::core`) no longer uses ImGui. `DebugDraw::flush()` projects the text
   labels into the window and `DebugDraw::labels()` returns them; `GLFWSceneWindow` draws them.
   `DebugDraw::drawUi()` is removed: other hosts draw `labels()` themselves.
+- **Breaking:** `Shader::read()`, `Shader::compile()` (overridden by `VertexShader` and
+  `FragmentShader`; subclasses change their overrides) and `Program::link()` return
+  `ivf::Result<void>`; compile and link errors carry the driver's output. `ivf::writePng()` and
+  `writeHdr()` return `ivf::Result<void>` (`WriteFailed`, logged). Conditions such as
+  `if (!program->link())` compile unchanged.
+- **Breaking:** ivfmusic's `Automation::loadFile()`/`saveFile()`, `LiveControls::loadFile()`,
+  `Score::load()` and `RenoiseScoreReader::read()` return `ivf::Result<void>`; the forms with a
+  `std::string *error` are deprecated overloads (now without a default argument).
+- Names spell abbreviations as words: `PBRMaterial` → `PbrMaterial`, `PBRMeshNode` →
+  `PbrMeshNode`, `GLBase` → `GlBase`, `setPBRMaterial()` → `setPbrMaterial()`,
+  `ShaderManager::loadPBRShader()` → `loadPbrShader()`, `Program::uniformUInt()` →
+  `uniformUint()`, `Billboard::setUVRegion()` → `setUvRegion()`, `setAOMap()`/`setAO()` →
+  `setAoMap()`/`setAo()`, `Texture::loadHDR()` → `loadHdr()`, `lerpHSV()` → `lerpHsv()`,
+  `enable/disableGLDebugOutput()` → `enable/disableGlDebugOutput()`,
+  `setAutoCalcBBox()`/`autoCalcBBox()` → `setAutoCalcBoundingBox()`/`autoCalcBoundingBox()`;
+  `linearAttenutation()` of point and spot lights is spelled `linearAttenuation()`. The old
+  names are deprecated aliases. In Python the names are unchanged.
+- Enum values are CamelCase: `TextAlignX`/`TextAlignY` (`Center`, ...),
+  `RandomDeformer::NoiseType`, `DeformationMode`, `PlacementMode`, `InteractionMode`; the CAPS
+  values are deprecated aliases (Python keeps its member names).
+- The free functions `smLoadProgramFromFiles()`, ... (`shader_manager.h`) and `mm*()`
+  (`mesh_manager.h`) are deprecated: use `renderContext()->shaders()` and
+  `renderContext()->meshes()`. The `FontManagerPtr`, `LightManagerPtr`, `ShaderManagerPtr`, ...
+  aliases, raw pointers despite their names, are deprecated: write `LightManager *`.
+- Public headers use `using` instead of `typedef`; functions returning `Result` are
+  `[[nodiscard]]` throughout (GCC and Clang did not warn for `Texture::load()`,
+  `GltfModel::reload()`, `Cubemap`, `EnvironmentMap`, `FontManager`, `ShaderManager` and
+  `PhysicsWorld::addBody()`); getters that only read are `const`. `PostProcessor::id()`, declared
+  but never defined, is removed.
 
 ### Fixed
 

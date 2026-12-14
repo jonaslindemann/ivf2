@@ -42,9 +42,9 @@ public:
 
     /**
      * @brief Compile the vertex shader from its source code.
-     * @return bool True if compilation succeeded, false otherwise.
+     * @return Nothing, or CompileFailed with the compiler output (also logged and kept in infoLog()).
      */
-    virtual bool compile();
+    [[nodiscard]] Result<void> compile() override;
 };
 
 /**

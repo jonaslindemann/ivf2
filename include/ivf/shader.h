@@ -3,6 +3,7 @@
 #include <ivf/gl_owner.h>
 #include <ivf/glbase.h>
 #include <ivf/glsl_es.h>
+#include <ivf/result.h>
 
 #include <string>
 #include <string_view>
@@ -79,15 +80,15 @@ public:
 
     /**
      * @brief Read the shader source code from the file.
-     * @return bool True if successful.
+     * @return Nothing, or ReadFailed (logged) if the file cannot be read.
      */
-    bool read();
+    [[nodiscard]] Result<void> read();
 
     /**
      * @brief Compile the shader from its source code.
-     * @return bool True if compilation succeeded.
+     * @return Nothing, or CompileFailed with the compiler output (also logged and kept in infoLog()).
      */
-    virtual bool compile();
+    [[nodiscard]] virtual Result<void> compile();
 
     /**
      * @brief Compiler output (errors and warnings) of the last compile(); empty if there was none.

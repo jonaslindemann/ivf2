@@ -112,7 +112,7 @@ bool writeTexture(const std::string &path, float hue)
                 pixels[static_cast<std::size_t>((y * size + x) * 3 + c)] = static_cast<unsigned char>(255.0f * k * v);
             }
         }
-    return writePng(path.c_str(), size, size, 3, pixels.data(), size * 3);
+    return writePng(path.c_str(), size, size, 3, pixels.data(), size * 3).has_value();
 }
 
 } // namespace

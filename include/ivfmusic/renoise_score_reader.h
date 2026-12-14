@@ -31,10 +31,18 @@ public:
     /**
      * @param path Path to the .xrns file.
      * @param score Receives the score.
-     * @param error Receives a description when loading fails.
-     * @return true on success.
+     * @return Nothing, or ReadFailed, InvalidData or NotSupported; not logged (the caller reports it).
      */
-    static bool read(const std::string &path, Score &score, std::string *error = nullptr);
+    [[nodiscard]] static ivf::Result<void> read(const std::string &path, Score &score);
+
+    /** @brief Before 2.0: bool and an error string. */
+    [[deprecated("Use the overload returning ivf::Result")]] static bool read(const std::string &path, Score &score, std::string *error)
+    {
+        auto result = read(path, score);
+        if (!result && error)
+            *error = result.error().message;
+        return result.has_value();
+    }
 };
 
 } // namespace ivfmusic

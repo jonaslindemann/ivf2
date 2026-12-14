@@ -38,9 +38,9 @@ public:
 
     /**
      * @brief Compile the fragment shader from source.
-     * @return true if compilation was successful, false otherwise.
+     * @return Nothing, or CompileFailed with the compiler output (also logged and kept in infoLog()).
      */
-    virtual bool compile();
+    [[nodiscard]] Result<void> compile() override;
 };
 
 /**

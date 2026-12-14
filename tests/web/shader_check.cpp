@@ -159,13 +159,13 @@ public:
             {
                 auto shader = ivf::VertexShader::create();
                 shader->setSource(src.code);
-                ok = shader->compile();
+                ok = shader->compile().has_value();
             }
             else
             {
                 auto shader = ivf::FragmentShader::create();
                 shader->setSource(src.code);
-                ok = shader->compile();
+                ok = shader->compile().has_value();
             }
             if (!ok)
             {

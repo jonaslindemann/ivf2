@@ -140,16 +140,9 @@ std::vector<LiveEvent> LiveControls::events(const std::vector<ivfmidi::ControlEv
     return result;
 }
 
-bool LiveControls::loadFile(const std::string &path, std::string *error)
+ivf::Result<void> LiveControls::loadFile(const std::string &path)
 {
-    auto loaded = m_map->loadFile(path);
-    if (!loaded)
-    {
-        if (error)
-            *error = loaded.error().message;
-        return false;
-    }
-    return true;
+    return m_map->loadFile(path);
 }
 
 bool LiveControls::reloadIfChanged(std::string * /*error*/)

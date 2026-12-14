@@ -62,14 +62,14 @@ Result<void> ShaderWatcher::tryReload(const Entry &e)
 {
     // Errors are logged by ResourceWatcher (with the message) and passed to its callback
     auto vert = std::make_shared<VertexShader>(e.vertPath);
-    if (!vert->read())
-        return silentError(ErrorCode::ReadFailed, "cannot read " + e.vertPath);
+    if (auto read = vert->read(); !read)
+        return std::unexpected(read.error());
     if (!vert->compile())
         return silentError(ErrorCode::CompileFailed, e.vertPath + ": " + vert->infoLog());
 
     auto frag = std::make_shared<FragmentShader>(e.fragPath);
-    if (!frag->read())
-        return silentError(ErrorCode::ReadFailed, "cannot read " + e.fragPath);
+    if (auto read = frag->read(); !read)
+        return std::unexpected(read.error());
     if (!frag->compile())
         return silentError(ErrorCode::CompileFailed, e.fragPath + ": " + frag->infoLog());
 

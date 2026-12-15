@@ -105,6 +105,13 @@ To make a release:
    build on all platforms, builds and tests the Python sdist and wheels (`wheels.yml`), uploads
    them to TestPyPI, installs them from there on all three systems, creates the GitHub release
    from the changelog section with the Python files attached, and finally uploads them to PyPI.
+   Before the PyPI upload (approve it only then), run the release check of the Python package on
+   a Mac and on Windows, where CI has no OpenGL for windows:
+   `python tools/python_release_check.py` installs the new version from TestPyPI into a fresh
+   virtual environment, runs all of `python/tests` (windows, examples, the notebook) and the
+   first script of the guide, then opens it in a window with a short checklist (high-DPI
+   picture, mouse, closing, Ctrl+C). `--source <wheel>` or `--source local` check a package
+   before it is uploaded, `--wait 10` waits for a fresh upload to appear.
    If it fails before the uploads, fix the problem, delete the tag
    (`git push --delete origin v<version>`, `git tag -d v<version>`) and tag again. A version on
    PyPI or TestPyPI can never be uploaded again: once PyPI has it, fixes need a new version

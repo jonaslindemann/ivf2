@@ -12,6 +12,10 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 
 - `GpuProceduralTexture::update()` generates the texture again only if a setting changed (call it
   every frame); `needsRegeneration()`.
+- `tools/python_release_check.py`: the release check of the Python package on a computer with
+  OpenGL (installs it into a new virtual environment from TestPyPI, PyPI, a wheel or the
+  checkout, runs all Python tests, the examples and the notebook, then the guide's first script
+  in a window with a checklist). The Python guide states the deprecation rule.
 
 ### Changed
 

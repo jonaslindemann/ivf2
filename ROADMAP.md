@@ -83,6 +83,11 @@ Open (decided December 2026; each on its own branch; renames keep `[[deprecated]
    that installs the wheel from TestPyPI and runs `python/tests`, the examples and the notebook
    with OpenGL, listed in `CONTRIBUTING.md`; the same deprecation rule for Python
    (`DeprecationWarning` until 3.0) stated in the guide. `ivf2.midi` (phase 6.3) comes with 2.1.
+   *Done* (December 2026): `tools/python_release_check.py` (fresh virtual environment, ivf2
+   from TestPyPI, PyPI, a wheel or the checkout, all of `python/tests` with OpenGL, the guide's
+   first script hidden and in a window with a checklist), in CONTRIBUTING.md's release steps;
+   passes on Windows with 2.0.0b4. The rule is in the guide ("Versions and deprecations").
+   Open: the run on a real Mac (the script's checklist covers the items above).
 3. **Release:** 2.0.0-rc.1 after 1, then fixes only; submit the port to the vcpkg registry (at
    the release candidate or 2.0.0; vcpkg's CI must support C++23 on all triplets ivf2
    supports); a migration guide from the alphas and betas to 2.0.

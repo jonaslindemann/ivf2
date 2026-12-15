@@ -63,6 +63,9 @@ if(NOT EMSCRIPTEN)
     if(Python3_Interpreter_FOUND)
         add_test(NAME test_new_project
                  COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_ivf2_new_project.py")
+        # tools/python_release_check.py (release check of the Python package; nothing installed)
+        add_test(NAME test_python_release_check
+                 COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_python_release_check.py")
     endif()
 endif()
 

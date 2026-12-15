@@ -76,6 +76,16 @@ everything that needs no window (building scenes, `ivf2.vis` data sets, `ivf2.ph
 
 On macOS, windows open only from the main thread; the system's OpenGL 4.1 is enough.
 
+## Versions and deprecations
+
+The package has the version of the C++ library and follows the same rules
+([semantic versioning](https://semver.org/)): from 2.0.0 on, names and keywords are not removed or
+changed within 2.x. What is renamed keeps working under its old name, which raises a
+`DeprecationWarning` until 3.0 (Python shows it when the old name is used in the script itself
+or in a notebook, and pytest lists them). New functions come with minor versions (2.1, 2.2, ...): the
+next is the MIDI module `ivf2.midi` in 2.1. The [changelog](https://github.com/jonaslindemann/ivf2/blob/main/CHANGELOG.md)
+lists the changes of each version.
+
 ## Building from source
 
 `pip install .` in a clone of the repository builds the package with CMake through

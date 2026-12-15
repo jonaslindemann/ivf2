@@ -91,6 +91,11 @@ Open (decided December 2026; each on its own branch; renames keep `[[deprecated]
 3. **Release:** 2.0.0-rc.1 after 1, then fixes only; submit the port to the vcpkg registry (at
    the release candidate or 2.0.0; vcpkg's CI must support C++23 on all triplets ivf2
    supports); a migration guide from the alphas and betas to 2.0.
+   *Prepared* (December 2026): the guide page "Migrating to 2.0"
+   (`docs/docs/getting_started/migration.md`); the version is 2.0.0-rc.1 in `CMakeLists.txt`
+   and `vcpkg.json` with its changelog section. Open: tagging `v2.0.0-rc.1` (after the Mac run
+   of item 2), then the port and registry update (CONTRIBUTING.md steps 4-5) and the
+   submission to the vcpkg registry.
 
 ### Open items from finished work
 

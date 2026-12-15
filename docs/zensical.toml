@@ -16,6 +16,7 @@ nav = [
     { "Basic Concepts" = "getting_started/basic_concepts.md" },
     { "Your first Application" = "getting_started/your_first_app.md" },
     { "Running in the Browser" = "getting_started/web.md" },
+    { "Migrating to 2.0" = "getting_started/migration.md" },
   ] },
   { "Python" = [
     "python/index.md",

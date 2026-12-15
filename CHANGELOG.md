@@ -8,7 +8,21 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 
 ## [Unreleased]
 
+## [2.0.0-rc.1] - 2026-12-15
+
+The release candidate of 2.0: the API is frozen, and until 2.0.0 only fixes follow. This
+round finishes the API before the freeze. Materials get the render context they draw into,
+failures of effects, shaders, programs, watchers, image writers and the ivfmusic files are
+reported as `ivf::Result`, and the core library no longer uses ImGui. Names spell
+abbreviations as words (`PbrMaterial`, `GlBase`, `loadHdr()`) and enum values are
+CamelCase, with the old names kept as deprecated aliases until 3.0. The new guide page
+"Migrating to 2.0" lists what code written for the alphas and betas changes. The Python
+package keeps its names; `tools/python_release_check.py` checks it on a computer with OpenGL.
+
 ### Added
+
+- Guide page "Migrating to 2.0" (Getting Started): what changes in code written for an alpha or
+  beta.
 
 - `GpuProceduralTexture::update()` generates the texture again only if a setting changed (call it
   every frame); `needsRegeneration()`.
@@ -930,7 +944,8 @@ First public pre-release of ivf2: scene graph, primitives, materials and lightin
 text rendering, model loading with assimp, keyframe animation, procedural geometry (generator),
 ImGui-based user interface and around 20 examples.
 
-[Unreleased]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-beta.4...HEAD
+[Unreleased]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-rc.1...HEAD
+[2.0.0-rc.1]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-beta.4...v2.0.0-rc.1
 [2.0.0-beta.4]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-beta.3...v2.0.0-beta.4
 [2.0.0-beta.3]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-beta.2...v2.0.0-beta.3
 [2.0.0-beta.2]: https://github.com/jonaslindemann/ivf2/compare/v2.0.0-beta.1...v2.0.0-beta.2

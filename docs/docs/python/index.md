@@ -31,8 +31,8 @@ The pages of this section:
 pip install --pre ivf2
 ```
 
-`--pre` is needed while ivf2 is in beta: pip installs a beta only when it is asked to, or when no
-final version exists. The package needs Python 3.10 or later and NumPy, and comes as one wheel per
+`--pre` is needed until 2.0.0: pip installs a beta or release candidate only when it is asked to,
+or when no final version exists. The package needs Python 3.10 or later and NumPy, and comes as one wheel per
 platform for all of these Python versions:
 
 | System | Wheel |

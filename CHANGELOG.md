@@ -8,7 +8,7 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 
 ## [Unreleased]
 
-## [2.0.0-rc.1] - 2026-12-15
+## [2.0.0-rc.1] - 2026-12-17
 
 The release candidate of 2.0: the API is frozen, and until 2.0.0 only fixes follow. This
 round finishes the API before the freeze. Materials get the render context they draw into,

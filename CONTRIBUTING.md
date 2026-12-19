@@ -128,6 +128,10 @@ To make a release:
    (`vcpkg x-add-version ivf2 --x-builtin-ports-root=ports --x-builtin-registry-versions-dir=versions`
    does the same if vcpkg's git accepts the checkout.) Projects pick it up by moving the
    `baseline` of the ivf2 registry in their `vcpkg-configuration.json` to that commit.
+6. Once that commit is on `main`, do the same in
+   [ivf2-template](https://github.com/jonaslindemann/ivf2-template), or new projects keep getting
+   the previous release: in its `vcpkg-configuration.json`, set the `baseline` of the ivf2 registry
+   to the commit, and that of the default registry to `builtin-baseline` in ivf2's `vcpkg.json`.
 
 ### Publishing the Python package
 

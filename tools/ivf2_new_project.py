@@ -9,14 +9,15 @@ How it asks depends on what it gets:
 
   ivf2_new_project.py my_app --with physics,proc   command line, no questions
   ivf2_new_project.py my_app --ivf2-source ../ivf2 also build ivf2 from a clone (presets *-local)
-  ivf2_new_project.py                               a window if Qt for Python is installed
-                                                    (qtpy, PySide6 or PyQt6) and there is a
-                                                    display, otherwise questions in the terminal
+  ivf2_new_project.py                               a window if the Python package ivf2 is
+                                                    installed (pip install --pre ivf2) and there is
+                                                    a display, otherwise questions in the
+                                                    terminal
   --gui / --no-gui                                  choose the window or the terminal yourself
 
-It needs only Python 3.9 or newer, and downloads the template from GitHub (or takes a local copy
-with --template <folder>). What it changes in the template's files is listed in TEMPLATE_CHANGES
-below: when the template changes, change that list with it.
+It needs only Python 3.9 or newer (the window 3.10, for ivf2), and downloads the template from
+GitHub (or takes a local copy with --template <folder>). What it changes in the template's files
+is listed in TEMPLATE_CHANGES below: when the template changes, change that list with it.
 
 Part of ivf2 (MIT licence): https://github.com/jonaslindemann/ivf2
 """
@@ -36,12 +37,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import urllib.error
 import urllib.request
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
-from types import SimpleNamespace
 from typing import Callable, Optional
 
 TEMPLATE_REPO = "jonaslindemann/ivf2-template"
@@ -740,263 +741,289 @@ def ask_in_terminal(template: Template, spec: ProjectSpec) -> Optional[ProjectSp
 
 
 # --------------------------------------------------------------------------------------------
-# Qt
+# Window (the Python package ivf2)
 # --------------------------------------------------------------------------------------------
 
-def load_qt() -> Optional[SimpleNamespace]:
-    """qtpy (any binding), PySide6 or PyQt6, whichever imports first; None without Qt."""
-    for package in ("qtpy", "PySide6", "PyQt6"):
-        if importlib.util.find_spec(package) is None:
-            continue
-        try:
-            core = importlib.import_module(f"{package}.QtCore")
-            gui = importlib.import_module(f"{package}.QtGui")
-            widgets = importlib.import_module(f"{package}.QtWidgets")
-        except Exception:  # installed but broken, or qtpy without a binding
-            continue
-        return SimpleNamespace(QtCore=core, QtGui=gui, QtWidgets=widgets, binding=package)
-    return None
+def load_ivf2():
+    """The Python package ivf2, or None if it is not installed or does not load."""
+    try:
+        ivf2 = importlib.import_module("ivf2")
+        importlib.import_module("ivf2.ui")
+    except Exception:  # not installed, or installed but broken (such as no OpenGL library)
+        return None
+    return ivf2
 
 
 def has_display() -> bool:
-    """False where Qt could not open a window (Linux without X11 or Wayland, as over SSH)."""
+    """False where no window can open (Linux without X11 or Wayland, as over SSH)."""
     if sys.platform.startswith("linux") or sys.platform.startswith("freebsd"):
-        return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
-                    or os.environ.get("QT_QPA_PLATFORM"))
+        return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
     return True
 
 
-def _qenum(scope, group: str, name: str):
-    """Qt 6 scoped enum (scope.group.name), or the Qt 5 spelling (scope.name) under qtpy."""
-    holder = getattr(scope, group, None)
-    if holder is not None and hasattr(holder, name):
-        return getattr(holder, name)
-    return getattr(scope, name)
+# ivf2.ui has no folder dialog. Tk's runs in a process of its own: on macOS, Tk and the window
+# cannot share one.
+FOLDER_DIALOG = """
+import sys, tkinter
+from tkinter import filedialog
+root = tkinter.Tk()
+root.withdraw()
+root.attributes("-topmost", True)
+folder = filedialog.askdirectory(parent=root, title=sys.argv[1], initialdir=sys.argv[2], mustexist=True)
+sys.stdout.buffer.write((folder or "").encode("utf-8"))
+"""
 
 
-def make_qt_dialog(qt: SimpleNamespace, template: Template, spec: ProjectSpec):
-    """The dialog: fields for spec, a Create button and a log. Created after QApplication."""
-    QtCore, QtGui, QtWidgets = qt.QtCore, qt.QtGui, qt.QtWidgets
+def open_folder(folder: Path) -> None:
+    """Shows folder in the system's file manager."""
+    if sys.platform == "win32":
+        os.startfile(folder)
+    else:
+        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(folder)],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    class NewProjectDialog(QtWidgets.QDialog):
-        def __init__(self) -> None:
-            super().__init__()
-            self.created: Optional[Path] = None
-            self.title_edited = bool(spec.title)
-            self.setWindowTitle("New ivf2 project")
-            self.setMinimumWidth(560)
 
-            layout = QtWidgets.QVBoxLayout(self)
-            heading = QtWidgets.QLabel("<b>New ivf2 project</b><br>"
-                                       f"<span style='color:gray'>From {template.source}</span>")
-            layout.addWidget(heading)
+class ProjectForm:
+    """What the window shows and does, without the window: the fields, what is wrong with them, and
+    the project made in a thread, so that the window goes on drawing."""
 
-            form = QtWidgets.QFormLayout()
-            self.name = QtWidgets.QLineEdit(spec.name)
-            self.name.setPlaceholderText("my_app")
-            self.title = QtWidgets.QLineEdit(spec.title)
-            self.description = QtWidgets.QLineEdit(spec.description or template.manifest.get("defaults", {}).get(
-                "description", ""))
-            self.location = QtWidgets.QLineEdit(str(spec.location))
-            self.browse_button = QtWidgets.QPushButton("Browse...")
-            self.browse_button.clicked.connect(self.browse)
-            row = QtWidgets.QHBoxLayout()
-            row.addWidget(self.location, 1)
-            row.addWidget(self.browse_button)
-            self.author = QtWidgets.QLineEdit(spec.author or default_author())
-            form.addRow("Project name:", self.name)
-            form.addRow("Window title:", self.title)
-            form.addRow("Description:", self.description)
-            form.addRow("Location:", row)
-            form.addRow("Author:", self.author)
-            layout.addLayout(form)
+    def __init__(self, template: Template, spec: ProjectSpec) -> None:
+        self.template = template
+        self.name = spec.name
+        self.title = spec.title or default_title(spec.name)
+        self.title_edited = bool(spec.title)
+        self.description = spec.description or template.manifest.get("defaults", {}).get("description", "")
+        self.location = str(spec.location)
+        self.author = spec.author or default_author()
+        self.libraries = {o.id: o.id in spec.libraries for o in template.options}
+        self.latest = spec.latest_ivf2
+        self.has_git = shutil.which("git") is not None
+        self.git = spec.git and self.has_git
+        self.use_clone = spec.ivf2_source is not None
+        self.clone = str(spec.ivf2_source or this_ivf2_clone() or "")
+        self.can_browse = importlib.util.find_spec("tkinter") is not None
 
-            self.libraries = {}
-            if template.options:
-                group = QtWidgets.QGroupBox("Optional ivf2 libraries")
-                grid = QtWidgets.QVBoxLayout(group)
-                for option in template.options:
-                    box = QtWidgets.QCheckBox(option.label)
-                    box.setChecked(option.id in spec.libraries)
-                    box.setToolTip(f"CMake option {option.cmake}")
-                    note = QtWidgets.QLabel(option.description)
-                    note.setStyleSheet("color: gray; margin-left: 22px")
-                    note.setWordWrap(True)
-                    grid.addWidget(box)
-                    grid.addWidget(note)
-                    self.libraries[option.id] = box
-                layout.addWidget(group)
+        self.creating = False  # or created: the window shows the log instead of the fields
+        self.log: list = []
+        self.steps = ""  # next_steps()
+        self.error = ""  # of the last attempt
+        self.created: Optional[Path] = None
+        self._worker: Optional[threading.Thread] = None
+        self._dialog: Optional[subprocess.Popen] = None
+        self._checked: Optional[ProjectSpec] = None  # what _problem is about
+        self._problem: Optional[str] = None
 
-            group = QtWidgets.QGroupBox("Project")
-            column = QtWidgets.QVBoxLayout(group)
-            self.latest = QtWidgets.QCheckBox("Use the latest ivf2 release instead of the template's (looks it up "
-                                              "on GitHub)")
-            self.latest.setChecked(spec.latest_ivf2)
-            self.git = QtWidgets.QCheckBox("Create a git repository with a first commit")
-            self.git.setChecked(spec.git and shutil.which("git") is not None)
-            self.git.setEnabled(shutil.which("git") is not None)
-            clone = spec.ivf2_source or this_ivf2_clone()
-            self.use_clone = QtWidgets.QCheckBox("Also build ivf2 from a local clone (presets *-local):")
-            self.use_clone.setChecked(spec.ivf2_source is not None)
-            self.use_clone.setToolTip("ivf2 is built with the project from this folder, so changes in the clone "
-                                      "are picked up. The normal presets still use the vcpkg package.")
-            self.clone = QtWidgets.QLineEdit(str(clone) if clone else "")
-            self.clone.setPlaceholderText("Folder of an ivf2 clone")
-            self.clone_button = QtWidgets.QPushButton("Browse...")
-            self.clone_button.clicked.connect(self.browse_clone)
-            clone_row = QtWidgets.QHBoxLayout()
-            clone_row.setContentsMargins(22, 0, 0, 0)
-            clone_row.addWidget(self.clone, 1)
-            clone_row.addWidget(self.clone_button)
-            column.addWidget(self.latest)
-            column.addWidget(self.use_clone)
-            column.addLayout(clone_row)
-            column.addWidget(self.git)
-            layout.addWidget(group)
-
-            self.status = QtWidgets.QLabel()
-            self.status.setWordWrap(True)
-            layout.addWidget(self.status)
-
-            self.log = QtWidgets.QPlainTextEdit()
-            self.log.setReadOnly(True)
-            self.log.setFont(QtGui.QFontDatabase.systemFont(_qenum(QtGui.QFontDatabase, "SystemFont", "FixedFont")))
-            self.log.setVisible(False)
-            self.log.setMinimumHeight(140)
-            layout.addWidget(self.log)
-
-            buttons = QtWidgets.QDialogButtonBox()
-            self.create = buttons.addButton("Create", _qenum(QtWidgets.QDialogButtonBox, "ButtonRole", "AcceptRole"))
-            self.open = buttons.addButton("Open folder", _qenum(QtWidgets.QDialogButtonBox, "ButtonRole",
-                                                                "ActionRole"))
-            self.open.setVisible(False)
-            close = buttons.addButton(_qenum(QtWidgets.QDialogButtonBox, "StandardButton", "Close"))
-            self.create.setDefault(True)
-            self.create.clicked.connect(self.create_project)
-            self.open.clicked.connect(self.open_folder)
-            close.clicked.connect(self.reject)
-            layout.addWidget(buttons)
-
-            self.name.textChanged.connect(self.name_changed)
-            self.title.textEdited.connect(self.title_changed)
-            for edit in (self.title, self.description, self.location, self.clone):
-                edit.textChanged.connect(self.validate)
-            self.use_clone.toggled.connect(self.clone_toggled)
-            self.clone_toggled(self.use_clone.isChecked())
-            self.name_changed(self.name.text())
-
-        def name_changed(self, text: str) -> None:
+    def set_name(self, name: str) -> None:
+        if name != self.name:
+            self.name = name
             if not self.title_edited:
-                self.title.setText(default_title(text.strip()))
-            self.validate()
+                self.title = default_title(name.strip())
 
-        def title_changed(self, text: str) -> None:
-            self.title_edited = bool(text)
+    def set_title(self, title: str) -> None:
+        if title != self.title:
+            self.title = title
+            self.title_edited = bool(title)
 
-        def browse(self) -> None:
-            folder = QtWidgets.QFileDialog.getExistingDirectory(self, "Create the project in", self.location.text())
-            if folder:
-                self.location.setText(folder)
+    def spec(self) -> ProjectSpec:
+        clone = self.clone.strip()
+        return ProjectSpec(name=self.name.strip(), title=self.title, description=self.description,
+                           location=Path(self.location.strip()).expanduser(),
+                           libraries=[k for k, chosen in self.libraries.items() if chosen], author=self.author,
+                           latest_ivf2=self.latest, git=self.git,
+                           ivf2_source=Path(clone).expanduser() if self.use_clone and clone else None)
 
-        def clone_toggled(self, on: bool) -> None:
-            self.clone.setEnabled(on)
-            self.clone_button.setEnabled(on)
-            self.validate()
+    def problem(self) -> Optional[str]:
+        """Why the project cannot be made, or None. Called in each frame: looks at the disk only
+        after a change."""
+        if not self.location.strip():
+            return "Choose a location."
+        if self.use_clone and not self.clone.strip():
+            return "Choose the folder of the ivf2 clone."
+        spec = self.spec()
+        if spec != self._checked:
+            self._checked, self._problem = spec, self._check(spec)
+        return self._problem
 
-        def browse_clone(self) -> None:
-            folder = QtWidgets.QFileDialog.getExistingDirectory(self, "ivf2 clone", self.clone.text())
-            if folder:
-                self.clone.setText(folder)
-
-        def current_spec(self) -> ProjectSpec:
-            return ProjectSpec(name=self.name.text().strip(), title=self.title.text(),
-                               description=self.description.text(), location=Path(self.location.text().strip()),
-                               libraries=[k for k, box in self.libraries.items() if box.isChecked()],
-                               author=self.author.text(), latest_ivf2=self.latest.isChecked(),
-                               git=self.git.isChecked(),
-                               ivf2_source=Path(self.clone.text().strip()) if self.use_clone.isChecked()
-                               and self.clone.text().strip() else None)
-
-        def problem(self) -> Optional[str]:
-            s = self.current_spec()
-            if self.created is not None:
-                return None
-            problem = check_name(s.name) if s.name else "Enter a project name."
-            problem = problem or check_text("window title", s.title) or check_text("description", s.description)
-            if not problem and not str(s.location).strip():
-                problem = "Choose a location."
-            if not problem and self.use_clone.isChecked():
-                problem = (check_ivf2_source(s.ivf2_source) if s.ivf2_source is not None
-                           else "Choose the folder of the ivf2 clone.")
-            if not problem:
-                d = s.destination()
-                if d.exists() and (not d.is_dir() or any(d.iterdir())):
-                    problem = f"{d} exists and is not empty."
+    @staticmethod
+    def _check(spec: ProjectSpec) -> Optional[str]:
+        problem = check_name(spec.name) if spec.name else "Enter a project name."
+        problem = problem or check_text("window title", spec.title) or check_text("description", spec.description)
+        if not problem and spec.ivf2_source is not None:
+            problem = check_ivf2_source(spec.ivf2_source)
+        if problem:
             return problem
+        folder = spec.destination()
+        try:
+            if folder.exists() and (not folder.is_dir() or any(folder.iterdir())):
+                return f"{folder} exists and is not empty."
+        except OSError as e:
+            return f"Cannot use {folder}: {e.strerror or e}"
+        return None
 
-        def validate(self) -> None:
-            if self.created is not None:
-                return
-            problem = self.problem()
-            self.create.setEnabled(problem is None)
-            if problem:
-                self.status.setStyleSheet("color: #c0392b")
-                self.status.setText(problem)
+    @property
+    def busy(self) -> bool:
+        return self._worker is not None and self._worker.is_alive()
+
+    def _start(self, work: Callable, *args) -> None:
+        self._worker = threading.Thread(target=work, args=args)
+        self._worker.start()
+
+    def create(self) -> None:
+        if self.busy or self.created is not None or self.problem():
+            return
+        self.log.clear()
+        self.error = ""
+        self.creating = True
+        self._start(self._create, self.spec())
+
+    def _create(self, spec: ProjectSpec) -> None:
+        try:
+            folder = create_project(self.template, spec, log=self.log.append)
+            self.steps = next_steps(spec)
+            self.created = folder
+        except Exception as e:  # a thread has nobody else to tell
+            self.error = str(e) if isinstance(e, ProjectError) else f"{type(e).__name__}: {e}"
+            self._checked = None  # the disk may have changed
+            self.creating = False
+
+    def browse(self, attribute: str, title: str) -> None:
+        """Lets the user choose the folder in attribute."""
+        if not self.busy:
+            self._start(self._browse, attribute, title)
+
+    def _browse(self, attribute: str, title: str) -> None:
+        try:
+            self._dialog = subprocess.Popen([sys.executable, "-c", FOLDER_DIALOG, title, getattr(self, attribute)],
+                                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            folder = self._dialog.communicate()[0].decode("utf-8")
+            failed = self._dialog.returncode != 0
+        except OSError:
+            folder, failed = "", True
+        if failed:
+            self.can_browse = False  # Tk does not work here: type the folder
+        elif folder:
+            setattr(self, attribute, str(Path(folder)))
+
+    def finish(self) -> None:
+        """After the window was closed: a project being made is completed, a dialog is not."""
+        if self._dialog is not None and self._dialog.poll() is None:
+            self._dialog.terminate()
+        if self._worker is not None:
+            self._worker.join()
+
+
+RED, GREEN, GRAY = (1.0, 0.45, 0.4), (0.45, 0.85, 0.5), (0.6, 0.6, 0.6)
+
+
+def make_window(ivf2, form: ProjectForm):
+    """The window with the form: an ivf2.SceneWindow with one panel."""
+    ui = ivf2.ui
+    width, height = 760, 800
+    window = ivf2.SceneWindow(width, height, "New ivf2 project")
+    window.axis_visible = window.grid_visible = False
+    window.clear_color = (0.10, 0.11, 0.13)
+
+    def folder(label: str, attribute: str, title: str, hint: str = "") -> None:
+        setattr(form, attribute, ui.text_input(label, getattr(form, attribute), hint=hint))
+        if form.can_browse:
+            ui.same_line()
+            if ui.button(f"Browse...##{attribute}"):
+                form.browse(attribute, title)
+
+    def fields() -> None:
+        form.set_name(ui.text_input("Project name", form.name, hint="my_app"))
+        form.set_title(ui.text_input("Window title", form.title))
+        form.description = ui.text_input("Description", form.description)
+        folder("Location", "location", "Create the project in")
+        form.author = ui.text_input("Author", form.author)
+        ui.tooltip("Name in the licence")
+
+        if form.template.options:
+            ui.separator("Optional ivf2 libraries")
+            for option in form.template.options:
+                form.libraries[option.id] = ui.checkbox(option.label, form.libraries[option.id])
+                ui.tooltip(f"CMake option {option.cmake}")
+                ui.text(f"      {option.description}", color=GRAY)
+
+        ui.separator("Project")
+        form.latest = ui.checkbox("Use the latest ivf2 release instead of the template's", form.latest)
+        ui.tooltip("Looks it up on GitHub")
+        with ui.disabled(not form.has_git):
+            form.git = ui.checkbox("Create a git repository with a first commit", form.git)
+        form.use_clone = ui.checkbox("Also build ivf2 from a local clone (presets *-local)", form.use_clone)
+        ui.tooltip("ivf2 is built with the project from this folder, so changes in the clone are picked up.\n"
+                   "The normal presets still use the vcpkg package.")
+        if form.use_clone:
+            folder("ivf2 clone", "clone", "ivf2 clone", "Folder of an ivf2 clone")
+
+    def progress(created: Optional[Path]) -> None:
+        for line in list(form.log):
+            ui.text(line, wrap=True)
+        if created is None:
+            return
+        ui.separator()
+        ui.text(f"Created {created}", color=GREEN, wrap=True)
+        lines = form.steps.splitlines()
+        commands = [line.strip() for line in lines if line.startswith("  ")]
+        remarks = [line for line in lines if not line.startswith("  ")]
+        ui.text(remarks[0], wrap=True)
+        # An input field, so that the commands can be selected and copied; edits are dropped
+        ui.text_input("##commands", "\n".join(commands), lines=len(commands) + 1)
+        for line in remarks[1:]:
+            ui.text(line, wrap=True)
+        if ui.button("Open folder"):
+            open_folder(created)
+        ui.same_line()
+
+    @window.on_ui
+    def panel() -> None:
+        # The thread may finish while the panel is drawn
+        busy, creating, created = form.busy, form.creating, form.created
+        # Inside the margins and below the menu button: a panel that sticks out gets a window of its own
+        with ui.window("New ivf2 project", size=(width - 30, height - 60), title_bar=False):
+            ui.text("New ivf2 project")
+            ui.text(f"From {form.template.source}", color=GRAY)
+            ui.separator()
+            if creating:
+                progress(created)
             else:
-                self.status.setStyleSheet("color: gray")
-                self.status.setText(f"Creates {self.current_spec().destination()}")
+                with ui.disabled(busy):
+                    fields()
+                ui.separator()
+                problem = form.problem()
+                if form.error:
+                    ui.text(f"Error: {form.error}", color=RED, wrap=True)
+                if problem:
+                    ui.text(problem, color=RED, wrap=True)
+                else:
+                    ui.text(f"Creates {form.spec().destination()}", color=GRAY, wrap=True)
+                with ui.disabled(busy or problem is not None):
+                    if ui.button("Create"):
+                        form.create()
+                ui.same_line()
+            if ui.button("Close"):
+                window.close()
 
-        def inputs(self) -> list:
-            return [self.name, self.title, self.description, self.location, self.browse_button, self.author,
-                    self.latest, self.use_clone, self.clone, self.clone_button, self.git, *self.libraries.values()]
-
-        def append(self, text: str) -> None:
-            self.log.setVisible(True)
-            self.log.appendPlainText(text)
-            QtWidgets.QApplication.processEvents()
-
-        def create_project(self) -> None:
-            if self.problem():
-                return
-            s = self.current_spec()
-            for widget in self.inputs():
-                widget.setEnabled(False)
-            self.create.setEnabled(False)
-            QtWidgets.QApplication.setOverrideCursor(_qenum(QtCore.Qt, "CursorShape", "WaitCursor"))
-            try:
-                self.created = create_project(template, s, log=self.append)
-            except ProjectError as e:
-                self.append(f"Error: {e}")
-                for widget in self.inputs():
-                    widget.setEnabled(widget is not self.git or shutil.which("git") is not None)
-                self.clone_toggled(self.use_clone.isChecked())
-                return
-            finally:
-                QtWidgets.QApplication.restoreOverrideCursor()
-            self.append("")
-            self.append(next_steps(s))
-            self.status.setStyleSheet("color: #27ae60")
-            self.status.setText(f"Created {self.created}")
-            self.create.setVisible(False)
-            self.open.setVisible(True)
-            self.open.setDefault(True)
-
-        def open_folder(self) -> None:
-            if self.created is not None:
-                QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(self.created)))
-
-    return NewProjectDialog()
+    return window
 
 
-def run_qt(qt: SimpleNamespace, template: Template, spec: ProjectSpec) -> int:
-    app = qt.QtWidgets.QApplication.instance() or qt.QtWidgets.QApplication(sys.argv[:1])
-    dialog = make_qt_dialog(qt, template, spec)
-    exec_dialog = getattr(dialog, "exec", None) or getattr(dialog, "exec_")
-    exec_dialog()
-    app.processEvents()
-    if dialog.created is None:
+def run_window(ivf2, template: Template, spec: ProjectSpec) -> Optional[int]:
+    """The exit code, or None if the window cannot be opened (such as for an old OpenGL)."""
+    form = ProjectForm(template, spec)
+    try:
+        window = make_window(ivf2, form)
+    except RuntimeError as e:
+        print(f"Cannot open the window: {e}", file=sys.stderr)
+        return None
+    try:
+        window.run()
+    finally:
+        form.finish()
+    if form.created is None:
+        if form.error:
+            print(f"Error: {form.error}", file=sys.stderr)
         return 1
-    print(f"Created {dialog.created}")
+    print("\n".join([*form.log, "", form.steps]))
     return 0
 
 
@@ -1008,7 +1035,7 @@ def parse_args(argv: Optional[list]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="ivf2_new_project.py",
         description="Create an ivf2 application project from the template ivf2-template. Without a "
-                    "name it opens a window (with Qt for Python) or asks in the terminal.",
+                    "name it opens a window (with the Python package ivf2) or asks in the terminal.",
         epilog="Example: ivf2_new_project.py my_viewer --with vis,proc --dir ~/projects")
     parser.add_argument("name", nargs="?", default="", help="project name: CMake project, program and folder")
     parser.add_argument("--title", default="", help="window title (default: made from the name)")
@@ -1029,7 +1056,7 @@ def parse_args(argv: Optional[list]) -> argparse.Namespace:
     parser.add_argument("--ref", default="main", help="branch, tag or commit of the template (default: main)")
     parser.add_argument("--list-libraries", action="store_true", help="list the optional libraries and exit")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--gui", action="store_true", help="open the window (needs qtpy, PySide6 or PyQt6)")
+    mode.add_argument("--gui", action="store_true", help="open the window (needs the Python package ivf2)")
     mode.add_argument("--no-gui", action="store_true", help="never open a window")
     return parser.parse_args(argv)
 
@@ -1065,12 +1092,14 @@ def main(argv: Optional[list] = None) -> int:
                            ivf2_source=Path(args.ivf2_source) if args.ivf2_source else None)
 
         if args.gui or (not args.name and not args.no_gui):
-            qt = load_qt()
-            if qt is not None and has_display():
-                return run_qt(qt, template, spec)
-            if args.gui:
-                print("Error: the window needs Qt for Python and a display: pip install PySide6"
-                      if qt is None else "Error: there is no display to open the window on.", file=sys.stderr)
+            ivf2 = load_ivf2() if has_display() else None
+            if ivf2 is not None:
+                code = run_window(ivf2, template, spec)
+                if code is not None or args.gui:
+                    return 1 if code is None else code
+            elif args.gui:
+                print("Error: the window needs the Python package ivf2 (Python 3.10 or newer): pip install --pre ivf2"
+                      if has_display() else "Error: there is no display to open the window on.", file=sys.stderr)
                 return 1
         if not args.name:
             if not sys.stdin.isatty():

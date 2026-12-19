@@ -8,6 +8,12 @@ The alpha releases changed the API freely; 2.0.0 removed their deprecated functi
 
 ## [Unreleased]
 
+### Changed
+
+- `tools/ivf2_new_project.py` opens its window with the Python package `ivf2`
+  (`pip install --pre ivf2`) instead of Qt for Python. Without the package it asks in the
+  terminal, as before.
+
 ## [2.0.0-rc.1] - 2026-12-17
 
 The release candidate of 2.0: the API is frozen, and until 2.0.0 only fixes follow. This

@@ -20,9 +20,9 @@ curl -O https://raw.githubusercontent.com/jonaslindemann/ivf2/main/tools/ivf2_ne
 python ivf2_new_project.py
 ```
 
-Started without arguments, it opens a window if Qt for Python is installed (qtpy, PySide6 or
-PyQt6; `pip install PySide6`) and asks its questions in the terminal otherwise. With a project
-name it asks nothing:
+Started without arguments, it opens a window if the [Python package](../python/index.md) `ivf2` is
+installed (`pip install --pre ivf2`, Python 3.10 or newer) and asks its questions in the terminal
+otherwise. With a project name it asks nothing:
 
 ```bash
 python ivf2_new_project.py my_viewer --with vis,proc --dir ~/projects

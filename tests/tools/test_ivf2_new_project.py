@@ -1,4 +1,4 @@
-"""Tests of tools/ivf2_new_project.py with a small template made on the fly (no network, no Qt).
+"""Tests of tools/ivf2_new_project.py with a small template made on the fly (no network, no window).
 
 The tests give the script their own list of changes for that template; the real template and
 the script's TEMPLATE_CHANGES are tested together by the port workflow, which builds a project
@@ -304,7 +304,7 @@ class Ivf2Source(Base):
         answers = iter(["asked", "", "", str(self.out), "Ada", "n", "n", "n", "y", str(self.tmp / "nothing"),
                         str(clone), "n", ""])
         out = io.StringIO()
-        with mock.patch.object(tool, "load_qt", return_value=None), \
+        with mock.patch.object(tool, "load_ivf2", return_value=None), \
                 mock.patch.object(sys.stdin, "isatty", return_value=True, create=True), \
                 mock.patch.object(builtins, "input", lambda prompt="": next(answers)), redirect_stdout(out):
             code = tool.main(["--template", template])
@@ -320,6 +320,77 @@ class Ivf2Source(Base):
                               str(clone)])
         self.assertEqual(code, 0)
         self.assertTrue((self.out / "cli" / "CMakeUserPresets.json").is_file())
+
+
+class Form(Base):
+    """The window's form, without the window."""
+
+    def form(self, **kwargs) -> "tool.ProjectForm":
+        return tool.ProjectForm(self.template(), self.spec(**kwargs))
+
+    def test_title_follows_name(self) -> None:
+        form = self.form(name="")
+        self.assertIn("project name", form.problem())
+        form.set_name("my_app")
+        self.assertEqual(form.title, "My App")
+        form.set_title("Mine")
+        form.set_name("other")
+        self.assertEqual(form.title, "Mine")
+        form.set_title("")
+        self.assertIn("window title", form.problem())
+        form.set_name("another")
+        self.assertEqual(form.title, "Another")
+        self.assertIsNone(form.problem())
+
+    def test_problems(self) -> None:
+        form = self.form()
+        self.assertIsNone(form.problem())
+        form.location = " "
+        self.assertIn("location", form.problem())
+        form.location = str(self.out)
+        form.use_clone, form.clone = True, ""
+        self.assertIn("ivf2 clone", form.problem())
+        form.clone = str(self.tmp / "nothing")
+        self.assertIn("does not exist", form.problem())
+        form.use_clone = False
+        (self.out / "my_viewer").mkdir(parents=True)
+        (self.out / "my_viewer" / "file").write_text("")
+        self.assertIn("not empty", form.problem())
+        form.set_name("my_viewer2")
+        self.assertIsNone(form.problem())
+
+    def test_create(self) -> None:
+        form = self.form()
+        form.libraries["vis"] = True
+        form.create()
+        form.finish()
+        self.assertEqual(form.created, self.out / "my_viewer", form.error)
+        self.assertIn("cmake --preset", form.steps)
+        self.assertIn('(ivf2::vis)" ON', (form.created / "CMakeLists.txt").read_text())
+
+    def test_create_fails(self) -> None:
+        form = self.form()
+        self.assertIsNone(form.problem())
+        (self.out / "my_viewer").mkdir(parents=True)
+        (self.out / "my_viewer" / "file").write_text("")
+        form.create()
+        form.finish()
+        self.assertIsNone(form.created)
+        self.assertFalse(form.creating)
+        self.assertTrue(form.error)
+        self.assertIn("not empty", form.problem())
+
+    def test_browse(self) -> None:
+        form = self.form()
+        form.can_browse = True
+        chosen = "import sys; sys.stdout.buffer.write((sys.argv[2] + '/Gr\\u00fc\\u00dfe').encode('utf-8'))"
+        for script, location, works in ((chosen, self.out / "Gr\u00fc\u00dfe", True),
+                                        ("", self.out / "Gr\u00fc\u00dfe", True),  # cancelled
+                                        ("raise SystemExit(1)", self.out / "Gr\u00fc\u00dfe", False)):
+            with mock.patch.object(tool, "FOLDER_DIALOG", script):
+                form.browse("location", "Title")
+                form._worker.join()
+            self.assertEqual((Path(form.location), form.can_browse), (location, works))
 
 
 class FrontEnds(Base):
@@ -346,14 +417,33 @@ class FrontEnds(Base):
         code, out, _ = self.run_main("--template", template, "--list-libraries")
         self.assertEqual(code, 0)
         self.assertIn("physics", out)
-        with mock.patch.object(tool, "load_qt", return_value=None):
+        with mock.patch.object(tool, "load_ivf2", return_value=None), \
+                mock.patch.object(tool, "has_display", return_value=True):
             code, _, err = self.run_main("--template", template, "--gui")
         self.assertEqual(code, 1)
-        self.assertIn("pip install PySide6", err)
+        self.assertIn("pip install --pre ivf2", err)
+        with mock.patch.object(tool, "has_display", return_value=False):
+            code, _, err = self.run_main("--template", template, "--gui")
+        self.assertEqual(code, 1)
+        self.assertIn("no display", err)
+
+    def test_window_fails(self) -> None:
+        template = str(make_template(self.tmp / "template"))
+        ivf2 = mock.Mock()
+        ivf2.SceneWindow.side_effect = RuntimeError("OpenGL is too old")
+        with mock.patch.object(tool, "load_ivf2", return_value=ivf2), \
+                mock.patch.object(tool, "has_display", return_value=True), \
+                mock.patch.object(sys.stdin, "isatty", return_value=False, create=True):
+            code, _, err = self.run_main("--template", template, "--gui")
+            self.assertEqual(code, 1)
+            self.assertIn("too old", err)
+            code, _, err = self.run_main("--template", template)  # goes on to the terminal
+        self.assertEqual(code, 1)
+        self.assertIn("no terminal", err)
 
     def test_no_terminal(self) -> None:
         template = str(make_template(self.tmp / "template"))
-        with mock.patch.object(tool, "load_qt", return_value=None), \
+        with mock.patch.object(tool, "load_ivf2", return_value=None), \
                 mock.patch.object(sys.stdin, "isatty", return_value=False, create=True):
             code, _, err = self.run_main("--template", template)
         self.assertEqual(code, 1)
@@ -362,7 +452,7 @@ class FrontEnds(Base):
     def test_questions(self) -> None:
         template = str(make_template(self.tmp / "template"))
         answers = iter(["9bad", "asked", "", "", str(self.out), "Ada", "y", "n", "n", "n", "n", ""])
-        with mock.patch.object(tool, "load_qt", return_value=None), \
+        with mock.patch.object(tool, "load_ivf2", return_value=None), \
                 mock.patch.object(sys.stdin, "isatty", return_value=True, create=True), \
                 mock.patch.object(builtins, "input", lambda prompt="": next(answers)):
             code, out, err = self.run_main("--template", template)
@@ -377,7 +467,7 @@ class FrontEnds(Base):
     def test_questions_declined(self) -> None:
         template = str(make_template(self.tmp / "template"))
         answers = iter(["asked", "", "", str(self.out), "", "n", "n", "n", "n", "n", "n"])
-        with mock.patch.object(tool, "load_qt", return_value=None), \
+        with mock.patch.object(tool, "load_ivf2", return_value=None), \
                 mock.patch.object(sys.stdin, "isatty", return_value=True, create=True), \
                 mock.patch.object(builtins, "input", lambda prompt="": next(answers)):
             code, out, _ = self.run_main("--template", template, "--no-gui")
